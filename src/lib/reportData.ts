@@ -11,7 +11,9 @@ export async function listReports(
   const where = {
     ...(adminView && session.role === "ADMIN"
       ? {}
-      : { userId: session.userId }),
+      : adminView && session.role === "VERIFIER"
+        ? { category: "PROBLEM" } // 驗題者只處理題目／測資回報
+        : { userId: session.userId }),
     ...(filters.status ? { status: filters.status } : {}),
     ...(filters.category ? { category: filters.category } : {}),
     ...(filters.query
@@ -49,7 +51,11 @@ export async function findReport(session: Session, id: number) {
   return prisma.bugReport.findFirst({
     where: {
       id,
-      ...(session.role === "ADMIN" ? {} : { userId: session.userId }),
+      ...(session.role === "ADMIN"
+        ? {}
+        : session.role === "VERIFIER"
+          ? { OR: [{ userId: session.userId }, { category: "PROBLEM" }] }
+          : { userId: session.userId }),
     },
     include: { reporter: { select: { username: true, displayName: true } } },
   });

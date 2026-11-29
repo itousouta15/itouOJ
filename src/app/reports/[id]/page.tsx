@@ -9,6 +9,7 @@ import {
   type ReportSearchParams,
 } from "@/lib/reportSchema";
 import ReportStatusForm from "@/components/ReportStatusForm";
+import VerifierReportForm from "@/components/VerifierReportForm";
 
 export const dynamic = "force-dynamic";
 export default async function ReportPage({
@@ -24,14 +25,15 @@ export default async function ReportPage({
   const report = await findReport(session, Number(id));
   if (!report) notFound();
   const isAdmin = session.role === "ADMIN";
+  const isVerifier = session.role === "VERIFIER";
   const submitted = (await searchParams).submitted === "1";
   return (
     <>
       <Link
-        href={isAdmin ? "/admin/reports" : "/reports"}
+        href={isAdmin ? "/admin/reports" : isVerifier ? "/verify" : "/reports"}
         className="text-sm text-blue hover:underline"
       >
-        ← {isAdmin ? "回報管理" : "我的回報"}
+        ← {isAdmin ? "回報管理" : isVerifier ? "驗題" : "我的回報"}
       </Link>
       {submitted && (
         <p
@@ -114,6 +116,22 @@ export default async function ReportPage({
           {report.adminReply || "管理員尚未回覆。"}
         </p>
       </section>
+      {report.verifierNote && (
+        <section className="card p-4 sm:p-6">
+          <h2 className="section-title">驗題者處理說明</h2>
+          <p className="mt-3 whitespace-pre-wrap break-words text-sm leading-7 text-dim">
+            {report.verifierNote}
+          </p>
+        </section>
+      )}
+      {isVerifier && report.category === "PROBLEM" && (
+        <VerifierReportForm
+          key={report.updatedAt.toISOString()}
+          id={report.id}
+          status={report.status}
+          updatedAt={report.updatedAt.toISOString()}
+        />
+      )}
       {isAdmin && (
         <ReportStatusForm
           key={report.updatedAt.toISOString()}

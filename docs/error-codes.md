@@ -23,7 +23,7 @@
 | `CI-104` | `tsc --noEmit` | 型別錯誤 |
 | `CI-105` | `npm run lint` | ESLint 規則違反 |
 | `CI-106` | `npm run build` | Next.js 建置失敗（頁面收集、型別或匯入錯誤） |
-| `CI-111`～`CI-117` | CTF 入門／Web Lab／Playground／課程排序／回報／CTF 整合／課程版面測試 | 對應 `scripts/test-*.mjs` 測試失敗，看該步驟日誌的 `not ok` |
+| `CI-111`～`CI-118` | CTF 入門／Web Lab／Playground／課程排序／回報／驗題者角色／CTF 整合／課程版面測試 | 對應 `scripts/test-*.mjs` 測試失敗，看該步驟日誌的 `not ok` |
 | `CI-201`～`CI-206` | 服務管理／主機／部署／題目管理／評測佇列／密碼重設測試 | 同上 |
 | `CI-301`～`CI-303` | itouLang 建置／測試／打包 | emsdk 或 Wasm 建置、`test:itoulang` 失敗 |
 
