@@ -18,6 +18,7 @@ export const REPORT_SECTIONS = {
 export const REPORT_STATUSES = {
   OPEN: "待處理",
   IN_PROGRESS: "處理中",
+  PENDING_APPROVAL: "待管理員核准",
   RESOLVED: "已修正",
   CLOSED: "已結案",
 } as const;

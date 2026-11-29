@@ -15,7 +15,7 @@ model User {
   discordId    String?              @unique // Discord 帳號的 id
   email        String? // 目前只有 Google / Discord 登入會帶入
   sessionVersion Int                  @default(0)
-  role         String               @default("USER") // USER | ADMIN
+  role         String               @default("USER") // USER | VERIFIER | ADMIN
   displayName  String? // 顯示名稱（未設定時顯示 username）
   bio          String? // 自我介紹
   // Google / Discord 登入時帶回來的頭像網址，每次登入都會更新（對方換頭像這裡才跟得上）。
@@ -35,6 +35,7 @@ model User {
   contests     ContestParticipant[]
   ownedContests Contest[]            @relation("ContestOwner")
   problemProposals ProblemProposal[]
+  testCaseChangeRequests TestCaseChangeRequest[] @relation("TestCaseChangeAuthor")
   problemComments  ProblemComment[]
   problemSolutions ProblemSolution[]
   recognitionAnswers RecognitionAnswer[]
@@ -65,6 +66,8 @@ model BugReport {
   context     String   @default("")
   status      String   @default("OPEN")
   adminReply  String   @default("")
+  verifierNote String  @default("")
+  verifierId  String?
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
@@ -207,6 +210,7 @@ model Problem {
   pdfPassword     String?
   createdAt       DateTime         @default(now())
   testCases       TestCase[]
+  testCaseChangeRequests TestCaseChangeRequest[]
   subtasks        Subtask[] // 有設定才走部分給分；沒有則維持整題 AC/WA
   submissions     Submission[]
   codeDrafts      CodeDraft[]
@@ -674,4 +678,25 @@ model TestResult {
   actualOutput String?
 
   @@index([submissionId])
+}
+
+// 驗題者提出的測資修改申請：approve 時整批取代題目的測資。
+model TestCaseChangeRequest {
+  id            Int       @id @default(autoincrement())
+  problemId     Int
+  problem       Problem   @relation(fields: [problemId], references: [id], onDelete: Cascade)
+  authorId      String
+  author        User      @relation("TestCaseChangeAuthor", fields: [authorId], references: [id], onDelete: Cascade)
+  status        String    @default("PENDING") // PENDING | APPROVED | REJECTED
+  note          String
+  proposed      String // JSON：[{input, output, isSample, subtaskIndex}]
+  baseSignature String // 申請當下測資的雜湊；核准時不同代表測資已被改過
+  adminNote     String    @default("")
+  reviewedById  String?
+  reviewedAt    DateTime?
+  createdAt     DateTime  @default(now())
+
+  @@index([status, createdAt])
+  @@index([problemId, status])
+  @@index([authorId, createdAt])
 }

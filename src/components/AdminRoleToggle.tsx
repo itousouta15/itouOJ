@@ -3,6 +3,8 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 
+type Role = "USER" | "VERIFIER" | "ADMIN";
+
 export default function AdminRoleToggle({
   userId,
   role,
@@ -14,7 +16,7 @@ export default function AdminRoleToggle({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
-  async function setRole(next: "USER" | "ADMIN") {
+  async function setRole(next: Role) {
     if (busy) return;
     setBusy(true);
     setError("");
@@ -37,25 +39,19 @@ export default function AdminRoleToggle({
     }
   }
 
+  const options: { to: Role; label: string; className: string }[] = [
+    ...(role !== "USER" ? [{ to: "USER" as const, label: "降為一般使用者", className: role === "ADMIN" ? "btn-danger" : "btn-secondary" }] : []),
+    ...(role !== "VERIFIER" ? [{ to: "VERIFIER" as const, label: "設為驗題者", className: "btn-secondary" }] : []),
+    ...(role !== "ADMIN" ? [{ to: "ADMIN" as const, label: "設為管理員", className: "btn-secondary" }] : []),
+  ];
+
   return (
     <div className="flex flex-col items-end gap-1">
-      {role === "ADMIN" ? (
-        <button
-          className="btn-danger"
-          disabled={busy}
-          onClick={() => setRole("USER")}
-        >
-          {busy ? "處理中…" : "降為一般使用者"}
+      {options.map((o) => (
+        <button key={o.to} className={o.className} disabled={busy} onClick={() => setRole(o.to)}>
+          {busy ? "處理中…" : o.label}
         </button>
-      ) : (
-        <button
-          className="btn-secondary"
-          disabled={busy}
-          onClick={() => setRole("ADMIN")}
-        >
-          {busy ? "處理中…" : "設為管理員"}
-        </button>
-      )}
+      ))}
       {error && <p className="text-xs text-[#ff6b6b]">{error}</p>}
     </div>
   );

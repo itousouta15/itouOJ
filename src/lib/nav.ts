@@ -6,6 +6,7 @@ export interface NavInfo {
   session: Session | null;
   loggedIn: boolean;
   isAdmin: boolean;
+  isVerifier: boolean;
   displayName: string | null;
   username: string | null;
   unread: number;
@@ -20,6 +21,7 @@ export const getNavInfo = cache(async (): Promise<NavInfo> => {
       session: null,
       loggedIn: false,
       isAdmin: false,
+      isVerifier: false,
       displayName: null,
       username: null,
       unread: 0,
@@ -40,6 +42,7 @@ export const getNavInfo = cache(async (): Promise<NavInfo> => {
     session,
     loggedIn: true,
     isAdmin: session.role === "ADMIN",
+    isVerifier: session.role === "VERIFIER",
     displayName: user?.displayName ?? null,
     username: user?.username ?? session.username,
     unread,

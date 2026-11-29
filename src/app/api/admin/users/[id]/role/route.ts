@@ -1,7 +1,7 @@
 import { prisma } from "@/lib/db";
 import { getSession } from "@/lib/auth";
 
-const ALLOWED_ROLES = ["USER", "ADMIN"];
+const ALLOWED_ROLES = ["USER", "VERIFIER", "ADMIN"];
 
 export async function POST(
   request: Request,
