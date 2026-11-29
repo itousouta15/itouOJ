@@ -1,6 +1,6 @@
 import { cache } from "react";
 import { SignJWT, jwtVerify } from "jose";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { prisma } from "@/lib/db";
 
 const DEV_SECRET = "dev-secret-please-change";
@@ -22,13 +22,41 @@ function resolveSecret(): Uint8Array {
 }
 
 const secret = resolveSecret();
+function adminSigningKey() {
+  const key = process.env.OJ_ADMIN_SESSION_SECRET;
+  if (!key || key.length < 32 || key === process.env.AUTH_SECRET) throw new Error("後台簽署金鑰尚未正確設定");
+  return new TextEncoder().encode(key);
+}
 const COOKIE_NAME = "oj_session";
+const ADMIN_COOKIE = "__Host-oj_admin_session";
 const MAX_AGE = 60 * 60 * 24 * 7; // 7 天
+const ADMIN_MAX_AGE = 4 * 60 * 60;
+
+export function isAdminHost(host: string | null) {
+  return !!process.env.OJ_ADMIN_HOST && host === process.env.OJ_ADMIN_HOST;
+}
 
 export interface Session {
   userId: string;
   username: string;
   role: string;
+  canSignInToAdmin?: boolean;
+}
+
+export async function createAdminSession(user: { id: string; sessionVersion: number }) {
+  const token = await new SignJWT({ userId: user.id, sessionVersion: user.sessionVersion })
+    .setProtectedHeader({ alg: "HS256" })
+    .setAudience("itouoj-admin")
+    .setIssuedAt()
+    .setExpirationTime(`${ADMIN_MAX_AGE}s`)
+    .sign(adminSigningKey());
+  (await cookies()).set(ADMIN_COOKIE, token, {
+    httpOnly: true, sameSite: "strict", secure: true, maxAge: ADMIN_MAX_AGE, path: "/",
+  });
+}
+
+export async function destroyAdminSession() {
+  (await cookies()).set(ADMIN_COOKIE, "", { secure: true, httpOnly: true, sameSite: "strict", path: "/", maxAge: 0 });
 }
 
 export async function createSession(session: Session) {
@@ -71,10 +99,16 @@ export async function createDesktopToken(session: Session): Promise<string> {
 // 包起來讓同一請求內只驗一次 JWT。
 export const getSession = cache(async (): Promise<Session | null> => {
   const cookieStore = await cookies();
-  const token = cookieStore.get(COOKIE_NAME)?.value;
+  const isolated = !!process.env.OJ_ADMIN_HOST;
+  const adminHost = isolated && isAdminHost((await headers()).get("host"));
+  const requireAdminHost = isolated && process.env.OJ_ADMIN_REQUIRE_HOST === "1";
+  const token = cookieStore.get(adminHost ? ADMIN_COOKIE : COOKIE_NAME)?.value;
   if (!token) return null;
   try {
-    const { payload } = await jwtVerify(token, secret);
+    const { payload } = await jwtVerify(token, adminHost ? adminSigningKey() : secret, {
+      algorithms: ["HS256"], ...(adminHost && { audience: "itouoj-admin" }),
+    });
+    if (!adminHost && payload.aud !== undefined) return null;
     if (typeof payload.userId !== "string") return null;
     // Roles are mutable server state. Loading the account also invalidates
     // tokens belonging to deleted users immediately.
@@ -86,11 +120,12 @@ export const getSession = cache(async (): Promise<Session | null> => {
     // 這樣不用強制全站登出，但重設密碼遞增 version 後仍能使舊 session 失效。
     const sessionVersion =
       typeof payload.sessionVersion === "number" ? payload.sessionVersion : 0;
-    if (!user || sessionVersion !== user.sessionVersion) return null;
+    if (!user || sessionVersion !== user.sessionVersion || (adminHost && user.role !== "ADMIN")) return null;
     return {
       userId: user.id,
       username: user.username,
-      role: user.role,
+      role: requireAdminHost && !adminHost && user.role === "ADMIN" ? "USER" : user.role,
+      ...(requireAdminHost && !adminHost && user.role === "ADMIN" && { canSignInToAdmin: true }),
     };
   } catch {
     return null;

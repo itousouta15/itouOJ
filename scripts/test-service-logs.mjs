@@ -4,11 +4,11 @@ import test from "node:test";
 import { createControlServer, readServiceLog } from "../deploy/oj-service-control-server.mjs";
 import { createServiceLogsHandler } from "../src/lib/serviceLogs.ts";
 
-test("log reader limits journalctl to a fixed unit and removes sensitive lines and metadata", async () => {
+test("log reader emits only fixed labels, even for unlabeled secrets and structured fields", async () => {
   const fixture = [
-    { __REALTIME_TIMESTAMP: "1783000000000000", PRIORITY: "6", MESSAGE: "worker ready", _CMDLINE: "private metadata" },
-    { __REALTIME_TIMESTAMP: "1783000001000000", PRIORITY: "3", MESSAGE: "Authorization: Bearer internal-value" },
-    { __REALTIME_TIMESTAMP: "1783000002000000", PRIORITY: "4", MESSAGE: "a".repeat(3000) },
+    { __REALTIME_TIMESTAMP: "1783000000000000", PRIORITY: "6", MESSAGE: JSON.stringify({ event: "judge.claimed", claimId: "internal-value" }), _CMDLINE: "private metadata" },
+    { __REALTIME_TIMESTAMP: "1783000001000000", PRIORITY: "3", MESSAGE: "unlabeled-sensitive-value" },
+    { __REALTIME_TIMESTAMP: "1783000002000000", PRIORITY: "4", MESSAGE: "private startup text", _PID: "1", MESSAGE_ID: "39f53479d3a045ac8e11786248231fbf" },
   ].map((record) => JSON.stringify(record)).join("\n");
   const rows = await readServiceLog("worker", async (file, args, options) => {
     assert.equal(file, "/usr/bin/journalctl");
@@ -17,9 +17,9 @@ test("log reader limits journalctl to a fixed unit and removes sensitive lines a
     assert.ok(options.timeout < 5000);
     return { stdout: fixture };
   });
-  assert.deepEqual(rows[0], { timestamp: 1783000000000, priority: 6, message: "worker ready" });
-  assert.doesNotMatch(JSON.stringify(rows), /internal-value|private metadata/);
-  assert.equal(rows[2].message.length, 2000);
+  assert.deepEqual(rows[0], { timestamp: 1783000000000, priority: 6, message: "評測：已領取工作" });
+  assert.doesNotMatch(JSON.stringify(rows), /internal-value|private metadata|unlabeled-sensitive-value|private startup text/);
+  assert.equal(rows[2].message, "systemd：已啟動");
   await assert.rejects(() => readServiceLog("sshd", async () => assert.fail("must not invoke journalctl")));
 });
 

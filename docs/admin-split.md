@@ -4,7 +4,15 @@
 
 目前可切換伺服器服務、遠端主機、評測監控、GitHub 部署、題庫、標籤及公告。先部署本 repo 的管理讀取 API，再依 `itouOJ-admin/deploy/nginx-admin.conf` 啟用分流。所有 `/api/*` 仍由本 repo 處理；出題申請、識讀群集、CTF 等未遷移頁和原管理頁仍可由本 repo 提供。
 
-伺服器紀錄依賴新版 `online-judge-control`。請先透過主站發版更新管理 API 及主機上的 `oj-service-control-server.mjs`，再部署後台。紀錄來自本機 systemd journal，讀取按服務限制，與部署工作紀錄分開。
+伺服器紀錄依賴新版 `online-judge-control`。請先透過主站發版更新管理 API 及主機上的 `oj-service-control-server.mjs`，再部署後台。後台只顯示指定服務的時間、優先級及固定事件摘要，原始 systemd journal 留在主機，與部署工作紀錄分開。
+
+正式主站應只監聽 `127.0.0.1:3000`。Nginx 是公開入口，應以 `$remote_addr` 覆寫 `X-Forwarded-For`，供主站限流使用。
+
+## 獨立網域
+
+在主站、新後台服務設定 `OJ_ADMIN_HOST=admin.itousouta.me`。正式切換前，主站先保留舊入口；確認新後台可登入後，再在主站設定 `OJ_ADMIN_REQUIRE_HOST=1`，讓主站 Cookie 不再授予管理權限。主站需另外設定 `OJ_ADMIN_SESSION_SECRET`（獨立隨機金鑰，至少 32 字元）與 `OJ_ADMIN_ACCESS_HASH`（後台專用通行碼的 bcrypt 雜湊）。使用管理員帳密與後台專用通行碼登入；原帳號只有 OAuth 時，需先安全地建立密碼。此通行碼與主站密碼應分開保存。
+
+既有 Turnstile 小工具需允許 `admin.itousouta.me`，後端會比對 `admin_login` action 與該 hostname。後台可設定 `OJ_ADMIN_TURNSTILE_SITE_KEY`；主站的 `TURNSTILE_SECRET` 必須對應。先取得新網域的 TLS 憑證、驗證管理員登入成功，再啟用 `itouOJ-admin/deploy/nginx-admin-isolated.conf` 與主站轉址片段，避免鎖住現有後台。`oj-admin-routes.conf` 和 `oj-admin-proxy.conf` 延用已配置的後台 upstream，另外安裝 `oj-admin-backend.conf`。
 
 比賽主辦人入口已移到 `/contests/:id/manage/edit` 和 `/contests/:id/manage/status`，寫入 API 移到 `/api/contests/:id/manage` 和 `/api/contests/:id/manage/reveal`。舊頁導向新路徑，舊 API 暫時沿用同一套 handler 以支援已載入的舊版頁面。未來若把整個 `/admin` 切去新服務，Nginx 須優先將舊比賽編輯與狀態網址導到主站的新路徑。
 

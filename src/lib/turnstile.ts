@@ -17,11 +17,12 @@ function configuredHostnames() {
 
 export async function verifyTurnstile(
   token: string | undefined,
-  action: "login" | "register",
+  action: "login" | "register" | "admin_login",
   request: Request,
+  expectedHostname?: string,
 ): Promise<boolean> {
   const secret = process.env.TURNSTILE_SECRET;
-  const hostnames = configuredHostnames();
+  const hostnames = expectedHostname ? new Set([expectedHostname]) : configuredHostnames();
   if (!secret || !token || token.length > 2048 || hostnames.size === 0) {
     console.warn("Turnstile request is missing required configuration or token", {
       hasSecret: Boolean(secret),

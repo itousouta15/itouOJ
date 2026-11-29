@@ -25,22 +25,52 @@ const logUnits = Object.freeze({
   control: "online-judge-control.service",
 });
 
+// Display only fixed labels. Never pass journal MESSAGE or application fields to the browser.
+const unitEvents = new Map([
+  ["7d4958e842da4a758f6c1cdc7b36dcc5", "systemd：正在啟動"],
+  ["39f53479d3a045ac8e11786248231fbf", "systemd：已啟動"],
+  ["de5b426a63be47a7b6ac3eaac82e2f6f", "systemd：正在停止"],
+  ["9d1aaa27d60140bd96365438aad20286", "systemd：已停止"],
+  ["be02cf6855d2428ba40df7e9d022f03d", "systemd：服務失敗"],
+]);
+const appEvents = new Map([
+  ["judge.claimed", "評測：已領取工作"],
+  ["judge.recovered", "評測：已回收逾期工作"],
+  ["judge.completion.applied", "評測：已儲存結果"],
+  ["judge.completion.stale", "評測：已忽略逾期結果"],
+  ["judge.heartbeat_lost", "評測：心跳中斷"],
+  ["judge.protocol.failed", "評測：協定請求失敗"],
+  ["judge.embedded.failed", "評測：本機工作失敗"],
+  ["judge.remote.failed", "評測：遠端工作失敗"],
+  ["admin.service_action", "管理：已送出服務操作"],
+  ["admin.service_failed", "管理：服務操作失敗"],
+  ["control.ready", "控制服務：已就緒"],
+  ["control.applied", "控制服務：操作完成"],
+  ["control.failed", "控制服務：操作失敗"],
+  ["deploy.control_failed", "部署：控制服務操作失敗"],
+]);
+
+function journalEvent(record) {
+  if (record._PID === "1") return unitEvents.get(record.MESSAGE_ID);
+  if (typeof record.MESSAGE !== "string") return;
+  try { return appEvents.get(JSON.parse(record.MESSAGE)?.event); }
+  catch { return undefined; }
+}
+
 export async function readServiceLog(service, execute = run) {
   if (!Object.hasOwn(logUnits, service)) throw new Error("Invalid log source");
   const { stdout } = await execute("/usr/bin/journalctl", ["--no-pager", "--quiet", "--output=json",
-    "--output-fields=MESSAGE,PRIORITY", "--lines=100", `--unit=${logUnits[service]}`],
+    "--output-fields=MESSAGE,PRIORITY,MESSAGE_ID,_PID", "--lines=100", `--unit=${logUnits[service]}`],
   { timeout: 4000, maxBuffer: 512 * 1024 });
   return stdout.split("\n").filter(Boolean).map((line) => {
     const record = JSON.parse(line);
     const timestamp = Math.trunc(Number(record.__REALTIME_TIMESTAMP) / 1000);
-    if (!Number.isSafeInteger(timestamp) || timestamp <= 0) return null;
-    const message = typeof record.MESSAGE === "string" ? record.MESSAGE : "[非文字或過長的紀錄]";
+    if (!Number.isSafeInteger(timestamp) || timestamp <= 0 || timestamp > 8.64e15) return null;
+    const message = journalEvent(record) ?? "一般紀錄（原文僅在主機可見）";
     return {
       timestamp,
       priority: /^[0-7]$/.test(record.PRIORITY) ? Number(record.PRIORITY) : null,
-      message: /authorization|cookie|secret|token|passwd|password|api[_-]?key|credential|private[_ -]?key|\b(?:bearer|basic)\s+\S+|[a-z][\w+.-]*:\/\/[^\s/@]+@/i.test(message)
-        ? "[已隱藏可能包含憑證的紀錄]"
-        : message.replace(/[\x00-\x08\x0B-\x1F\x7F-\x9F]/g, "").slice(0, 2000),
+      message,
     };
   }).filter(Boolean);
 }

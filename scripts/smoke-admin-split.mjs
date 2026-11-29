@@ -9,6 +9,7 @@ import { once } from "node:events";
 import { setTimeout as delay } from "node:timers/promises";
 import bcrypt from "bcryptjs";
 import Database from "better-sqlite3";
+import { SignJWT } from "jose";
 
 const adminDir = resolve(process.argv[2] ?? "../itouOJ-admin");
 const dir = await mkdtemp(join(tmpdir(), "oj-admin-smoke-"));
@@ -167,6 +168,51 @@ try {
   await call(`/api/admin/contests/${contestId}`, 200, { method: "PUT", cookie: ownerCookie, data: contest });
   await call(`/api${manage}/reveal`, 200, { method: "POST", cookie: ownerCookie });
   await call(`/api${manage}`, 200, { method: "DELETE", cookie: ownerCookie });
+
+  // Start a separate backend to exercise the opt-in host and cookie policy.
+  const adminHost = "admin.itousouta.me";
+  const adminKey = "isolated-smoke-key-for-tests-only";
+  const isolated = "http://127.0.0.1:13203";
+  const isolatedUi = "http://127.0.0.1:13204";
+  start(process.cwd(), "13203", { ...env, OJ_ADMIN_HOST: adminHost, OJ_ADMIN_REQUIRE_HOST: "1", OJ_ADMIN_SESSION_SECRET: adminKey });
+  start(adminDir, "13204", { ...process.env, OJ_ADMIN_HOST: adminHost, OJ_API_ORIGIN: isolated });
+  await Promise.all([waitFor(`${isolated}/api/me`), waitFor(`${isolatedUi}/admin/login`)]);
+  const adminToken = await new SignJWT({ userId: "admin", sessionVersion: 0 })
+    .setProtectedHeader({ alg: "HS256" }).setAudience("itouoj-admin").setExpirationTime("5m")
+    .sign(new TextEncoder().encode(adminKey));
+  const scopedCookie = `__Host-oj_admin_session=${adminToken}`;
+  async function isolatedCall(path, status, { host = adminHost, cookie, origin: requestOrigin, method = "GET" } = {}) {
+    const response = await new Promise((resolve, reject) => {
+      const outgoing = request(`${isolated}${path}`, {
+        method, headers: { Host: host, ...(cookie && { Cookie: cookie }), ...(requestOrigin && { Origin: requestOrigin }) },
+      }, (incoming) => {
+        const chunks = [];
+        incoming.on("data", (chunk) => chunks.push(chunk));
+        incoming.on("error", reject);
+        incoming.on("end", () => resolve(new Response(Buffer.concat(chunks), { status: incoming.statusCode, headers: incoming.headers })));
+      });
+      outgoing.on("error", reject);
+      outgoing.end();
+    });
+    assert.equal(response.status, status, `${method} ${host}${path}`);
+    return response;
+  }
+  const mainHost = "oj.itousouta.me";
+  assert.equal((await (await isolatedCall("/api/me", 200, { host: mainHost, cookie: adminCookie })).json()).role, "USER");
+  await isolatedCall(api, 403, { host: mainHost, cookie: adminCookie });
+  await isolatedCall(api, 403, { host: mainHost, cookie: scopedCookie });
+  await isolatedCall(api, 403, { cookie: adminCookie });
+  await isolatedCall(api, 403, { cookie: `__Host-oj_admin_session=${adminCookie.split("=")[1]}` });
+  await isolatedCall(api, 200, { cookie: scopedCookie });
+  await isolatedCall("/api/admin/session", 200, { cookie: scopedCookie });
+  const isolatedPage = await fetch(`${isolatedUi}/admin/problems`, { headers: { Cookie: scopedCookie } });
+  assert.equal(isolatedPage.status, 200);
+  assert.match(await isolatedPage.text(), /<h1[^>]*>題目管理<\/h1>/);
+  assert.match(await (await fetch(`${isolatedUi}/admin/services`, { headers: { Cookie: adminCookie } })).text(), /\/admin\/login\?next=%2Fadmin%2Fservices/);
+  await isolatedCall("/api/admin/session", 403, { method: "POST", origin: `https://${mainHost}` });
+  await isolatedCall(api, 403, { cookie: scopedCookie, method: "POST", origin: `https://${mainHost}` });
+  const logout = await isolatedCall("/api/admin/session", 200, { cookie: scopedCookie, method: "DELETE", origin: `https://${adminHost}` });
+  assert.match(logout.headers.get("set-cookie"), /__Host-oj_admin_session=;.*Max-Age=0.*Secure.*HttpOnly.*SameSite=strict/i);
   console.log("Admin split smoke test passed");
 } finally {
   proxy.close();

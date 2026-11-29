@@ -6,7 +6,7 @@ import HeaderSearch from "@/components/HeaderSearch";
 import MobileMenuButton from "@/components/MobileMenuButton";
 
 export default async function Navbar() {
-  const { displayName, username, unread, loggedIn, isAdmin } = await getNavInfo();
+  const { displayName, username, unread, loggedIn, isAdmin, session } = await getNavInfo();
 
   return (
     <header className="site-header">
@@ -19,6 +19,7 @@ export default async function Navbar() {
         </div>
         <div className="ml-auto flex items-center gap-2 sm:gap-3 md:ml-0">
           <HeaderSearch />
+          {session?.canSignInToAdmin && <a className="nav-link" href={`https://${process.env.OJ_ADMIN_HOST}/admin`}>管理後台 ↗</a>}
           {loggedIn ? (
             <AccountMenu
               name={displayName || username || ""}
