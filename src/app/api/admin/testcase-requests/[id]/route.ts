@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { getSession } from "@/lib/auth";
-import { proposedCaseSchema, reviewRequestSchema, testCaseSignature, validateSubtaskIndexes } from "@/lib/verifier";
+import { fieldsSignature, problemFieldsSchema, proposedCaseSchema, reviewRequestSchema, testCaseSignature, validateSubtaskIndexes } from "@/lib/verifier";
 
 // 管理員核准／駁回驗題者的測資修改申請。核准會整批取代題目的測資。
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -35,6 +35,17 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   const cases = z.array(proposedCaseSchema).safeParse(raw);
   if (!cases.success) return Response.json({ error: "申請內容損毀，請駁回" }, { status: 422 });
 
+  let fields: z.infer<typeof problemFieldsSchema> | null = null;
+  if (req.proposedFields) {
+    try {
+      const f = problemFieldsSchema.safeParse(JSON.parse(req.proposedFields));
+      if (!f.success) throw new Error("bad");
+      fields = f.data;
+    } catch {
+      return Response.json({ error: "申請內容損毀，請駁回" }, { status: 422 });
+    }
+  }
+
   try {
     await prisma.$transaction(async (tx) => {
       const claimed = await tx.testCaseChangeRequest.updateMany({
@@ -52,6 +63,16 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       ]);
       if (testCaseSignature(current) !== req.baseSignature) throw new Error("STALE");
       if (validateSubtaskIndexes(cases.data, subtasks.length)) throw new Error("SUBTASK");
+      if (fields) {
+        const cur = await tx.problem.findUnique({
+          where: { id: req.problemId },
+          select: { title: true, statement: true, difficulty: true, timeLimitMs: true, memoryLimitMb: true },
+        });
+        if (!cur) throw new Error("STALE");
+        const curSig = fieldsSignature({ ...cur, difficulty: cur.difficulty as "easy" | "medium" | "hard" });
+        if (curSig !== req.baseFieldsSignature) throw new Error("STALE");
+        await tx.problem.update({ where: { id: req.problemId }, data: fields });
+      }
       await tx.testCase.deleteMany({ where: { problemId: req.problemId } });
       await tx.testCase.createMany({
         data: cases.data.map((c, i) => ({
@@ -67,7 +88,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   } catch (error) {
     const msg = error instanceof Error ? error.message : "";
     if (msg === "ALREADY") return Response.json({ error: "這筆申請已處理過" }, { status: 409 });
-    if (msg === "STALE") return Response.json({ error: "題目測資在申請後已被修改，請駁回並請驗題者重新申請" }, { status: 409 });
+    if (msg === "STALE") return Response.json({ error: "題目在申請後已被修改，請駁回並請驗題者重新申請" }, { status: 409 });
     if (msg === "SUBTASK") return Response.json({ error: "題目子題已變更，請駁回並請驗題者重新申請" }, { status: 409 });
     throw error;
   }

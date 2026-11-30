@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { z } from "zod";
 import type { Session } from "@/lib/auth";
+import { problemBaseFields } from "@/lib/problemSchema";
 
 // 驗題者：能看隱藏測資、申請修改測資、處理題目回報；沒有管理後台權限。
 export function isVerifier(session: Session | null | undefined) {
@@ -19,8 +20,19 @@ export const proposedCaseSchema = z.object({
 });
 export type ProposedCase = z.infer<typeof proposedCaseSchema>;
 
+// 驗題者可直接修改的題目欄位；標籤、題型、公開狀態、PDF 仍只有管理員能改。
+export const problemFieldsSchema = z.object(problemBaseFields);
+export type ProblemFields = z.infer<typeof problemFieldsSchema>;
+
+export function fieldsSignature(f: ProblemFields) {
+  return createHash("sha256")
+    .update(JSON.stringify([f.title, f.statement, f.difficulty, f.timeLimitMs, f.memoryLimitMb]))
+    .digest("hex");
+}
+
 export const changeRequestSchema = z
   .object({
+    fields: problemFieldsSchema.optional(),
     note: z.string().trim().min(1, "請說明修改原因").max(3000, "說明最多 3000 字"),
     testCases: z.array(proposedCaseSchema).min(1, "至少要有一筆測資").max(500, "測資最多 500 筆"),
   })

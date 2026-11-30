@@ -226,3 +226,40 @@ test("admin can assign the verifier role", async () => {
   session = verifier;
   assert.equal((await setRole(new Request("http://x/", json({ role: "ADMIN" })), ctx("u1"))).status, 403);
 });
+
+const fieldsOf = (extra = {}) => ({
+  title: "A+B（修正）", statement: "計算兩數之和", difficulty: "easy", timeLimitMs: 2000, memoryLimitMb: 128, ...extra,
+});
+
+test("problem fields edited by a verifier only apply after admin approval", async () => {
+  session = verifier;
+  const created = await createRequest(
+    new Request("http://x/", json({ note: "題敘錯字", fields: fieldsOf(), testCases: [caseOf("1 2", "3", { isSample: true })] })),
+    ctx(problemId),
+  );
+  assert.equal(created.status, 201);
+  const { id } = await created.json();
+  assert.equal((await db.problem.findUnique({ where: { id: problemId } })).title, "A+B");
+  session = admin;
+  const res = await reviewRequest(new Request("http://x/", json({ action: "approve" })), ctx(id));
+  assert.equal(res.status, 200);
+  const problem = await db.problem.findUnique({ where: { id: problemId } });
+  assert.equal(problem.title, "A+B（修正）");
+  assert.equal(problem.timeLimitMs, 2000);
+  assert.equal(problem.difficulty, "easy");
+  assert.equal(await db.testCase.count({ where: { problemId } }), 1);
+});
+
+test("approval is refused when problem fields changed after the request", async () => {
+  session = verifier;
+  const created = await createRequest(
+    new Request("http://x/", json({ note: "fix", fields: fieldsOf(), testCases: [caseOf("1 2", "3")] })),
+    ctx(problemId),
+  );
+  const { id } = await created.json();
+  await db.problem.update({ where: { id: problemId }, data: { statement: "管理員剛改過" } });
+  session = admin;
+  const res = await reviewRequest(new Request("http://x/", json({ action: "approve" })), ctx(id));
+  assert.equal(res.status, 409);
+  assert.equal((await db.problem.findUnique({ where: { id: problemId } })).title, "A+B");
+});

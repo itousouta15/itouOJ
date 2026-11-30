@@ -3,7 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { getSession } from "@/lib/auth";
-import { canVerify, proposedCaseSchema } from "@/lib/verifier";
+import { canVerify, problemFieldsSchema, proposedCaseSchema } from "@/lib/verifier";
 import RequestReviewForm from "@/components/RequestReviewForm";
 
 export const dynamic = "force-dynamic";
@@ -60,6 +60,21 @@ export default async function VerifyRequestPage({ params }: { params: Promise<{ 
           <p className="mt-3 whitespace-pre-wrap break-words text-sm leading-7 text-dim">{req.adminNote || "（無備註）"}</p>
         </section>
       )}
+      {req.proposedFields && (() => {
+        let f: z.infer<typeof problemFieldsSchema> | null = null;
+        try { f = problemFieldsSchema.parse(JSON.parse(req.proposedFields)); } catch { /* 損毀 */ }
+        if (!f) return <p className="card p-4 text-sm text-[#ff6b6b]">題目欄位內容損毀，只能駁回。</p>;
+        return (
+          <section className="card space-y-2 p-4 sm:p-6">
+            <h2 className="section-title">申請後的題目內容</h2>
+            <p className="text-sm">
+              {f.title}{f.title !== req.problem.title && <span className="text-mute">（原：{req.problem.title}）</span>}
+            </p>
+            <p className="text-xs text-mute">難度 {f.difficulty} · 時限 {f.timeLimitMs} ms · 記憶體 {f.memoryLimitMb} MB</p>
+            <pre className="mono max-h-96 overflow-auto whitespace-pre-wrap break-words rounded bg-panel2 p-2 text-xs">{f.statement}</pre>
+          </section>
+        );
+      })()}
       {session.role === "ADMIN" && req.status === "PENDING" && <RequestReviewForm id={req.id} />}
       <section className="space-y-3">
         <h2 className="section-title">申請後的測資</h2>

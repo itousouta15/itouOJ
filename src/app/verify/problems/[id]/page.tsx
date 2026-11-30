@@ -19,7 +19,8 @@ export default async function VerifyProblemPage({ params }: { params: Promise<{ 
   const problem = await prisma.problem.findUnique({
     where: { id: problemId },
     select: {
-      id: true, title: true, problemCode: true, type: true, isPublic: true,
+      id: true, title: true, statement: true, difficulty: true, timeLimitMs: true, memoryLimitMb: true,
+      problemCode: true, type: true, isPublic: true,
       subtasks: { orderBy: { order: "asc" }, select: { id: true, points: true } },
       testCases: {
         orderBy: [{ order: "asc" }, { id: "asc" }],
@@ -83,7 +84,18 @@ export default async function VerifyProblemPage({ params }: { params: Promise<{ 
       </section>
 
       {isVerifier(session) && (
-        <TestCaseChangeForm problemId={problem.id} initial={cases} subtaskCount={problem.subtasks.length} />
+        <TestCaseChangeForm
+          problemId={problem.id}
+          initial={cases}
+          subtaskCount={problem.subtasks.length}
+          initialFields={{
+            title: problem.title,
+            statement: problem.statement,
+            difficulty: problem.difficulty as "easy" | "medium" | "hard",
+            timeLimitMs: problem.timeLimitMs,
+            memoryLimitMb: problem.memoryLimitMb,
+          }}
+        />
       )}
     </>
   );
