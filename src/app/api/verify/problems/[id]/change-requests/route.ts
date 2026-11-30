@@ -1,7 +1,7 @@
 import { prisma } from "@/lib/db";
 import { getSession } from "@/lib/auth";
 import { enforceRateLimit } from "@/lib/rateLimit";
-import { changeRequestSchema, isVerifier, testCaseSignature, validateSubtaskIndexes } from "@/lib/verifier";
+import { changeRequestSchema, fieldsSignature, isVerifier, testCaseSignature, validateSubtaskIndexes } from "@/lib/verifier";
 
 // 驗題者送出測資修改申請（只有驗題者；管理員直接在後台改題目）。
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -22,6 +22,11 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     select: {
       id: true,
       type: true,
+      title: true,
+      statement: true,
+      difficulty: true,
+      timeLimitMs: true,
+      memoryLimitMb: true,
       subtasks: { select: { id: true } },
       testCases: {
         orderBy: [{ order: "asc" }, { id: "asc" }],
@@ -33,6 +38,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
 
   const subtaskError = validateSubtaskIndexes(parsed.data.testCases, problem.subtasks.length);
   if (subtaskError) return Response.json({ error: subtaskError }, { status: 400 });
+  const fields = parsed.data.fields;
+  if (fields && fields.statement.length > 500_000) return Response.json({ error: "題敘過長" }, { status: 413 });
   const total = parsed.data.testCases.reduce((n, c) => n + c.input.length + c.output.length, 0);
   if (total > 8_000_000) return Response.json({ error: "測資總量過大" }, { status: 413 });
 
@@ -43,6 +50,16 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       note: parsed.data.note,
       proposed: JSON.stringify(parsed.data.testCases),
       baseSignature: testCaseSignature(problem.testCases),
+      ...(fields && {
+        proposedFields: JSON.stringify(fields),
+        baseFieldsSignature: fieldsSignature({
+          title: problem.title,
+          statement: problem.statement,
+          difficulty: problem.difficulty as "easy" | "medium" | "hard",
+          timeLimitMs: problem.timeLimitMs,
+          memoryLimitMb: problem.memoryLimitMb,
+        }),
+      }),
     },
     select: { id: true },
   });
