@@ -116,7 +116,7 @@ export default async function ReportPage({
           {report.adminReply || "管理員尚未回覆。"}
         </p>
       </section>
-      {report.verifierNote && (
+      {report.verifierNote && !isVerifier && (
         <section className="card p-4 sm:p-6">
           <h2 className="section-title">驗題者處理說明</h2>
           <p className="mt-3 whitespace-pre-wrap break-words text-sm leading-7 text-dim">
@@ -130,6 +130,7 @@ export default async function ReportPage({
           id={report.id}
           status={report.status}
           updatedAt={report.updatedAt.toISOString()}
+          verifierNote={report.verifierNote}
         />
       )}
       {isAdmin && (

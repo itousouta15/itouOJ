@@ -28,12 +28,13 @@ export const changeRequestSchema = z
 
 export const reportVerifySchema = z
   .object({
-    action: z.enum(["claim", "submit"]),
+    // claim 認領；submit 送交核准；update 修改已填的處理說明；withdraw 撤回送審回到處理中
+    action: z.enum(["claim", "submit", "update", "withdraw"]),
     note: z.string().trim().max(3000, "說明最多 3000 字").default(""),
     expectedUpdatedAt: z.iso.datetime(),
   })
   .strict()
-  .refine((v) => v.action === "claim" || v.note.length > 0, {
+  .refine((v) => v.action === "claim" || v.action === "withdraw" || v.note.length > 0, {
     message: "請填寫處理說明",
     path: ["note"],
   });

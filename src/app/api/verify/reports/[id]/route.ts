@@ -25,16 +25,25 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     if (report.status === "RESOLVED" || report.status === "CLOSED") {
       return Response.json({ error: "這筆回報已結案" }, { status: 409 });
     }
-    if (report.status === "PENDING_APPROVAL") {
-      return Response.json({ error: "已送交管理員，等待核准" }, { status: 409 });
+    const pending = report.status === "PENDING_APPROVAL";
+    if (pending && (action === "claim" || action === "submit")) {
+      return Response.json({ error: "已送交管理員，等待核准；可修改說明或撤回" }, { status: 409 });
+    }
+    if (!pending && action === "withdraw") {
+      return Response.json({ error: "這筆回報目前沒有送審" }, { status: 409 });
+    }
+    if (action === "update" && report.status === "OPEN") {
+      return Response.json({ error: "請先認領這筆回報" }, { status: 409 });
     }
 
+    const nextStatus =
+      action === "submit" ? "PENDING_APPROVAL" : action === "update" ? report.status : "IN_PROGRESS";
     const updated = await prisma.bugReport.updateMany({
       where: { id, updatedAt: new Date(expectedUpdatedAt) },
       data: {
-        status: action === "claim" ? "IN_PROGRESS" : "PENDING_APPROVAL",
+        status: nextStatus,
         verifierId: session.userId,
-        ...(action === "submit" ? { verifierNote: note } : {}),
+        ...(action === "submit" || action === "update" ? { verifierNote: note } : {}),
         updatedAt: new Date(Math.max(Date.now(), Date.parse(expectedUpdatedAt) + 1)),
       },
     });

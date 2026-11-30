@@ -181,6 +181,34 @@ test("verifier resolves problem reports and the admin gives final approval", asy
   assert.equal(current.verifierNote, "已確認並送出修改");
   assert.equal(current.verifierId, "v1");
 
+  // 送審後仍可修改說明、撤回；不能重複送審
+  res = await verifyReport(
+    new Request("http://x/", json({ action: "submit", note: "again", expectedUpdatedAt: current.updatedAt.toISOString() })),
+    ctx(report.id),
+  );
+  assert.equal(res.status, 409);
+  res = await verifyReport(
+    new Request("http://x/", json({ action: "update", note: "補充：第二筆答案應為 11", expectedUpdatedAt: current.updatedAt.toISOString() })),
+    ctx(report.id),
+  );
+  assert.equal(res.status, 200);
+  current = await db.bugReport.findUnique({ where: { id: report.id } });
+  assert.equal(current.status, "PENDING_APPROVAL");
+  assert.equal(current.verifierNote, "補充：第二筆答案應為 11");
+  res = await verifyReport(
+    new Request("http://x/", json({ action: "withdraw", expectedUpdatedAt: current.updatedAt.toISOString() })),
+    ctx(report.id),
+  );
+  assert.equal(res.status, 200);
+  current = await db.bugReport.findUnique({ where: { id: report.id } });
+  assert.equal(current.status, "IN_PROGRESS");
+  res = await verifyReport(
+    new Request("http://x/", json({ action: "submit", note: "最終說明", expectedUpdatedAt: current.updatedAt.toISOString() })),
+    ctx(report.id),
+  );
+  assert.equal(res.status, 200);
+  current = await db.bugReport.findUnique({ where: { id: report.id } });
+
   // 驗題者不能自己結案（admin API 需要管理員）
   res = await adminReport(
     new Request("http://x/", {
