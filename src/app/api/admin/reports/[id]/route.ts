@@ -3,6 +3,18 @@ import { prisma } from "@/lib/db";
 import { enforceRateLimit } from "@/lib/rateLimit";
 import { reportUpdateSchema } from "@/lib/reportSchema";
 import { readReportJson, reportErrorResponse } from "@/lib/reportRequest";
+import { findReport } from "@/lib/reportData";
+
+export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {
+  const session = await getSession();
+  if (session?.role !== "ADMIN") return Response.json({ error: "需要管理員權限" }, { status: 403 });
+  const report = await findReport(session, Number((await params).id));
+  if (!report) return Response.json({ error: "找不到這筆回報" }, { status: 404 });
+  const { id, title, category, status, sourcePath, context, description, expected, adminReply, updatedAt, createdAt, reporter } = report;
+  return Response.json({ id, title, category, status, sourcePath, context, description, expected, adminReply, updatedAt, createdAt, reporter }, {
+    headers: { "Cache-Control": "private, no-store" },
+  });
+}
 
 export async function PATCH(
   request: Request,

@@ -102,8 +102,15 @@ try {
   const adminCookie = await login("smoke-admin");
   const ownerCookie = await login("smoke-owner");
   const otherCookie = await login("smoke-other");
-  const adminHome = await call("/admin", 307);
-  assert.equal(new URL(adminHome.headers.get("location"), origin).pathname, "/admin/services");
+  const { id: reportId } = await (await call("/api/reports", 201, { cookie: ownerCookie, method: "POST",
+    data: { category: "WEBSITE", title: "Smoke issue", description: "Private report description" } })).json();
+  const reportApiPath = `/api/admin/reports/${reportId}`;
+  assert.match(await (await call("/admin", 200)).text(), /\/login\?next=%2Fadmin"/);
+  const adminHome = await (await call("/admin", 200, { cookie: adminCookie })).text();
+  assert.match(adminHome, /<h1>管理總覽<\/h1>/);
+  assert.match(adminHome, /所有管理功能/);
+  assert.match(adminHome, /href="\/admin\/services#service-logs"/);
+  assert.match(adminHome, /待處理回報/);
   for (const [path, title] of Object.entries({ services: "伺服器服務", hosts: "Server 管理", judge: "評測監控", deployment: "GitHub 一鍵部署" })) {
     assert.match(await (await call(`/admin/${path}`, 200, { cookie: ownerCookie })).text(), /需要管理員權限/);
     assert.ok((await (await call(`/admin/${path}`, 200, { cookie: adminCookie })).text()).includes(`<h1 class="page-title mb-4">${title}</h1>`));
@@ -181,10 +188,12 @@ try {
     .setProtectedHeader({ alg: "HS256" }).setAudience("itouoj-admin").setExpirationTime("5m")
     .sign(new TextEncoder().encode(adminKey));
   const scopedCookie = `__Host-oj_admin_session=${adminToken}`;
-  async function isolatedCall(path, status, { host = adminHost, cookie, origin: requestOrigin, method = "GET" } = {}) {
+  async function isolatedCall(path, status, { host = adminHost, cookie, origin: requestOrigin, method = "GET", data } = {}) {
     const response = await new Promise((resolve, reject) => {
+      const body = data ? JSON.stringify(data) : undefined;
       const outgoing = request(`${isolated}${path}`, {
-        method, headers: { Host: host, ...(cookie && { Cookie: cookie }), ...(requestOrigin && { Origin: requestOrigin }) },
+        method, headers: { Host: host, ...(cookie && { Cookie: cookie }), ...(requestOrigin && { Origin: requestOrigin }),
+          ...(body && { "Content-Type": "application/json", "Content-Length": Buffer.byteLength(body) }) },
       }, (incoming) => {
         const chunks = [];
         incoming.on("data", (chunk) => chunks.push(chunk));
@@ -192,7 +201,7 @@ try {
         incoming.on("end", () => resolve(new Response(Buffer.concat(chunks), { status: incoming.statusCode, headers: incoming.headers })));
       });
       outgoing.on("error", reject);
-      outgoing.end();
+      outgoing.end(body);
     });
     assert.equal(response.status, status, `${method} ${host}${path}`);
     return response;
@@ -205,6 +214,17 @@ try {
   await isolatedCall(api, 403, { cookie: `__Host-oj_admin_session=${adminCookie.split("=")[1]}` });
   await isolatedCall(api, 200, { cookie: scopedCookie });
   await isolatedCall("/api/admin/session", 200, { cookie: scopedCookie });
+  await isolatedCall(reportApiPath, 403, { host: mainHost, cookie: ownerCookie });
+  const report = await (await isolatedCall(reportApiPath, 200, { cookie: scopedCookie })).json();
+  assert.equal(report.description, "Private report description");
+  assert.equal(Object.hasOwn(report, "userId"), false);
+  const reportPage = await fetch(`${isolatedUi}/admin/reports/${reportId}`, { headers: { Cookie: scopedCookie } });
+  assert.match(await reportPage.text(), /更新處理進度/);
+  await isolatedCall(reportApiPath, 200, { cookie: scopedCookie, method: "PATCH", origin: `https://${adminHost}`,
+    data: { status: "RESOLVED", adminReply: "Smoke resolution", expectedUpdatedAt: report.updatedAt } });
+  const updatedReport = await (await isolatedCall(reportApiPath, 200, { cookie: scopedCookie })).json();
+  assert.equal(updatedReport.adminReply, "Smoke resolution");
+  assert.equal(updatedReport.status, "RESOLVED");
   const isolatedPage = await fetch(`${isolatedUi}/admin/problems`, { headers: { Cookie: scopedCookie } });
   assert.equal(isolatedPage.status, 200);
   assert.match(await isolatedPage.text(), /<h1[^>]*>題目管理<\/h1>/);
