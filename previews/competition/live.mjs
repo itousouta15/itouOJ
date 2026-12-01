@@ -5,7 +5,7 @@ const worker = createCatalogWorker(async (params, env) => {
   endpoint.search = params.toString();
   const response = await fetch(endpoint, {
     headers: { Accept: "application/json" },
-    redirect: "error",
+    redirect: "manual",
     signal: AbortSignal.timeout(5_000),
   });
   if (!response.ok) throw new Error(`Catalog API HTTP ${response.status}`);

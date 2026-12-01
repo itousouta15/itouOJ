@@ -49,7 +49,7 @@ export function createCatalogWorker(loadCatalog) {
       `<li><a href="${origin}/courses/practice/lessons/${entry.code}"><small>${entry.code} · ${escape(levels.get(entry.level))} · ${escape(topics.get(entry.topic))}</small><strong>${escape(entry.title)}</strong></a></li>`).join("");
 
     return new Response(`<!doctype html>
-<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>比賽題庫 · itouOJ Workers 預覽</title>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>比賽題庫 · itouOJ</title>
 <style>
 :root{color-scheme:dark;font-family:system-ui,sans-serif;background:#101421;color:#edf0fa}body{margin:0}main{max-width:68rem;margin:auto;padding:2rem 1rem}a{color:#a9ccff}h1{margin:.35rem 0}p,small{color:#b5bed4}form,li a{border:1px solid #36415b;border-radius:.7rem;background:#1b2336;padding:1rem}form,nav{display:flex;flex-wrap:wrap;align-items:end;gap:.8rem}input,select,button{font:inherit;padding:.45rem;color:inherit;background:#101421;border:1px solid #657493;border-radius:.3rem}label{display:grid;gap:.3rem}button{cursor:pointer}ul{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,19rem),1fr));gap:.65rem;padding:0;list-style:none}li a{display:block;text-decoration:none}li a:hover{border-color:#a9ccff}li strong{display:block;margin-top:.35rem}nav{justify-content:center;margin:1.5rem 0}footer{font-size:.9rem;color:#b5bed4}
 </style></head><body><main>
