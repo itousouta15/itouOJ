@@ -49,10 +49,24 @@ export function getNewProblemLessonHref(code: string) {
   return getNewProblemLesson(code) ? `/courses/practice/lessons/${code}` : undefined;
 }
 
-export function newProblemWhere(isAdmin = false) {
+export type NewProblemCollection = "contest" | "practice";
+
+// Use the authored source labels so an edit to the live title cannot move a lesson.
+const contestLessonCodes = new Set([
+  ...[...competition, ...national1, ...national2].map((lesson) => lesson.code),
+  ...authored.filter(({ title }) => /資訊.{0,5}競賽|[初複決]賽|全國[：:賽]|競賽練習|^APCS\s+\d/.test(title)).map(({ code }) => code),
+]);
+
+export function getNewProblemCollection(code: string): NewProblemCollection {
+  return contestLessonCodes.has(code) ? "contest" : "practice";
+}
+
+export function newProblemWhere(isAdmin = false, collection?: NewProblemCollection) {
   return {
     type: "PROGRAMMING" as const,
-    problemCode: { in: Object.keys(newProblemLessons) },
+    problemCode: {
+      in: Object.keys(newProblemLessons).filter((code) => !collection || getNewProblemCollection(code) === collection),
+    },
     ...(isAdmin ? {} : { isPublic: true }),
   };
 }

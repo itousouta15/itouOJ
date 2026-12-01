@@ -10,6 +10,7 @@ import { createServer } from "node:net";
 import Database from "better-sqlite3";
 import { SignJWT } from "jose";
 import { newProblemLessons, newProblemWhere } from "../src/lib/newProblemLessons.ts";
+import competitionWorker from "../previews/competition/live.mjs";
 
 const tempRoot = resolve(tmpdir());
 const directory = mkdtempSync(join(tempRoot, "itouoj-practice-http-"));
@@ -69,16 +70,23 @@ after(async () => {
   await rm(directory, { recursive: true, force: true, maxRetries: 10, retryDelay: 300 });
 });
 
-test("a and b topics appear without DB courses, using the live public title", async () => {
+test("the course homepage puts the competition bank first and the two banks partition public lessons", async () => {
   assert.equal(await prisma.course.count(), 0);
   assert.equal(await prisma.problem.count({ where: newProblemWhere() }), publicCodes.length);
   const courses = await request("/courses"); assert.equal(courses.status, 200);
-  assert.ok((await courses.text()).includes('href="/courses/practice"'));
-  const index = await request("/courses/practice"); assert.equal(index.status, 200);
-  const html = await index.text();
-  assert.ok(html.includes("LIVE-RENAMED-PRACTICE")); assert.ok(!html.includes("PRIVATE-LESSON-TITLE-MUST-NOT-LEAK"));
-  const links = [...new Set([...html.matchAll(/href="\/courses\/practice\/lessons\/([a-z]\d{3})"/g)].map((m) => m[1]))].sort();
-  assert.deepEqual(links, [...publicCodes].sort());
+  const homepage = await courses.text();
+  assert.ok(homepage.includes('href="/courses/competition"'));
+  assert.ok(homepage.includes('href="/courses/practice"'));
+  assert.ok(homepage.indexOf('href="/courses/competition"') < homepage.indexOf('href="/courses/practice"'));
+  const contest = await request("/courses/competition"); assert.equal(contest.status, 200);
+  const practice = await request("/courses/practice"); assert.equal(practice.status, 200);
+  const contestHtml = await contest.text(), practiceHtml = await practice.text();
+  assert.ok(practiceHtml.includes("LIVE-RENAMED-PRACTICE"));
+  assert.ok(!contestHtml.includes("PRIVATE-LESSON-TITLE-MUST-NOT-LEAK"));
+  const links = (html) => [...new Set([...html.matchAll(/href="\/courses\/practice\/lessons\/([a-z]\d{3})"/g)].map((m) => m[1]))].sort();
+  const contestCodes = ["a877", "a980", "b001", "b133", "b162"];
+  assert.deepEqual(links(contestHtml), contestCodes);
+  assert.deepEqual(links(practiceHtml), publicCodes.filter((code) => !contestCodes.includes(code)));
   const sitemap = await request("/sitemap.xml"); assert.equal(sitemap.status, 200);
   const xml = await sitemap.text();
   for (const code of publicCodes) assert.ok(xml.includes(`/courses/practice/lessons/${code}`));
@@ -91,7 +99,33 @@ test("search finds b codes and live titles and combines topic and difficulty", a
     const response = await request(`/courses/practice?q=${encodeURIComponent(query)}&topic=${lesson.topic}&level=${lesson.level}`); assert.equal(response.status, 200);
     const html = await response.text(); assert.ok(html.includes('href="/courses/practice/lessons/b376"')); assert.ok(!html.includes('href="/courses/practice/lessons/b001"'));
   }
+  const contest = await request("/courses/competition?q=b133");
+  assert.ok((await contest.text()).includes('href="/courses/practice/lessons/b133"'));
+  assert.ok((await (await request("/courses/practice?q=b133")).text()).includes("沒有符合條件"));
   assert.ok((await (await request("/courses/practice?q=NO-SUCH-QUESTION")).text()).includes("沒有符合條件"));
+});
+
+test("Worker renders the live public catalog without inheriting the admin session", async () => {
+  const path = "/api/public/competition-catalog";
+  const catalog = await request(path, true);
+  assert.equal(catalog.status, 200);
+  assert.equal(catalog.headers.get("cache-control"), "no-store");
+  const data = await catalog.json();
+  assert.equal(data.total, 5);
+  assert.ok(!JSON.stringify(data).includes("PRIVATE-LESSON-TITLE-MUST-NOT-LEAK"));
+  assert.deepEqual(Object.keys(data.lessons[0]).sort(), ["code", "level", "title", "topic"]);
+
+  const env = { API_ORIGIN: base, STAGING: "true" };
+  const preview = (query, override) => competitionWorker.fetch(
+    new Request(`https://preview.example/courses/competition?${query}`, { headers: { Cookie: adminCookie } }),
+    { ...env, ...override },
+  );
+  const response = await preview("q=B133");
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get("x-robots-tag"), "noindex");
+  assert.match(await response.text(), /符合條件 1 \/ 5 題/);
+  assert.match(await (await preview("q=a878")).text(), /沒有符合條件/);
+  assert.equal((await preview("", { API_ORIGIN: "http://127.0.0.1:1" })).status, 503);
 });
 
 test("lessons render animation, C++/Python, examples and only accessible navigation", async () => {

@@ -1,6 +1,6 @@
 # 競賽與專題逐題教學
 
-學習入口為 `/courses/practice`，每題教學為
+比賽題庫入口為 `/courses/competition`，專題與一般練習入口為 `/courses/practice`。每題教學仍使用
 `/courses/practice/lessons/<problemCode>`。依主題、難度、題號或題名搜尋，
 並沿用既有的逐步動畫及 C++／Python 切換介面。
 原有資料庫課程中的題目也會連到對應教學，不需要另外建立課程或寫入正式資料庫。

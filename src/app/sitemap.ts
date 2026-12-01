@@ -33,6 +33,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${base}/ctf`, changeFrequency: "weekly", priority: 0.8 },
     { url: `${base}/courses`, changeFrequency: "weekly", priority: 0.8 },
     { url: `${base}/courses/practice`, changeFrequency: "weekly", priority: 0.8 },
+    { url: `${base}/courses/competition`, changeFrequency: "weekly", priority: 0.8 },
     { url: `${base}/contests`, changeFrequency: "daily", priority: 0.8 },
     { url: `${base}/ranking`, changeFrequency: "daily", priority: 0.6 },
     { url: `${base}/announcements`, changeFrequency: "weekly", priority: 0.5 },

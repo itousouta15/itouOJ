@@ -17,7 +17,7 @@ export default async function CoursesPage() {
   const session = await getSession();
   const isAdmin = session?.role === "ADMIN";
 
-  const [courses, cpeCount, cpeSolved, toiPotentialCount, toiPotentialSolved] =
+  const [courses, cpeCount, cpeSolved, toiPotentialCount, toiPotentialSolved, contestCount, practiceCount] =
     await Promise.all([
       prisma.course.findMany({
         where: isAdmin ? {} : { isPublic: true },
@@ -48,9 +48,9 @@ export default async function CoursesPage() {
             },
           })
         : Promise.resolve([]),
+      prisma.problem.count({ where: newProblemWhere(isAdmin, "contest") }),
+      prisma.problem.count({ where: newProblemWhere(isAdmin, "practice") }),
     ]);
-  const listedCourses = courses;
-  const practiceCount = await prisma.problem.count({ where: newProblemWhere(isAdmin) });
 
   // 已加入的課程與各課程進度
   const joinedSet = new Set<number>();
@@ -84,6 +84,9 @@ export default async function CoursesPage() {
     }
   }
 
+  const hasLearning = courses.length > 0 || cpeCount > 0 || toiPotentialCount > 0 || practiceCount > 0;
+  const competitionUrl = isAdmin ? undefined : process.env.COMPETITION_FRONTEND_URL;
+
   return (
     <div>
       <div className="mb-4 flex items-center justify-between">
@@ -95,7 +98,17 @@ export default async function CoursesPage() {
         )}
       </div>
 
-      {courses.length === 0 && cpeCount === 0 && toiPotentialCount === 0 && practiceCount === 0 ? (
+      {contestCount > 0 && (
+        <section className="mb-6" aria-labelledby="competition-title">
+          <Link href={competitionUrl || "/courses/competition"} className="card motion-card block p-5 hover:bg-panel2">
+            <h2 id="competition-title" className="section-title">比賽題庫</h2>
+            <p className="mt-2 text-sm text-dim">歷屆競賽題與競賽練習題，可依主題與難度搜尋，每題都有解題教學。</p>
+            <p className="mono mt-3 text-xs text-mute">{contestCount} 題 · 不需加入代碼</p>
+          </Link>
+        </section>
+      )}
+
+      {contestCount === 0 && !hasLearning && (
         <div className="card p-10 text-center text-sm text-mute">
           還沒有課程
           {isAdmin && (
@@ -110,11 +123,13 @@ export default async function CoursesPage() {
             </>
           )}
         </div>
-      ) : (
-        <div className="grid gap-4 md:grid-cols-2">
+      )}
+      {hasLearning && (
+        <section aria-labelledby="learning-title" className="grid gap-4 md:grid-cols-2">
+          <h2 id="learning-title" className="section-title md:col-span-2">課程與練習</h2>
           {practiceCount > 0 && <Link href="/courses/practice" className="card motion-card block p-5 hover:bg-panel2">
-            <h2 className="section-title">競賽與專題逐題教學</h2>
-            <p className="mt-2 text-sm text-dim">依主題與難度學習新增題目，包含解題推導、動畫步驟及 C++ / Python 程式。</p>
+            <h3 className="section-title">專題與練習逐題教學</h3>
+            <p className="mt-2 text-sm text-dim">依主題與難度練習，包含解題推導、動畫步驟及 C++ / Python 程式。</p>
             <p className="mono mt-3 text-xs text-mute">{practiceCount} 題 · {newProblemTopics.length} 個主題 · 不需加入代碼</p>
           </Link>}
           {toiPotentialCount > 0 && (
@@ -123,7 +138,7 @@ export default async function CoursesPage() {
               className="card motion-card block p-5 hover:bg-panel2"
             >
               <div className="flex flex-wrap items-center gap-2">
-                <h2 className="section-title flex-1">TOI 潛力組逐題教學</h2>
+                <h3 className="section-title flex-1">TOI 潛力組逐題教學</h3>
                 <span className="vbadge vbadge-blue">公開學習路徑</span>
               </div>
               <p className="mt-2 text-sm text-dim">
@@ -144,7 +159,7 @@ export default async function CoursesPage() {
               className="card motion-card block p-5 hover:bg-panel2"
             >
               <div className="flex flex-wrap items-center gap-2">
-                <h2 className="section-title flex-1">CPE 逐題教學</h2>
+                <h3 className="section-title flex-1">CPE 逐題教學</h3>
                 <span className="vbadge vbadge-blue">公開學習路徑</span>
               </div>
               <p className="mt-2 text-sm text-dim">
@@ -159,7 +174,7 @@ export default async function CoursesPage() {
               </p>
             </Link>
           )}
-          {listedCourses.map((c) => {
+          {courses.map((c) => {
             const joined = joinedSet.has(c.id);
             const solved = progressMap.get(c.id) ?? 0;
             const total = c._count.problems;
@@ -171,7 +186,7 @@ export default async function CoursesPage() {
                 className="card motion-card block p-5 hover:bg-panel2"
               >
                 <div className="flex items-center gap-2">
-                  <h2 className="section-title flex-1 truncate">{c.title}</h2>
+                  <h3 className="section-title flex-1 truncate">{c.title}</h3>
                   {joined && (
                     <span className="vbadge vbadge-green">已加入</span>
                   )}
@@ -209,7 +224,7 @@ export default async function CoursesPage() {
               </Link>
             );
           })}
-        </div>
+        </section>
       )}
     </div>
   );

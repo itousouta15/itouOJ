@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getSession } from "@/lib/auth";
 import { getNewProblemCourseProblems } from "@/lib/newProblemCourseData";
-import { newProblemTopics } from "@/lib/newProblemLessons";
+import { getNewProblemCollection, newProblemTopics } from "@/lib/newProblemLessons";
 import ApcsLessonLab from "@/components/ApcsLessonLab";
 import DifficultyBadge from "@/components/DifficultyBadge";
 import ReportLink from "@/components/ReportLink";
@@ -24,7 +24,10 @@ export async function generateMetadata({ params }: { params: Promise<{ problemCo
 export default async function PracticeLessonPage({ params }: { params: Promise<{ problemCode: string }> }) {
   const { problemCode } = await params;
   const session = await getSession();
-  const entries = await getNewProblemCourseProblems(session?.role === "ADMIN");
+  const collection = getNewProblemCollection(problemCode);
+  const isContest = collection === "contest";
+  const path = isContest ? "/courses/competition" : "/courses/practice";
+  const entries = await getNewProblemCourseProblems(session?.role === "ADMIN", collection);
   const index = entries.findIndex((entry) => entry.problemCode === problemCode);
   if (index < 0) notFound();
   const current = entries[index];
@@ -34,8 +37,8 @@ export default async function PracticeLessonPage({ params }: { params: Promise<{
   const next = entries[index + 1];
   return <main className="mx-auto w-full max-w-6xl space-y-6">
     <nav aria-label="麵包屑" className="flex flex-wrap items-center gap-2 text-sm text-mute">
-      <Link href="/courses/practice" className="text-blue">競賽與專題逐題教學</Link><span>/</span>
-      <Link href={`/courses/practice?topic=${lesson.topic}`}>{topic.title}</Link><span>/</span><span>第 {index + 1} / {entries.length} 課</span>
+      <Link href={path} className="text-blue">{isContest ? "比賽題庫" : "專題與練習逐題教學"}</Link><span>/</span>
+      <Link href={`${path}?topic=${lesson.topic}`}>{topic.title}</Link><span>/</span><span>第 {index + 1} / {entries.length} 課</span>
     </nav>
     <header className="card overflow-hidden">
       <div className="space-y-4 border-b border-bd p-5 sm:p-7">
@@ -61,7 +64,7 @@ export default async function PracticeLessonPage({ params }: { params: Promise<{
     <ApcsLessonLab key={lesson.code} lesson={lesson} />
     <nav aria-label="課程上一題下一題" className="grid gap-3 sm:grid-cols-2">
       {previous ? <Link href={`/courses/practice/lessons/${previous.problemCode}`} className="card p-4">← {previous.problemCode} · {previous.title}</Link> : <div />}
-      {next ? <Link href={`/courses/practice/lessons/${next.problemCode}`} className="card p-4 sm:text-right">{next.problemCode} · {next.title} →</Link> : <Link href="/courses/practice" className="card p-4 sm:text-right">回到課程</Link>}
+      {next ? <Link href={`/courses/practice/lessons/${next.problemCode}`} className="card p-4 sm:text-right">{next.problemCode} · {next.title} →</Link> : <Link href={path} className="card p-4 sm:text-right">回到題庫</Link>}
     </nav>
   </main>;
 }

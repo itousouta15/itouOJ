@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { prisma } from "@/lib/db";
 import { getSession } from "@/lib/auth";
 import AdminRoleToggle from "@/components/AdminRoleToggle";
+import AdminDisplayNameEditor from "@/components/AdminDisplayNameEditor";
 
 export const metadata: Metadata = { title: "使用者管理" };
 export const dynamic = "force-dynamic";
@@ -81,11 +82,14 @@ export default async function AdminUsersPage() {
                   })}
                 </td>
                 <td className="table-cell">
-                  {u.id === session.userId ? (
-                    <span className="text-xs text-mute">（自己）</span>
-                  ) : (
-                    <AdminRoleToggle userId={u.id} role={u.role} />
-                  )}
+                  <div className="flex flex-col items-end gap-2">
+                    <AdminDisplayNameEditor userId={u.id} username={u.username} displayName={u.displayName} />
+                    {u.id === session.userId ? (
+                      <span className="text-xs text-mute">（自己）</span>
+                    ) : (
+                      <AdminRoleToggle userId={u.id} role={u.role} />
+                    )}
+                  </div>
                 </td>
               </tr>
             ))}
