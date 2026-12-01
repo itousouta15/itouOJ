@@ -22,7 +22,7 @@ function resolveSecret(): Uint8Array {
 }
 
 const secret = resolveSecret();
-function adminSigningKey() {
+export function adminSigningKey() {
   const key = process.env.OJ_ADMIN_SESSION_SECRET;
   if (!key || key.length < 32 || key === process.env.AUTH_SECRET) throw new Error("後台簽署金鑰尚未正確設定");
   return new TextEncoder().encode(key);
