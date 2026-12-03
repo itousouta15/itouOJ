@@ -1,0 +1,2127 @@
+[
+  {
+    "code": "a027",
+    "title": "單字接龍",
+    "topic": "search",
+    "level": "medium",
+    "concept": "廣度優先搜尋（BFS）求最短轉換步數",
+    "goal": "把每個單字視為圖上的點，用 BFS 找出起始單字到目標單字的最少單字數。",
+    "explanation": [
+      "把每個單字當成圖上的一個點，兩個單字只差一個字母就連一條邊，題目就變成「在無權重圖上找最短路徑」，這正是 BFS 的拿手好戲。因為每一步的代價都相同，第一次走到目標單字時的層數就是最少轉換數，不需要 Dijkstra。起始單字本身算第一個，所以起點的層數記為 1。",
+      "實作時把字典放進集合（set），取出一個單字後，枚舉每個位置、每個字母 a 到 z 替換成新單字，若新單字在集合裡且還沒走過就加入佇列並記錄層數。以範例 hit → cog 為例：第 1 層是 hit；第 2 層 hot；第 3 層 dot、lot；第 4 層 dog、log；第 5 層就走到 cog，答案是 5。若 BFS 結束仍沒碰到目標（例如目標不在字典中），輸出 0。"
+    ],
+    "complexity": "設單字長度 L、字典大小 N，每個單字最多產生 26·L 個鄰居，每次雜湊查詢 O(L)，總共 O(N·26·L²)。",
+    "pitfall": "層數要從 1 開始算（起始單字也算一個），不是從 0；目標單字必須出現在字典中才能到達，沒有路徑時要輸出 0 而不是 -1。起始單字不一定在字典中，不能要求它存在。",
+    "sampleInput": "hit cog\n6\nhot\ndot\ndog\nlot\nlog\ncog",
+    "sampleOutput": "5",
+    "traceLabel": "依公開範例追蹤 BFS 層數",
+    "trace": [
+      {
+        "title": "步驟 1：起點入列",
+        "description": "起始單字 hit 算第 1 個，佇列只有 hit",
+        "cells": [
+          "hit"
+        ],
+        "active": [
+          0
+        ],
+        "variables": [
+          [
+            "層數",
+            "1"
+          ],
+          [
+            "佇列",
+            "hit"
+          ]
+        ]
+      },
+      {
+        "title": "步驟 2：擴展 hit",
+        "description": "hit 只差一個字母可變成 hot（在字典中），hot 為第 2 層",
+        "cells": [
+          "hit",
+          "hot"
+        ],
+        "active": [
+          1
+        ],
+        "variables": [
+          [
+            "層數",
+            "2"
+          ],
+          [
+            "佇列",
+            "hot"
+          ]
+        ]
+      },
+      {
+        "title": "步驟 3：擴展 hot",
+        "description": "hot 可變成 dot 與 lot，兩者為第 3 層",
+        "cells": [
+          "hot",
+          "dot",
+          "lot"
+        ],
+        "active": [
+          1,
+          2
+        ],
+        "variables": [
+          [
+            "層數",
+            "3"
+          ],
+          [
+            "佇列",
+            "dot, lot"
+          ]
+        ]
+      },
+      {
+        "title": "步驟 4：擴展第 3 層",
+        "description": "dot→dog、lot→log，兩者為第 4 層",
+        "cells": [
+          "dot",
+          "lot",
+          "dog",
+          "log"
+        ],
+        "active": [
+          2,
+          3
+        ],
+        "variables": [
+          [
+            "層數",
+            "4"
+          ],
+          [
+            "佇列",
+            "dog, log"
+          ]
+        ]
+      },
+      {
+        "title": "步驟 5：到達 cog",
+        "description": "dog 或 log 皆可變成 cog，cog 是第 5 層，答案 5",
+        "cells": [
+          "dog",
+          "log",
+          "cog"
+        ],
+        "active": [
+          2
+        ],
+        "variables": [
+          [
+            "層數",
+            "5"
+          ],
+          [
+            "答案",
+            "5"
+          ]
+        ]
+      }
+    ],
+    "python": "import sys\nfrom collections import deque\n\ndef main():\n    t = sys.stdin.read().split()\n    begin, end = t[0], t[1]\n    n = int(t[2])\n    words = set(t[3:3 + n])\n    dist = {begin: 1}              # 起始單字算第 1 個\n    q = deque([begin])\n    while q:\n        w = q.popleft()\n        if w == end:\n            print(dist[w])\n            return\n        for i in range(len(w)):\n            for c in \"abcdefghijklmnopqrstuvwxyz\":\n                nw = w[:i] + c + w[i + 1:]\n                if nw in words and nw not in dist:   # 在字典中且沒走過\n                    dist[nw] = dist[w] + 1\n                    q.append(nw)\n    print(0)                        # 走不到目標\n\nmain()\n",
+    "cpp": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    string begin, end;\n    int n;\n    cin >> begin >> end >> n;\n    unordered_set<string> words;\n    for (int i = 0; i < n; i++) {\n        string w;\n        cin >> w;\n        words.insert(w);\n    }\n    unordered_map<string, int> dist;\n    dist[begin] = 1;                       // 起始單字算第 1 個\n    queue<string> q;\n    q.push(begin);\n    while (!q.empty()) {\n        string w = q.front();\n        q.pop();\n        if (w == end) {\n            cout << dist[w] << \"\\n\";\n            return 0;\n        }\n        for (size_t i = 0; i < w.size(); i++) {\n            string nw = w;\n            for (char c = 'a'; c <= 'z'; c++) {\n                nw[i] = c;\n                if (words.count(nw) && !dist.count(nw)) {   // 在字典中且沒走過\n                    dist[nw] = dist[w] + 1;\n                    q.push(nw);\n                }\n            }\n        }\n    }\n    cout << 0 << \"\\n\";                     // 走不到目標\n    return 0;\n}\n"
+  },
+  {
+    "code": "a028",
+    "title": "最大公因數",
+    "topic": "number-theory",
+    "level": "easy",
+    "concept": "輾轉相除法（歐幾里得演算法）",
+    "goal": "用 gcd(a, b) = gcd(b, a mod b) 在 64 位元範圍內快速求最大公因數。",
+    "explanation": [
+      "最大公因數有個關鍵性質：gcd(A, B) = gcd(B, A mod B)，因為 A 與 B 的公因數必定也整除 A mod B。反覆套用，直到其中一個數變成 0，另一個數就是答案。每兩步數值至少減半，所以即使 A、B 高達 10^18 也只需約 90 次迴圈。",
+      "以範例 12 18 為例：gcd(12,18) → gcd(18,12) → gcd(12,6) → gcd(6,0)，答案為 6。第二組 7 13：gcd(7,13)→gcd(13,7)→gcd(7,6)→gcd(6,1)→gcd(1,0)，答案為 1（互質）。由於數值到 10^18，C++ 要用 long long（或 unsigned long long），Python 本身整數無上限。"
+    ],
+    "complexity": "O(log(min(A, B)))。",
+    "pitfall": "10^18 超過 32 位元整數，C++ 用 int 會溢位；也不要用「從 min 往下枚舉因數」的暴力做法，會超時。",
+    "sampleInput": "12 18\n",
+    "sampleOutput": "6\n",
+    "traceLabel": "依公開範例追蹤輾轉相除",
+    "trace": [
+      {
+        "title": "步驟 1：初始",
+        "description": "A=12、B=18",
+        "cells": [
+          "12",
+          "18"
+        ],
+        "active": [
+          0,
+          1
+        ],
+        "variables": [
+          [
+            "a",
+            "12"
+          ],
+          [
+            "b",
+            "18"
+          ]
+        ]
+      },
+      {
+        "title": "步驟 2：第一次取餘",
+        "description": "12 mod 18 = 12，所以 (a,b) 變成 (18,12)",
+        "cells": [
+          "18",
+          "12"
+        ],
+        "active": [
+          0,
+          1
+        ],
+        "variables": [
+          [
+            "a",
+            "18"
+          ],
+          [
+            "b",
+            "12"
+          ]
+        ]
+      },
+      {
+        "title": "步驟 3：第二次取餘",
+        "description": "18 mod 12 = 6，(a,b) 變成 (12,6)",
+        "cells": [
+          "12",
+          "6"
+        ],
+        "active": [
+          0,
+          1
+        ],
+        "variables": [
+          [
+            "a",
+            "12"
+          ],
+          [
+            "b",
+            "6"
+          ]
+        ]
+      },
+      {
+        "title": "步驟 4：第三次取餘",
+        "description": "12 mod 6 = 0，(a,b) 變成 (6,0)，b 為 0 停止，答案 6",
+        "cells": [
+          "6",
+          "0"
+        ],
+        "active": [
+          0
+        ],
+        "variables": [
+          [
+            "a",
+            "6"
+          ],
+          [
+            "b",
+            "0"
+          ]
+        ]
+      }
+    ],
+    "python": "a, b = map(int, input().split())\nwhile b:\n    a, b = b, a % b      # gcd(a, b) = gcd(b, a mod b)\nprint(a)\n",
+    "cpp": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    long long a, b;\n    cin >> a >> b;\n    while (b) {\n        long long r = a % b;   // 輾轉相除\n        a = b;\n        b = r;\n    }\n    cout << a << \"\\n\";\n    return 0;\n}\n"
+  },
+  {
+    "code": "a032",
+    "title": "最常見字元",
+    "topic": "strings",
+    "level": "easy",
+    "concept": "字元頻率統計與同次數取字典序最小",
+    "goal": "用長度 26 的計數陣列統計字母次數，並在並列時選最小的字母。",
+    "explanation": [
+      "字串只含小寫字母，所以開一個長度 26 的陣列 cnt，掃描一遍字串把 cnt[c - 'a'] 加一即可。接著從 'a' 到 'z' 依序檢查，只有「嚴格大於」目前最大值時才更新，這樣並列時會自然保留字母順序較小的那一個。",
+      "範例 banana：a 出現 3 次、b 1 次、n 2 次，最大次數為 3，字元是 a，輸出「a 3」。如果字串是 abab，a 與 b 都是 2 次，由於掃描時 b 並不嚴格大於 a 的 2，仍保留 a。"
+    ],
+    "complexity": "O(|s| + 26)。",
+    "pitfall": "更新最大值時要用 > 而不是 >=，否則並列時會選到字母較大的那一個；輸出格式是「字元 次數」中間一個空白。",
+    "sampleInput": "banana",
+    "sampleOutput": "a 3",
+    "traceLabel": "依公開範例追蹤計數",
+    "trace": [
+      {
+        "title": "步驟 1：讀入字串",
+        "description": "s = banana，共 6 個字元",
+        "cells": [
+          "b",
+          "a",
+          "n",
+          "a",
+          "n",
+          "a"
+        ],
+        "active": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "variables": [
+          [
+            "s",
+            "banana"
+          ]
+        ]
+      },
+      {
+        "title": "步驟 2：統計次數",
+        "description": "掃描後 a=3、b=1、n=2",
+        "cells": [
+          "a:3",
+          "b:1",
+          "n:2"
+        ],
+        "active": [
+          0,
+          1,
+          2
+        ],
+        "variables": [
+          [
+            "cnt[a]",
+            "3"
+          ],
+          [
+            "cnt[b]",
+            "1"
+          ],
+          [
+            "cnt[n]",
+            "2"
+          ]
+        ]
+      },
+      {
+        "title": "步驟 3：由 a 到 z 找最大",
+        "description": "a 的 3 次最大，後面的 n 只有 2 次不會取代",
+        "cells": [
+          "a:3",
+          "b:1",
+          "n:2"
+        ],
+        "active": [
+          0
+        ],
+        "variables": [
+          [
+            "最大次數",
+            "3"
+          ],
+          [
+            "字元",
+            "a"
+          ]
+        ]
+      },
+      {
+        "title": "步驟 4：輸出",
+        "description": "輸出「a 3」",
+        "cells": [
+          "a 3"
+        ],
+        "active": [
+          0
+        ],
+        "variables": [
+          [
+            "輸出",
+            "a 3"
+          ]
+        ]
+      }
+    ],
+    "python": "s = input().strip()\ncnt = [0] * 26\nfor ch in s:\n    cnt[ord(ch) - 97] += 1\nbest = 0                       # 最大次數的字母編號\nfor i in range(26):\n    if cnt[i] > cnt[best]:     # 嚴格大於，並列時保留較小字母\n        best = i\nprint(chr(best + 97), cnt[best])\n",
+    "cpp": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    string s;\n    cin >> s;\n    int cnt[26] = {};\n    for (char ch : s) cnt[ch - 'a']++;\n    int best = 0;\n    for (int i = 1; i < 26; i++)\n        if (cnt[i] > cnt[best]) best = i;    // 嚴格大於，並列保留較小字母\n    cout << char('a' + best) << \" \" << cnt[best] << \"\\n\";\n    return 0;\n}\n"
+  },
+  {
+    "code": "a033",
+    "title": "畢業紀念冊之外的用途？",
+    "topic": "basics",
+    "level": "easy",
+    "concept": "條件計數",
+    "goal": "逐筆讀入紀錄，統計用途代碼為 2 或 3 的件數。",
+    "explanation": [
+      "每件作品只有用途代碼 purpose，代碼 1 是合規，2 或 3 就是違規。所以用一個計數器 cnt，每讀到一筆就判斷 purpose != 1（或 purpose >= 2），成立就加一。owner 座號雖然會輸入，但完全用不到，只要讀掉即可。",
+      "範例一的 5 筆用途依序是 2、1、3、2、2，其中四筆非 1，計數器依序變成 1、1、2、3、4，答案 4。範例二三筆都是 1，計數器始終為 0，輸出 0。"
+    ],
+    "complexity": "O(N)。",
+    "pitfall": "別忘了每行有兩個數字：owner 與 purpose，若只讀一個數字會讓後面的資料全部錯位；判斷的是 purpose（第二個數），不是 owner。",
+    "sampleInput": "5\n1 2\n2 1\n1 3\n3 2\n2 2",
+    "sampleOutput": "4",
+    "traceLabel": "依公開範例追蹤計數",
+    "trace": [
+      {
+        "title": "步驟 1：讀入用途",
+        "description": "5 筆的 purpose 依序為 2 1 3 2 2",
+        "cells": [
+          "2",
+          "1",
+          "3",
+          "2",
+          "2"
+        ],
+        "active": [],
+        "variables": [
+          [
+            "cnt",
+            "0"
+          ]
+        ]
+      },
+      {
+        "title": "步驟 2：處理前兩筆",
+        "description": "第 1 筆用途 2 違規，cnt=1；第 2 筆用途 1 合規，cnt 不變",
+        "cells": [
+          "2",
+          "1",
+          "3",
+          "2",
+          "2"
+        ],
+        "active": [
+          0,
+          1
+        ],
+        "variables": [
+          [
+            "cnt",
+            "1"
+          ]
+        ]
+      },
+      {
+        "title": "步驟 3：處理第 3 到 5 筆",
+        "description": "用途 3、2、2 都違規，cnt 增為 4",
+        "cells": [
+          "2",
+          "1",
+          "3",
+          "2",
+          "2"
+        ],
+        "active": [
+          2,
+          3,
+          4
+        ],
+        "variables": [
+          [
+            "cnt",
+            "4"
+          ]
+        ]
+      },
+      {
+        "title": "步驟 4：輸出",
+        "description": "違規作品共 4 件",
+        "cells": [
+          "4"
+        ],
+        "active": [
+          0
+        ],
+        "variables": [
+          [
+            "輸出",
+            "4"
+          ]
+        ]
+      }
+    ],
+    "python": "n = int(input())\ncnt = 0\nfor _ in range(n):\n    owner, purpose = map(int, input().split())\n    if purpose != 1:       # 用途 2 或 3 即違規\n        cnt += 1\nprint(cnt)\n",
+    "cpp": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    int n, cnt = 0;\n    cin >> n;\n    for (int i = 0; i < n; i++) {\n        int owner, purpose;\n        cin >> owner >> purpose;\n        if (purpose != 1) cnt++;   // 用途 2 或 3 即違規\n    }\n    cout << cnt << \"\\n\";\n    return 0;\n}\n"
+  },
+  {
+    "code": "a034",
+    "title": "校長何意味？",
+    "topic": "strings",
+    "level": "easy",
+    "concept": "字母計數與條件輸出",
+    "goal": "對每個口號統計字母次數，篩出有重複字母者，並依屆別排序輸出最多次的字母。",
+    "explanation": [
+      "對每一屆口號用長度 26 的計數陣列統計字母。若最大次數 >= 2，這一屆就是「重複用字口號」，記下 (屆別, 字母, 次數)；找最大字母時從 A 掃到 Z 且只在嚴格大於時更新，並列時就會保留字母順序較小者。",
+      "所有屆別讀完後，先輸出符合條件的總屆數，再依屆別由小到大排序輸出（輸入的屆別不保證已排序，所以必須排序）。範例一：PASSION 的 S 有 2 次、BELIEVE 的 E 有 3 次、DREAM 全部只出現 1 次（淘汰）、TOGETHER 的 T 與 E 都 2 次取 E、SUCCESS 的 S 有 3 次，共 4 屆；若為 0 屆則只輸出一行 0。"
+    ],
+    "complexity": "O(N·L + N log N)，L 為口號長度（至多 20）。",
+    "pitfall": "並列時要取字母順序最小者（TOGETHER 要輸出 E 而不是 T）；總數為 0 時只印 0，不能多印空行；輸出順序是依屆別排序，不是輸入順序。",
+    "sampleInput": "5\n1 PASSION\n2 BELIEVE\n3 DREAM\n4 TOGETHER\n5 SUCCESS",
+    "sampleOutput": "4\n1 S 2\n2 E 3\n4 E 2\n5 S 3",
+    "traceLabel": "依公開範例追蹤 TOGETHER 與整體篩選",
+    "trace": [
+      {
+        "title": "步驟 1：統計 PASSION",
+        "description": "S 出現 2 次，最大次數 2 >= 2，記錄 (1, S, 2)",
+        "cells": [
+          "P",
+          "A",
+          "S",
+          "S",
+          "I",
+          "O",
+          "N"
+        ],
+        "active": [
+          2,
+          3
+        ],
+        "variables": [
+          [
+            "屆別",
+            "1"
+          ],
+          [
+            "結果",
+            "S 2"
+          ]
+        ]
+      },
+      {
+        "title": "步驟 2：統計 BELIEVE 與 DREAM",
+        "description": "BELIEVE 的 E 有 3 次，記錄 (2, E, 3)；DREAM 全為 1 次，不記錄",
+        "cells": [
+          "BELIEVE:E3",
+          "DREAM:最大1"
+        ],
+        "active": [
+          0
+        ],
+        "variables": [
+          [
+            "已記錄",
+            "2 筆"
+          ]
+        ]
+      },
+      {
+        "title": "步驟 3：統計 TOGETHER",
+        "description": "T 與 E 都是 2 次，由 A 掃到 Z 先遇到 E，取 E，記錄 (4, E, 2)",
+        "cells": [
+          "T:2",
+          "E:2"
+        ],
+        "active": [
+          1
+        ],
+        "variables": [
+          [
+            "屆別",
+            "4"
+          ],
+          [
+            "結果",
+            "E 2"
+          ]
+        ]
+      },
+      {
+        "title": "步驟 4：統計 SUCCESS",
+        "description": "S 出現 3 次，記錄 (5, S, 3)",
+        "cells": [
+          "S",
+          "U",
+          "C",
+          "C",
+          "E",
+          "S",
+          "S"
+        ],
+        "active": [
+          0,
+          5,
+          6
+        ],
+        "variables": [
+          [
+            "屆別",
+            "5"
+          ],
+          [
+            "結果",
+            "S 3"
+          ]
+        ]
+      },
+      {
+        "title": "步驟 5：輸出",
+        "description": "共 4 筆，依屆別輸出 1 S 2、2 E 3、4 E 2、5 S 3",
+        "cells": [
+          "4",
+          "1 S 2",
+          "2 E 3",
+          "4 E 2",
+          "5 S 3"
+        ],
+        "active": [
+          0
+        ],
+        "variables": [
+          [
+            "總屆數",
+            "4"
+          ]
+        ]
+      }
+    ],
+    "python": "n = int(input())\nres = []\nfor _ in range(n):\n    year, slogan = input().split()\n    cnt = [0] * 26\n    for ch in slogan:\n        cnt[ord(ch) - 65] += 1\n    best = 0\n    for i in range(26):\n        if cnt[i] > cnt[best]:       # 嚴格大於，並列保留較小字母\n            best = i\n    if cnt[best] >= 2:               # 有字母重複才算\n        res.append((int(year), chr(best + 65), cnt[best]))\nres.sort()                           # 依屆別排序\nprint(len(res))\nfor y, c, k in res:\n    print(y, c, k)\n",
+    "cpp": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    int n;\n    cin >> n;\n    vector<tuple<int, char, int>> res;\n    for (int i = 0; i < n; i++) {\n        int year;\n        string s;\n        cin >> year >> s;\n        int cnt[26] = {};\n        for (char ch : s) cnt[ch - 'A']++;\n        int best = 0;\n        for (int j = 1; j < 26; j++)\n            if (cnt[j] > cnt[best]) best = j;   // 並列保留較小字母\n        if (cnt[best] >= 2) res.push_back({year, char('A' + best), cnt[best]});\n    }\n    sort(res.begin(), res.end());               // 依屆別排序\n    cout << res.size() << \"\\n\";\n    for (auto &[y, c, k] : res) cout << y << \" \" << c << \" \" << k << \"\\n\";\n    return 0;\n}\n"
+  },
+  {
+    "code": "a035",
+    "title": "戶政事務所的四則運算",
+    "topic": "basics",
+    "level": "easy",
+    "concept": "依運算符號分支計算",
+    "goal": "讀入運算符號與兩個整數，依符號做加減乘除並輸出。",
+    "explanation": [
+      "輸入格式是「符號 N M」，先讀符號（字串或字元），再讀兩個整數，用 if / else 依符號分支。除法題目保證整除，所以用整數除法即可；N 與 M 最多 10^5，乘積最多 10^10，超過 32 位元整數，C++ 要用 long long 才安全（子題 1 保證 N·M ≤ 10^9，子題 2 則沒有）。",
+      "範例一「+ 4 5」得 9；範例二「/ 90 45」得 2；範例三「- 3 10」得 -7，說明結果可以是負數，直接輸出即可。注意符號是第一個資料，若依 N S M 的順序讀入就會錯。"
+    ],
+    "complexity": "O(1)。",
+    "pitfall": "乘法結果可到 10^10，C++ 用 int 會溢位；符號在最前面，讀入順序是 S、N、M；Python 除法請用 // 而不是 /，否則會印出 2.0。",
+    "sampleInput": "+ 4 5",
+    "sampleOutput": "9",
+    "traceLabel": "依公開範例追蹤三組運算",
+    "trace": [
+      {
+        "title": "步驟 1：範例一",
+        "description": "讀到 + 4 5，做加法 4+5",
+        "cells": [
+          "+",
+          "4",
+          "5"
+        ],
+        "active": [
+          0
+        ],
+        "variables": [
+          [
+            "S",
+            "+"
+          ],
+          [
+            "結果",
+            "9"
+          ]
+        ]
+      },
+      {
+        "title": "步驟 2：範例二",
+        "description": "讀到 / 90 45，保證整除，90÷45 = 2",
+        "cells": [
+          "/",
+          "90",
+          "45"
+        ],
+        "active": [
+          0
+        ],
+        "variables": [
+          [
+            "S",
+            "/"
+          ],
+          [
+            "結果",
+            "2"
+          ]
+        ]
+      },
+      {
+        "title": "步驟 3：範例三",
+        "description": "讀到 - 3 10，3-10 = -7，可為負數",
+        "cells": [
+          "-",
+          "3",
+          "10"
+        ],
+        "active": [
+          0
+        ],
+        "variables": [
+          [
+            "S",
+            "-"
+          ],
+          [
+            "結果",
+            "-7"
+          ]
+        ]
+      }
+    ],
+    "python": "s, n, m = input().split()\nn, m = int(n), int(m)\nif s == '+':\n    print(n + m)\nelif s == '-':\n    print(n - m)\nelif s == '*':\n    print(n * m)\nelse:\n    print(n // m)       # 保證整除\n",
+    "cpp": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    char s;\n    long long n, m;\n    cin >> s >> n >> m;\n    long long ans;\n    if (s == '+') ans = n + m;\n    else if (s == '-') ans = n - m;\n    else if (s == '*') ans = n * m;\n    else ans = n / m;          // 保證整除\n    cout << ans << \"\\n\";\n    return 0;\n}\n"
+  },
+  {
+    "code": "a036",
+    "title": "我愛國文！",
+    "topic": "basics",
+    "level": "easy",
+    "concept": "逐項比較並輸出",
+    "goal": "把每位學生的成績和及格標準比較，決定輸出 Safe! 或 我愛國文！。",
+    "explanation": [
+      "讀入學生數 Q、標準 Score 與 Q 個成績，逐一比較：成績 >= Score 輸出 Safe!，否則輸出「我愛國文！」。題目強調「等於標準也算過關」，所以條件是 >= 而不是 >。每位學生各占一行輸出。",
+      "範例標準 60，成績 47、66、67：47 < 60 要喊，輸出「我愛國文！」；66 與 67 都 >= 60，輸出 Safe!。Python 輸出中文時注意編碼，用 sys.stdout.buffer 寫出 UTF-8 最保險；題目中的驚嘆號是全形的「！」。"
+    ],
+    "complexity": "O(Q)。",
+    "pitfall": "成績剛好等於 Score 要算 Safe!；喊的口號是全形驚嘆號的「我愛國文！」，Safe! 則是半形，兩者別打錯；每位學生輸出一行。",
+    "sampleInput": "3\n60\n47 66 67",
+    "sampleOutput": "我愛國文！\nSafe!\nSafe!",
+    "traceLabel": "依公開範例追蹤比較",
+    "trace": [
+      {
+        "title": "步驟 1：讀入",
+        "description": "Q=3、Score=60，成績為 47 66 67",
+        "cells": [
+          "47",
+          "66",
+          "67"
+        ],
+        "active": [],
+        "variables": [
+          [
+            "Score",
+            "60"
+          ]
+        ]
+      },
+      {
+        "title": "步驟 2：第一位",
+        "description": "47 < 60，輸出「我愛國文！」",
+        "cells": [
+          "47",
+          "66",
+          "67"
+        ],
+        "active": [
+          0
+        ],
+        "variables": [
+          [
+            "輸出",
+            "我愛國文！"
+          ]
+        ]
+      },
+      {
+        "title": "步驟 3：第二位",
+        "description": "66 >= 60，輸出 Safe!",
+        "cells": [
+          "47",
+          "66",
+          "67"
+        ],
+        "active": [
+          1
+        ],
+        "variables": [
+          [
+            "輸出",
+            "Safe!"
+          ]
+        ]
+      },
+      {
+        "title": "步驟 4：第三位",
+        "description": "67 >= 60，輸出 Safe!",
+        "cells": [
+          "47",
+          "66",
+          "67"
+        ],
+        "active": [
+          2
+        ],
+        "variables": [
+          [
+            "輸出",
+            "Safe!"
+          ]
+        ]
+      }
+    ],
+    "python": "import sys\nt = sys.stdin.read().split()\nq, score = int(t[0]), int(t[1])\nout = []\nfor x in t[2:2 + q]:\n    out.append(\"Safe!\" if int(x) >= score else \"我愛國文！\")   # 等於也算過關\nsys.stdout.buffer.write((\"\\n\".join(out) + \"\\n\").encode(\"utf-8\"))\n",
+    "cpp": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    int q, score;\n    cin >> q >> score;\n    for (int i = 0; i < q; i++) {\n        int x;\n        cin >> x;\n        if (x >= score) cout << \"Safe!\\n\";       // 等於也算過關\n        else cout << \"我愛國文！\\n\";\n    }\n    return 0;\n}\n"
+  },
+  {
+    "code": "a037",
+    "title": "搶票機器人",
+    "topic": "simulation",
+    "level": "easy",
+    "concept": "二維陣列標記與輸出",
+    "goal": "建立 N×M 的 0/1 座位表，依搶票紀錄標記後整張輸出。",
+    "explanation": [
+      "開一個 N 列 M 行、初始全為 0 的二維陣列。每筆紀錄 (U, V) 直接把 seat[U][V] 設為 1；重複搶到同一位置只是重複設為 1，結果不變。座標從 0 開始，所以不需要減一。最後逐列輸出，每列的 M 個數字用空白分隔。",
+      "範例一是 1 列 5 行，紀錄 (0,2)、(0,4)，結果 0 0 1 0 1，這就是子任務一只用一維陣列的情形；範例二是 3×3，紀錄 (2,2) 只有右下角為 1。注意輸入順序是先 Q，再 N M，與一般「先尺寸」的習慣不同。"
+    ],
+    "complexity": "O(N·M + Q)。",
+    "pitfall": "第一行是 Q、第二行才是 N M，讀反會整個錯；座標已經從 0 起算，不要再減 1；輸出每列數字之間要有空白、行尾不要多餘空白。",
+    "sampleInput": "2\n1 5\n0 2\n0 4",
+    "sampleOutput": "0 0 1 0 1",
+    "traceLabel": "依公開範例追蹤標記",
+    "trace": [
+      {
+        "title": "步驟 1：建立座位表",
+        "description": "Q=2，N=1、M=5，初始全為 0",
+        "cells": [
+          "0",
+          "0",
+          "0",
+          "0",
+          "0"
+        ],
+        "active": [],
+        "variables": [
+          [
+            "N",
+            "1"
+          ],
+          [
+            "M",
+            "5"
+          ]
+        ]
+      },
+      {
+        "title": "步驟 2：第一筆 (0,2)",
+        "description": "把第 0 列第 2 行設為 1",
+        "cells": [
+          "0",
+          "0",
+          "1",
+          "0",
+          "0"
+        ],
+        "active": [
+          2
+        ],
+        "variables": [
+          [
+            "紀錄",
+            "(0,2)"
+          ]
+        ]
+      },
+      {
+        "title": "步驟 3：第二筆 (0,4)",
+        "description": "把第 0 列第 4 行設為 1",
+        "cells": [
+          "0",
+          "0",
+          "1",
+          "0",
+          "1"
+        ],
+        "active": [
+          4
+        ],
+        "variables": [
+          [
+            "紀錄",
+            "(0,4)"
+          ]
+        ]
+      },
+      {
+        "title": "步驟 4：輸出",
+        "description": "輸出 0 0 1 0 1",
+        "cells": [
+          "0",
+          "0",
+          "1",
+          "0",
+          "1"
+        ],
+        "active": [
+          2,
+          4
+        ],
+        "variables": [
+          [
+            "輸出",
+            "0 0 1 0 1"
+          ]
+        ]
+      }
+    ],
+    "python": "import sys\nt = sys.stdin.read().split()\nq, n, m = int(t[0]), int(t[1]), int(t[2])\nseat = [[0] * m for _ in range(n)]\nfor i in range(q):\n    u, v = int(t[3 + 2 * i]), int(t[4 + 2 * i])\n    seat[u][v] = 1                  # 重複搶到也只是再設成 1\nprint(\"\\n\".join(\" \".join(map(str, row)) for row in seat))\n",
+    "cpp": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    int q, n, m;\n    cin >> q >> n >> m;\n    vector<vector<int>> seat(n, vector<int>(m, 0));\n    for (int i = 0; i < q; i++) {\n        int u, v;\n        cin >> u >> v;\n        seat[u][v] = 1;              // 重複搶到也只是再設成 1\n    }\n    for (int i = 0; i < n; i++) {\n        for (int j = 0; j < m; j++) {\n            if (j) cout << \" \";\n            cout << seat[i][j];\n        }\n        cout << \"\\n\";\n    }\n    return 0;\n}\n"
+  },
+  {
+    "code": "a038",
+    "title": "戰犯是誰",
+    "topic": "basics",
+    "level": "easy",
+    "concept": "計數陣列（桶）與並列取最小",
+    "goal": "統計每個背號的失誤次數，找出次數最多（並列取最小）的背號。",
+    "explanation": [
+      "背號只有 1 到 20，開一個大小 21 的計數陣列 freq，讀到背號 x 就 freq[x]++。統計完後從 1 掃到 20，只有當 freq[i] 嚴格大於目前最大值時才更新答案，這樣並列時會保留較小的背號。",
+      "範例 4 13 11 4 4：freq[4]=3、freq[13]=1、freq[11]=1，最大值 3 對應背號 4，輸出 4。若資料是 2 2 7 7，freq[2]=freq[7]=2，掃描時 7 並不嚴格大於 2 的次數，答案維持 2。"
+    ],
+    "complexity": "O(N + 20)。",
+    "pitfall": "更新答案要用 > 而非 >=，否則並列時會輸出較大的背號；陣列大小要開到 21 才放得下背號 20。",
+    "sampleInput": "5\n4 13 11 4 4",
+    "sampleOutput": "4",
+    "traceLabel": "依公開範例追蹤計數",
+    "trace": [
+      {
+        "title": "步驟 1：讀入",
+        "description": "N=5，背號 4 13 11 4 4",
+        "cells": [
+          "4",
+          "13",
+          "11",
+          "4",
+          "4"
+        ],
+        "active": [],
+        "variables": [
+          [
+            "N",
+            "5"
+          ]
+        ]
+      },
+      {
+        "title": "步驟 2：統計",
+        "description": "freq[4]=3、freq[13]=1、freq[11]=1",
+        "cells": [
+          "4:3",
+          "11:1",
+          "13:1"
+        ],
+        "active": [
+          0,
+          1,
+          2
+        ],
+        "variables": [
+          [
+            "freq[4]",
+            "3"
+          ]
+        ]
+      },
+      {
+        "title": "步驟 3：由小到大掃描",
+        "description": "掃到 4 時最大值更新為 3，之後無人超過",
+        "cells": [
+          "4:3",
+          "11:1",
+          "13:1"
+        ],
+        "active": [
+          0
+        ],
+        "variables": [
+          [
+            "最大次數",
+            "3"
+          ],
+          [
+            "答案",
+            "4"
+          ]
+        ]
+      },
+      {
+        "title": "步驟 4：輸出",
+        "description": "輸出 4",
+        "cells": [
+          "4"
+        ],
+        "active": [
+          0
+        ],
+        "variables": [
+          [
+            "輸出",
+            "4"
+          ]
+        ]
+      }
+    ],
+    "python": "n = int(input())\nfreq = [0] * 21\nfor x in map(int, input().split()):\n    freq[x] += 1\nans = 1\nfor i in range(1, 21):\n    if freq[i] > freq[ans]:     # 嚴格大於，並列保留較小背號\n        ans = i\nprint(ans)\n",
+    "cpp": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    int n;\n    cin >> n;\n    int freq[21] = {};\n    for (int i = 0; i < n; i++) {\n        int x;\n        cin >> x;\n        freq[x]++;\n    }\n    int ans = 1;\n    for (int i = 2; i <= 20; i++)\n        if (freq[i] > freq[ans]) ans = i;   // 嚴格大於，並列保留較小背號\n    cout << ans << \"\\n\";\n    return 0;\n}\n"
+  },
+  {
+    "code": "a039",
+    "title": "能量分段計畫",
+    "topic": "dp",
+    "level": "medium",
+    "concept": "區間分割 DP（分成剛好 K 段）",
+    "goal": "用前綴和與 dp[k][i]（前 i 個切成 k 段的最小分數）枚舉最後一段起點。",
+    "explanation": [
+      "設前綴和 P[i] 為前 i 個數的總和，則區段 (j, i] 的總和是 P[i] - P[j]。令 dp[k][i] 表示把前 i 個能量站切成剛好 k 段的最小總分，轉移時枚舉最後一段的起點 j（k-1 <= j < i）：dp[k][i] = min(dp[k-1][j] + (P[i] - P[j])²)。邊界是 dp[0][0] = 0，其餘為無限大，答案是 dp[K][N]。",
+      "以範例 1 2 3 4 5、K=2 為例，P = 0 1 3 6 10 15。dp[1][i] 就是 P[i]²。計算 dp[2][5] 時枚舉切點 j：j=1 得 1+14²=197；j=2 得 9+12²=153；j=3 得 36+9²=117；j=4 得 100+5²=125，最小值為 117，與題目一致。由於 ai ≥ 0，總和最大 5×10^6，平方約 2.5×10^13，必須用 64 位元整數。"
+    ],
+    "complexity": "O(K·N²)，N ≤ 500 時約 1.25×10^8 次簡單運算以內（實際只有一半），可通過。",
+    "pitfall": "平方和會超過 32 位元，C++ 要用 long long；每一段必須非空，所以 j 要從 k-1 開始、並且 j < i；dp 初值要設成夠大的無限大而不是 0。",
+    "sampleInput": "5 2\n1 2 3 4 5",
+    "sampleOutput": "117",
+    "traceLabel": "依公開範例追蹤 dp[2][5]",
+    "trace": [
+      {
+        "title": "步驟 1：建立前綴和",
+        "description": "a = 1 2 3 4 5，P = 0 1 3 6 10 15",
+        "cells": [
+          "0",
+          "1",
+          "3",
+          "6",
+          "10",
+          "15"
+        ],
+        "active": [
+          5
+        ],
+        "variables": [
+          [
+            "P[5]",
+            "15"
+          ]
+        ]
+      },
+      {
+        "title": "步驟 2：一段的分數",
+        "description": "dp[1][i] = P[i]²，即 1、9、36、100、225",
+        "cells": [
+          "1",
+          "9",
+          "36",
+          "100",
+          "225"
+        ],
+        "active": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ],
+        "variables": [
+          [
+            "k",
+            "1"
+          ]
+        ]
+      },
+      {
+        "title": "步驟 3：枚舉最後一段起點",
+        "description": "dp[2][5]：j=1→197，j=2→153，j=3→117，j=4→125",
+        "cells": [
+          "197",
+          "153",
+          "117",
+          "125"
+        ],
+        "active": [
+          2
+        ],
+        "variables": [
+          [
+            "i",
+            "5"
+          ],
+          [
+            "最佳 j",
+            "3"
+          ]
+        ]
+      },
+      {
+        "title": "步驟 4：取最小值",
+        "description": "切成 1 2 3 | 4 5，6² + 9² = 117，輸出 117",
+        "cells": [
+          "117"
+        ],
+        "active": [
+          0
+        ],
+        "variables": [
+          [
+            "dp[2][5]",
+            "117"
+          ]
+        ]
+      }
+    ],
+    "python": "import sys\nt = sys.stdin.read().split()\nn, k = int(t[0]), int(t[1])\na = list(map(int, t[2:2 + n]))\nP = [0] * (n + 1)\nfor i in range(n):\n    P[i + 1] = P[i] + a[i]              # 前綴和\nINF = float(\"inf\")\ndp = [INF] * (n + 1)                    # dp[i]：目前段數下前 i 個的最小分數\ndp[0] = 0\nfor _ in range(k):\n    nd = [INF] * (n + 1)\n    for i in range(1, n + 1):\n        pi = P[i]\n        # 枚舉最後一段 (j, i] 的起點 j，前面必須已有合法切法\n        nd[i] = min(dp[j] + (pi - P[j]) ** 2 for j in range(i))\n    dp = nd\nprint(dp[n])\n",
+    "cpp": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    int n, k;\n    cin >> n >> k;\n    vector<long long> p(n + 1, 0);\n    for (int i = 1; i <= n; i++) {\n        long long x;\n        cin >> x;\n        p[i] = p[i - 1] + x;                 // 前綴和\n    }\n    const long long INF = LLONG_MAX / 2;\n    vector<long long> dp(n + 1, INF);        // dp[i]：目前段數下前 i 個的最小分數\n    dp[0] = 0;\n    for (int seg = 1; seg <= k; seg++) {\n        vector<long long> nd(n + 1, INF);\n        for (int i = seg; i <= n; i++)\n            for (int j = seg - 1; j < i; j++)    // 最後一段 (j, i]\n                if (dp[j] < INF)\n                    nd[i] = min(nd[i], dp[j] + (p[i] - p[j]) * (p[i] - p[j]));\n        dp = nd;\n    }\n    cout << dp[n] << \"\\n\";\n    return 0;\n}\n"
+  },
+  {
+    "code": "a040",
+    "title": "喵們想吃飯",
+    "topic": "data-structures",
+    "level": "medium",
+    "concept": "堆疊模擬（出棧序列合法性）",
+    "goal": "依目標順序模擬單向通道（堆疊），判斷該排列能否由 1..N 依序進棧得到。",
+    "explanation": [
+      "通道先進後出，就是一個堆疊：貓咪依 1,2,…,N 的順序進入，離開的順序就是目標排列。模擬方式：維護下一隻要進入的貓咪編號 nxt 與堆疊；處理目標中的下一個數 x 時，若 x 還沒進棧，就把 nxt 到 x 全部推入；然後檢查堆疊頂端是否剛好是 x，是的話彈出，否則（x 已經在棧中但被壓在下面）就不可能，輸出 No。",
+      "範例 4 5 3 7 6 2 1：目標 4，推入 1 2 3 4 並彈出 4；目標 5，推入 5 並彈出；目標 3，頂端剛好是 3，彈出；目標 7，推入 6 7 並彈出 7；目標 6、2、1 依序是頂端，全部成功，所以 Yes。而 5 4 1 2 3：推入 1~5 彈出 5、4，目標 1 時頂端是 3 不是 1，所以 No。每隻貓最多進出一次，總共 O(N)。"
+    ],
+    "complexity": "每組 O(N)，總計 O(T·N)。",
+    "pitfall": "目標數 x 小於 nxt 時代表已進棧，必須檢查頂端是否為 x；N 到 10^5，遞迴或每次掃描整個堆疊都會太慢，也要注意多組測資之間要重設堆疊與 nxt。",
+    "sampleInput": "4\n5\n1 2 3 4 5\n5\n5 4 3 2 1\n5\n5 4 1 2 3\n7\n4 5 3 7 6 2 1",
+    "sampleOutput": "Yes\nYes\nNo\nYes",
+    "traceLabel": "依公開範例追蹤第四組（4 5 3 7 6 2 1）",
+    "trace": [
+      {
+        "title": "步驟 1：目標 4",
+        "description": "推入 1 2 3 4，頂端 4 吻合並彈出",
+        "cells": [
+          "1",
+          "2",
+          "3",
+          "(4 已彈出)"
+        ],
+        "active": [
+          2
+        ],
+        "variables": [
+          [
+            "目標",
+            "4"
+          ],
+          [
+            "nxt",
+            "5"
+          ]
+        ]
+      },
+      {
+        "title": "步驟 2：目標 5",
+        "description": "推入 5，頂端 5 吻合並彈出，堆疊剩 1 2 3",
+        "cells": [
+          "1",
+          "2",
+          "3"
+        ],
+        "active": [
+          2
+        ],
+        "variables": [
+          [
+            "目標",
+            "5"
+          ],
+          [
+            "nxt",
+            "6"
+          ]
+        ]
+      },
+      {
+        "title": "步驟 3：目標 3",
+        "description": "3 已在棧頂，直接彈出，堆疊剩 1 2",
+        "cells": [
+          "1",
+          "2"
+        ],
+        "active": [
+          1
+        ],
+        "variables": [
+          [
+            "目標",
+            "3"
+          ]
+        ]
+      },
+      {
+        "title": "步驟 4：目標 7 與 6",
+        "description": "推入 6 7，彈出 7；再彈出 6",
+        "cells": [
+          "1",
+          "2"
+        ],
+        "active": [
+          1
+        ],
+        "variables": [
+          [
+            "目標",
+            "7, 6"
+          ],
+          [
+            "nxt",
+            "8"
+          ]
+        ]
+      },
+      {
+        "title": "步驟 5：目標 2 與 1",
+        "description": "依序彈出 2、1，全部成功，輸出 Yes",
+        "cells": [
+          "(空)"
+        ],
+        "active": [
+          0
+        ],
+        "variables": [
+          [
+            "結果",
+            "Yes"
+          ]
+        ]
+      }
+    ],
+    "python": "import sys\nt = sys.stdin.read().split()\npos = 0\nT = int(t[pos]); pos += 1\nout = []\nfor _ in range(T):\n    n = int(t[pos]); pos += 1\n    target = t[pos:pos + n]; pos += n\n    stack = []\n    nxt = 1                           # 下一隻要進入通道的貓咪\n    ok = True\n    for s in target:\n        x = int(s)\n        while nxt <= x:               # 把還沒進棧的推進去，直到 x 進棧\n            stack.append(nxt)\n            nxt += 1\n        if stack[-1] == x:            # x 必須在棧頂才能離開\n            stack.pop()\n        else:\n            ok = False\n            break\n    out.append(\"Yes\" if ok else \"No\")\nprint(\"\\n\".join(out))\n",
+    "cpp": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    int T;\n    scanf(\"%d\", &T);\n    while (T--) {\n        int n;\n        scanf(\"%d\", &n);\n        vector<int> st;\n        int nxt = 1;                       // 下一隻要進入通道的貓咪\n        bool ok = true;\n        for (int i = 0; i < n; i++) {\n            int x;\n            scanf(\"%d\", &x);\n            if (!ok) continue;             // 失敗後仍要把資料讀完\n            while (nxt <= x) st.push_back(nxt++);   // 把 x 推進棧\n            if (st.back() == x) st.pop_back();      // x 在棧頂才能離開\n            else ok = false;\n        }\n        puts(ok ? \"Yes\" : \"No\");\n    }\n    return 0;\n}\n"
+  },
+  {
+    "code": "a041",
+    "title": "中電會最後的訊息",
+    "topic": "basics",
+    "level": "easy",
+    "concept": "最長連續區段（連續計數）",
+    "goal": "掃描數列，維護目前連續 0 的長度並更新最大值。",
+    "explanation": [
+      "掃描 N 天的訊息數，用 cur 記錄「到目前為止連續沒有訊息的天數」：遇到 0 就 cur += 1，遇到非 0 就把 cur 歸零；每一步都用 cur 更新答案 best = max(best, cur)。掃描完成後 best 就是最長連續沉默天數。",
+      "範例 1 2 3 4 5 全部不為 0，cur 一直是 0，所以輸出 0（對應「每天都有人說話」）。若是 0 0 3 0 0 0 5，cur 依序為 1、2、0、1、2、3、0，最大值為 3。"
+    ],
+    "complexity": "O(N)。",
+    "pitfall": "最長區段可能在數列最後結束，所以要在每一步更新 best，而不是只在遇到非 0 時才比較；全部非 0 時答案是 0。",
+    "sampleInput": "5\n1 2 3 4 5",
+    "sampleOutput": "0",
+    "traceLabel": "依公開範例追蹤",
+    "trace": [
+      {
+        "title": "步驟 1：讀入",
+        "description": "N=5，A = 1 2 3 4 5",
+        "cells": [
+          "1",
+          "2",
+          "3",
+          "4",
+          "5"
+        ],
+        "active": [],
+        "variables": [
+          [
+            "cur",
+            "0"
+          ],
+          [
+            "best",
+            "0"
+          ]
+        ]
+      },
+      {
+        "title": "步驟 2：掃描前三天",
+        "description": "三天都不是 0，cur 保持 0",
+        "cells": [
+          "1",
+          "2",
+          "3",
+          "4",
+          "5"
+        ],
+        "active": [
+          0,
+          1,
+          2
+        ],
+        "variables": [
+          [
+            "cur",
+            "0"
+          ],
+          [
+            "best",
+            "0"
+          ]
+        ]
+      },
+      {
+        "title": "步驟 3：掃描後兩天",
+        "description": "4、5 也不是 0，cur 仍為 0",
+        "cells": [
+          "1",
+          "2",
+          "3",
+          "4",
+          "5"
+        ],
+        "active": [
+          3,
+          4
+        ],
+        "variables": [
+          [
+            "cur",
+            "0"
+          ],
+          [
+            "best",
+            "0"
+          ]
+        ]
+      },
+      {
+        "title": "步驟 4：輸出",
+        "description": "best = 0，輸出 0",
+        "cells": [
+          "0"
+        ],
+        "active": [
+          0
+        ],
+        "variables": [
+          [
+            "輸出",
+            "0"
+          ]
+        ]
+      }
+    ],
+    "python": "import sys\nt = sys.stdin.read().split()\nn = int(t[0])\ncur = best = 0\nfor s in t[1:1 + n]:\n    if int(s) == 0:\n        cur += 1            # 連續沉默天數加一\n    else:\n        cur = 0             # 有人說話，連續中斷\n    best = max(best, cur)\nprint(best)\n",
+    "cpp": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    int n;\n    cin >> n;\n    int cur = 0, best = 0;\n    for (int i = 0; i < n; i++) {\n        long long a;\n        cin >> a;\n        if (a == 0) cur++;         // 連續沉默天數加一\n        else cur = 0;              // 有人說話，連續中斷\n        best = max(best, cur);\n    }\n    cout << best << \"\\n\";\n    return 0;\n}\n"
+  },
+  {
+    "code": "a042",
+    "title": "整除區間",
+    "topic": "number-theory",
+    "level": "easy",
+    "concept": "倍數個數公式（floor 差）",
+    "goal": "用 floor(R/K) - floor((L-1)/K) 在 O(1) 內求區間內 K 的倍數個數。",
+    "explanation": [
+      "1 到 X 之間 K 的倍數共有 ⌊X/K⌋ 個，所以 [L, R] 內的個數就是 ⌊R/K⌋ - ⌊(L-1)/K⌋。這是一個前綴和的概念：先數到 R，再扣掉 L-1 以前的部分，不需要逐一枚舉，因為 R 可高達 10^18。",
+      "以範例 L=5、R=15、K=4 為例：⌊15/4⌋ = 3（4、8、12），⌊4/4⌋ = 1（4），3 - 1 = 2，答案就是 8 與 12 兩個。數值到 10^18，C++ 必須用 long long；Python 的整數除法 // 對正數就是 floor。"
+    ],
+    "complexity": "O(1)。",
+    "pitfall": "要扣的是 ⌊(L-1)/K⌋ 而不是 ⌊L/K⌋，否則 L 本身是倍數時會少算一個；10^18 超過 int，需用 long long，切勿用迴圈枚舉。",
+    "sampleInput": "5 15 4",
+    "sampleOutput": "2",
+    "traceLabel": "依公開範例追蹤",
+    "trace": [
+      {
+        "title": "步驟 1：讀入",
+        "description": "L=5、R=15、K=4",
+        "cells": [
+          "5",
+          "15",
+          "4"
+        ],
+        "active": [
+          0,
+          1,
+          2
+        ],
+        "variables": [
+          [
+            "L",
+            "5"
+          ],
+          [
+            "R",
+            "15"
+          ],
+          [
+            "K",
+            "4"
+          ]
+        ]
+      },
+      {
+        "title": "步驟 2：數到 R",
+        "description": "1 到 15 內 4 的倍數有 4、8、12，共 15÷4 = 3 個",
+        "cells": [
+          "4",
+          "8",
+          "12"
+        ],
+        "active": [
+          0,
+          1,
+          2
+        ],
+        "variables": [
+          [
+            "floor(R/K)",
+            "3"
+          ]
+        ]
+      },
+      {
+        "title": "步驟 3：扣掉 L 以前",
+        "description": "1 到 4 內有 4，共 4÷4 = 1 個",
+        "cells": [
+          "4"
+        ],
+        "active": [
+          0
+        ],
+        "variables": [
+          [
+            "floor((L-1)/K)",
+            "1"
+          ]
+        ]
+      },
+      {
+        "title": "步驟 4：相減",
+        "description": "3 - 1 = 2，輸出 2",
+        "cells": [
+          "2"
+        ],
+        "active": [
+          0
+        ],
+        "variables": [
+          [
+            "答案",
+            "2"
+          ]
+        ]
+      }
+    ],
+    "python": "l, r, k = map(int, input().split())\nprint(r // k - (l - 1) // k)     # 前綴計數相減\n",
+    "cpp": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    long long l, r, k;\n    cin >> l >> r >> k;\n    cout << r / k - (l - 1) / k << \"\\n\";   // 前綴計數相減\n    return 0;\n}\n"
+  },
+  {
+    "code": "a043",
+    "title": "最長上升路段",
+    "topic": "basics",
+    "level": "easy",
+    "concept": "線性掃描最長嚴格上升連續區段",
+    "goal": "掃描一次，維護目前上升區段的起點，並在更長時才更新答案。",
+    "explanation": [
+      "從左到右掃描，維護目前上升路段的起點 start：若 A[i] > A[i-1]，路段延續；否則（相等或下降）以 i 作為新的起點。每一步計算目前長度 i - start + 1，若「嚴格大於」目前最佳長度才更新（記錄長度、起點、終點），這樣長度相同時會保留較早出現的那一段。",
+      "範例 1 3 2 4 6 0 1 2：位置 1~2（1,3）長度 2；位置 3~5（2,4,6）長度 3，更新；位置 6~8（0,1,2）長度 3 但不嚴格大於 3，不更新。所以輸出 3 3 5。位置從 1 開始計算，N 到 2×10^5，一次掃描即可。"
+    ],
+    "complexity": "O(N)。",
+    "pitfall": "要求「嚴格」上升，相等不能延續路段；比較最佳長度時用 > 而非 >=，才能在同長度時保留起點最小者；位置從 1 起算。N=1 時答案是 1 1 1。",
+    "sampleInput": "8\n1 3 2 4 6 0 1 2\n",
+    "sampleOutput": "3 3 5",
+    "traceLabel": "依公開範例追蹤",
+    "trace": [
+      {
+        "title": "步驟 1：初始",
+        "description": "A = 1 3 2 4 6 0 1 2，start=1，best=1（位置 1）",
+        "cells": [
+          "1",
+          "3",
+          "2",
+          "4",
+          "6",
+          "0",
+          "1",
+          "2"
+        ],
+        "active": [
+          0
+        ],
+        "variables": [
+          [
+            "start",
+            "1"
+          ],
+          [
+            "best",
+            "1 1 1"
+          ]
+        ]
+      },
+      {
+        "title": "步驟 2：位置 2",
+        "description": "3 > 1 延續，長度 2，更新 best = 2 1 2；位置 3：2 < 3 中斷，start=3",
+        "cells": [
+          "1",
+          "3",
+          "2",
+          "4",
+          "6",
+          "0",
+          "1",
+          "2"
+        ],
+        "active": [
+          1,
+          2
+        ],
+        "variables": [
+          [
+            "start",
+            "3"
+          ],
+          [
+            "best",
+            "2 1 2"
+          ]
+        ]
+      },
+      {
+        "title": "步驟 3：位置 4 與 5",
+        "description": "4 > 2、6 > 4 延續，長度 3，更新 best = 3 3 5",
+        "cells": [
+          "1",
+          "3",
+          "2",
+          "4",
+          "6",
+          "0",
+          "1",
+          "2"
+        ],
+        "active": [
+          2,
+          3,
+          4
+        ],
+        "variables": [
+          [
+            "start",
+            "3"
+          ],
+          [
+            "best",
+            "3 3 5"
+          ]
+        ]
+      },
+      {
+        "title": "步驟 4：位置 6 到 8",
+        "description": "0 < 6 中斷，start=6，之後 1、2 延續到長度 3，但不嚴格大於 3，不更新",
+        "cells": [
+          "1",
+          "3",
+          "2",
+          "4",
+          "6",
+          "0",
+          "1",
+          "2"
+        ],
+        "active": [
+          5,
+          6,
+          7
+        ],
+        "variables": [
+          [
+            "start",
+            "6"
+          ],
+          [
+            "best",
+            "3 3 5"
+          ]
+        ]
+      }
+    ],
+    "python": "import sys\nt = sys.stdin.read().split()\nn = int(t[0])\na = list(map(int, t[1:1 + n]))\nbest_len, best_l, best_r = 1, 1, 1\nstart = 0                              # 目前上升路段起點（0 起算）\nfor i in range(1, n):\n    if a[i] <= a[i - 1]:               # 不是嚴格上升，從這裡重新開始\n        start = i\n    length = i - start + 1\n    if length > best_len:              # 嚴格較長才更新，同長度保留較早者\n        best_len, best_l, best_r = length, start + 1, i + 1\nprint(best_len, best_l, best_r)\n",
+    "cpp": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    int n;\n    scanf(\"%d\", &n);\n    vector<long long> a(n);\n    for (auto &x : a) scanf(\"%lld\", &x);\n    int bestLen = 1, bestL = 1, bestR = 1;\n    int start = 0;                          // 目前上升路段起點（0 起算）\n    for (int i = 1; i < n; i++) {\n        if (a[i] <= a[i - 1]) start = i;    // 不是嚴格上升，重新開始\n        int len = i - start + 1;\n        if (len > bestLen) {                // 嚴格較長才更新，同長度保留較早者\n            bestLen = len;\n            bestL = start + 1;\n            bestR = i + 1;\n        }\n    }\n    printf(\"%d %d %d\\n\", bestLen, bestL, bestR);\n    return 0;\n}\n"
+  },
+  {
+    "code": "a044",
+    "title": "迷宮最短路",
+    "topic": "search",
+    "level": "medium",
+    "concept": "網格 BFS 最短路",
+    "goal": "從 S 出發做 BFS，求到 T 的最少步數，無法到達輸出 -1。",
+    "explanation": [
+      "每一步代價都是 1，且只能上下左右移動，所以用 BFS 逐層向外擴展：先把 S 的距離設為 0 放入佇列，每次取出一格，往四個方向走到未訪問、不是牆壁、且不出界的格子，距離加一後入列。第一次走到 T 時的距離就是最少步數；BFS 結束仍未走到 T 就輸出 -1。",
+      "以範例 3×4 迷宮為例：S 在左上角，第二列中間 ## 是牆。距離由 S 向外：第一列 0 1 2 3，第二列 1 # # 4，第三列 2 3 4 5，T 在右下角，距離為 5。H、W 最多 200，總共 40000 格，BFS 一次最多訪問每格一次。"
+    ],
+    "complexity": "O(H·W)。",
+    "pitfall": "要判斷邊界與牆壁，並用距離陣列（或 visited）避免重複入列；S 與 T 也是可通行的格子；無法到達要輸出 -1，不是 0。",
+    "sampleInput": "3 4\nS...\n.##.\n...T\n",
+    "sampleOutput": "5",
+    "traceLabel": "依公開範例追蹤各格距離",
+    "trace": [
+      {
+        "title": "步驟 1：起點",
+        "description": "S 的距離為 0",
+        "cells": [
+          "S(0)",
+          ".",
+          ".",
+          "."
+        ],
+        "active": [
+          0
+        ],
+        "variables": [
+          [
+            "dist(S)",
+            "0"
+          ]
+        ]
+      },
+      {
+        "title": "步驟 2：擴展第一列",
+        "description": "向右走：距離 1、2、3；向下走：第二列第一格距離 1",
+        "cells": [
+          "0",
+          "1",
+          "2",
+          "3"
+        ],
+        "active": [
+          3
+        ],
+        "variables": [
+          [
+            "佇列",
+            "第一列與 (1,0)"
+          ]
+        ]
+      },
+      {
+        "title": "步驟 3：繞過牆壁",
+        "description": "第二列中間 ## 是牆，只能從兩側繞過：(1,0) 距離 1、(1,3) 距離 4，往下接到第三列",
+        "cells": [
+          "1",
+          "#",
+          "#",
+          "4"
+        ],
+        "active": [
+          0,
+          3
+        ],
+        "variables": [
+          [
+            "牆",
+            "(1,1),(1,2)"
+          ]
+        ]
+      },
+      {
+        "title": "步驟 4：第三列",
+        "description": "第三列距離為 2 3 4 5，其中 T 在最右下角",
+        "cells": [
+          "2",
+          "3",
+          "4",
+          "5"
+        ],
+        "active": [
+          3
+        ],
+        "variables": [
+          [
+            "dist(T)",
+            "5"
+          ]
+        ]
+      },
+      {
+        "title": "步驟 5：輸出",
+        "description": "到達 T，輸出 5",
+        "cells": [
+          "5"
+        ],
+        "active": [
+          0
+        ],
+        "variables": [
+          [
+            "答案",
+            "5"
+          ]
+        ]
+      }
+    ],
+    "python": "import sys\nfrom collections import deque\n\ndef main():\n    t = sys.stdin.read().split()\n    h, w = int(t[0]), int(t[1])\n    g = t[2:2 + h]\n    dist = [[-1] * w for _ in range(h)]\n    q = deque()\n    for i in range(h):\n        for j in range(w):\n            if g[i][j] == 'S':\n                dist[i][j] = 0\n                q.append((i, j))\n    while q:\n        x, y = q.popleft()\n        if g[x][y] == 'T':\n            print(dist[x][y])\n            return\n        for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):\n            nx, ny = x + dx, y + dy\n            if 0 <= nx < h and 0 <= ny < w and g[nx][ny] != '#' and dist[nx][ny] < 0:\n                dist[nx][ny] = dist[x][y] + 1\n                q.append((nx, ny))\n    print(-1)                           # 走不到終點\n\nmain()\n",
+    "cpp": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    int h, w;\n    cin >> h >> w;\n    vector<string> g(h);\n    for (auto &row : g) cin >> row;\n    vector<vector<int>> dist(h, vector<int>(w, -1));\n    queue<pair<int, int>> q;\n    for (int i = 0; i < h; i++)\n        for (int j = 0; j < w; j++)\n            if (g[i][j] == 'S') {\n                dist[i][j] = 0;\n                q.push({i, j});\n            }\n    int dx[4] = {1, -1, 0, 0}, dy[4] = {0, 0, 1, -1};\n    while (!q.empty()) {\n        auto [x, y] = q.front();\n        q.pop();\n        if (g[x][y] == 'T') {\n            cout << dist[x][y] << \"\\n\";\n            return 0;\n        }\n        for (int d = 0; d < 4; d++) {\n            int nx = x + dx[d], ny = y + dy[d];\n            if (nx >= 0 && nx < h && ny >= 0 && ny < w && g[nx][ny] != '#' && dist[nx][ny] < 0) {\n                dist[nx][ny] = dist[x][y] + 1;\n                q.push({nx, ny});\n            }\n        }\n    }\n    cout << -1 << \"\\n\";                 // 走不到終點\n    return 0;\n}\n"
+  },
+  {
+    "code": "a045",
+    "title": "區間總和查詢",
+    "topic": "data-structures",
+    "level": "easy",
+    "concept": "前綴和（區間總和 O(1) 查詢）",
+    "goal": "預先計算前綴和，每次查詢用 P[R] - P[L-1] 回答。",
+    "explanation": [
+      "若每次查詢都從 L 加到 R，最壞需要 N·Q = 4×10^10 次運算，必定超時。改成先建立前綴和 P[0] = 0、P[i] = P[i-1] + A[i]，則任何區間 [L, R] 的總和就是 P[R] - P[L-1]，每次查詢 O(1)。",
+      "範例 1 2 3 4 5 的前綴和為 0 1 3 6 10 15。查詢 (1,5) = 15 - 0 = 15；查詢 (2,4) = 10 - 1 = 9；查詢 (3,3) = 6 - 3 = 3。因為 Ai 可到 10^9、N 到 2×10^5，總和可到 2×10^14，要用 64 位元整數；輸入輸出量大，也建議使用較快的讀寫方式。"
+    ],
+    "complexity": "預處理 O(N)，每次查詢 O(1)，總計 O(N + Q)。",
+    "pitfall": "前綴和要用 long long（總和可達 2×10^14）；公式是 P[R] - P[L-1]，別寫成 P[R] - P[L]；查詢量大時 C++ 請關閉同步（或用 scanf/printf），Python 請一次讀入。",
+    "sampleInput": "5 3\n1 2 3 4 5\n1 5\n2 4\n3 3\n",
+    "sampleOutput": "15\n9\n3\n",
+    "traceLabel": "依公開範例追蹤三次查詢",
+    "trace": [
+      {
+        "title": "步驟 1：建立前綴和",
+        "description": "A = 1 2 3 4 5，P = 0 1 3 6 10 15",
+        "cells": [
+          "0",
+          "1",
+          "3",
+          "6",
+          "10",
+          "15"
+        ],
+        "active": [],
+        "variables": [
+          [
+            "N",
+            "5"
+          ],
+          [
+            "Q",
+            "3"
+          ]
+        ]
+      },
+      {
+        "title": "步驟 2：查詢 (1,5)",
+        "description": "P[5] - P[0] = 15 - 0 = 15",
+        "cells": [
+          "0",
+          "1",
+          "3",
+          "6",
+          "10",
+          "15"
+        ],
+        "active": [
+          0,
+          5
+        ],
+        "variables": [
+          [
+            "答案",
+            "15"
+          ]
+        ]
+      },
+      {
+        "title": "步驟 3：查詢 (2,4)",
+        "description": "P[4] - P[1] = 10 - 1 = 9",
+        "cells": [
+          "0",
+          "1",
+          "3",
+          "6",
+          "10",
+          "15"
+        ],
+        "active": [
+          1,
+          4
+        ],
+        "variables": [
+          [
+            "答案",
+            "9"
+          ]
+        ]
+      },
+      {
+        "title": "步驟 4：查詢 (3,3)",
+        "description": "P[3] - P[2] = 6 - 3 = 3",
+        "cells": [
+          "0",
+          "1",
+          "3",
+          "6",
+          "10",
+          "15"
+        ],
+        "active": [
+          2,
+          3
+        ],
+        "variables": [
+          [
+            "答案",
+            "3"
+          ]
+        ]
+      }
+    ],
+    "python": "import sys\nt = sys.stdin.buffer.read().split()\nn, q = int(t[0]), int(t[1])\nP = [0] * (n + 1)\nfor i in range(n):\n    P[i + 1] = P[i] + int(t[2 + i])          # 前綴和\nout = []\npos = 2 + n\nfor _ in range(q):\n    l, r = int(t[pos]), int(t[pos + 1])\n    pos += 2\n    out.append(str(P[r] - P[l - 1]))\nprint(\"\\n\".join(out))\n",
+    "cpp": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    int n, q;\n    scanf(\"%d %d\", &n, &q);\n    vector<long long> p(n + 1, 0);\n    for (int i = 1; i <= n; i++) {\n        long long x;\n        scanf(\"%lld\", &x);\n        p[i] = p[i - 1] + x;                 // 前綴和\n    }\n    while (q--) {\n        int l, r;\n        scanf(\"%d %d\", &l, &r);\n        printf(\"%lld\\n\", p[r] - p[l - 1]);\n    }\n    return 0;\n}\n"
+  },
+  {
+    "code": "a046",
+    "title": "喵靈的午睡鬧鐘",
+    "topic": "simulation",
+    "level": "easy",
+    "concept": "時間換算與取餘（跨午夜）",
+    "goal": "把時間換成當天第幾分鐘，加上 D 後對 1440 取餘再換回時與分。",
+    "explanation": [
+      "把 H 時 M 分換成「從 0 點起算的總分鐘數」t = H·60 + M，睡完後是 t + D，一天有 24×60 = 1440 分鐘，所以醒來時間為 (t + D) mod 1440，再用 h = 結果 ÷ 60、m = 結果 mod 60 換回時與分。取餘自動處理跨午夜，也包含 D=0 的情形。",
+      "範例 13 40 35：t = 820，加 35 得 855，855 ÷ 60 = 14 餘 15，輸出 14 15。範例 23 50 25：t = 1430，加 25 得 1455，1455 mod 1440 = 15，即 0 時 15 分，輸出 0 15。若 D 很大（超過一天）取餘依然正確。"
+    ],
+    "complexity": "O(1)。",
+    "pitfall": "午夜後小時是 0 而不是 24，所以要對 1440 取餘；輸出格式是「h m」兩個整數，不要補零成 00:15 這種格式。",
+    "sampleInput": "13 40 35",
+    "sampleOutput": "14 15",
+    "traceLabel": "依公開範例追蹤（23 50 25）",
+    "trace": [
+      {
+        "title": "步驟 1：換成總分鐘",
+        "description": "23×60 + 50 = 1430",
+        "cells": [
+          "23",
+          "50",
+          "25"
+        ],
+        "active": [
+          0,
+          1
+        ],
+        "variables": [
+          [
+            "t",
+            "1430"
+          ]
+        ]
+      },
+      {
+        "title": "步驟 2：加上睡眠時間",
+        "description": "1430 + 25 = 1455",
+        "cells": [
+          "1430",
+          "+25",
+          "1455"
+        ],
+        "active": [
+          2
+        ],
+        "variables": [
+          [
+            "t+D",
+            "1455"
+          ]
+        ]
+      },
+      {
+        "title": "步驟 3：對 1440 取餘",
+        "description": "1455 mod 1440 = 15，已跨過午夜",
+        "cells": [
+          "1455",
+          "15"
+        ],
+        "active": [
+          1
+        ],
+        "variables": [
+          [
+            "餘數",
+            "15"
+          ]
+        ]
+      },
+      {
+        "title": "步驟 4：換回時與分",
+        "description": "15 ÷ 60 = 0 時，餘 15 分，輸出 0 15",
+        "cells": [
+          "0",
+          "15"
+        ],
+        "active": [
+          0,
+          1
+        ],
+        "variables": [
+          [
+            "h",
+            "0"
+          ],
+          [
+            "m",
+            "15"
+          ]
+        ]
+      }
+    ],
+    "python": "h, m, d = map(int, input().split())\nt = (h * 60 + m + d) % 1440     # 一天共 1440 分鐘\nprint(t // 60, t % 60)\n",
+    "cpp": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    long long h, m, d;\n    cin >> h >> m >> d;\n    long long t = (h * 60 + m + d) % 1440;   // 一天共 1440 分鐘\n    cout << t / 60 << \" \" << t % 60 << \"\\n\";\n    return 0;\n}\n"
+  },
+  {
+    "code": "a047",
+    "title": "喵靈想釣魚",
+    "topic": "basics",
+    "level": "easy",
+    "concept": "條件判斷與優先順序",
+    "goal": "依「下雨 > 太冷 > 太熱 > 其餘」的優先順序用 if / else if 輸出結果。",
+    "explanation": [
+      "題目的規則本身就是一串有優先順序的條件：先檢查 R == 1，成立輸出 STAY 並結束；否則檢查 T < 18 輸出 COLD；再檢查 T > 30 輸出 HOT；其餘輸出 FISH。用 if / else if / else 串起來，前面的分支成立後就不會再檢查後面的。",
+      "範例 24 0：沒下雨，24 不小於 18 也不大於 30，輸出 FISH。範例 10 1：下雨，即使氣溫只有 10 度也是 STAY 而不是 COLD，因為下雨優先級最高。邊界 T=18 與 T=30 兩者都是 FISH，因為條件是嚴格小於、嚴格大於。"
+    ],
+    "complexity": "O(1)。",
+    "pitfall": "下雨的判斷必須最先，否則 10 1 會誤輸出 COLD；邊界 18 與 30 要算 FISH，條件是 < 與 > 而非 <= 與 >=。",
+    "sampleInput": "24 0",
+    "sampleOutput": "FISH",
+    "traceLabel": "依公開範例追蹤",
+    "trace": [
+      {
+        "title": "步驟 1：範例一 24 0",
+        "description": "R=0，沒下雨，進入氣溫判斷",
+        "cells": [
+          "24",
+          "0"
+        ],
+        "active": [
+          1
+        ],
+        "variables": [
+          [
+            "T",
+            "24"
+          ],
+          [
+            "R",
+            "0"
+          ]
+        ]
+      },
+      {
+        "title": "步驟 2：氣溫判斷",
+        "description": "24 不小於 18，也不大於 30，輸出 FISH",
+        "cells": [
+          "COLD?否",
+          "HOT?否",
+          "FISH"
+        ],
+        "active": [
+          2
+        ],
+        "variables": [
+          [
+            "輸出",
+            "FISH"
+          ]
+        ]
+      },
+      {
+        "title": "步驟 3：範例二 10 1",
+        "description": "R=1 下雨，優先輸出 STAY，不看氣溫",
+        "cells": [
+          "10",
+          "1"
+        ],
+        "active": [
+          1
+        ],
+        "variables": [
+          [
+            "輸出",
+            "STAY"
+          ]
+        ]
+      }
+    ],
+    "python": "t, r = map(int, input().split())\nif r == 1:\n    print(\"STAY\")        # 下雨優先\nelif t < 18:\n    print(\"COLD\")\nelif t > 30:\n    print(\"HOT\")\nelse:\n    print(\"FISH\")\n",
+    "cpp": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    int t, r;\n    cin >> t >> r;\n    if (r == 1) cout << \"STAY\\n\";        // 下雨優先\n    else if (t < 18) cout << \"COLD\\n\";\n    else if (t > 30) cout << \"HOT\\n\";\n    else cout << \"FISH\\n\";\n    return 0;\n}\n"
+  },
+  {
+    "code": "a048",
+    "title": "喵靈的神奇水壺",
+    "topic": "simulation",
+    "level": "easy",
+    "concept": "逐次模擬（補水與飲水）",
+    "goal": "依題意逐次判斷是否需要補水，累計補水次數與剩餘水量。",
+    "explanation": [
+      "這題直接照題目模擬：維護目前水量 w 與補水次數 cnt。每次要喝 a 毫升時，若 w < a，就補滿成 C 並讓 cnt 加一；接著 w -= a。因為每次 a ≤ C，補滿後一定夠喝，所以每次最多補一次。a = 0 時 w < 0 不成立，不會補水（即使壺是空的）。",
+      "範例 N=4、C=8、W=3，喝水量 2 4 1 7：w=3 喝 2 剩 1；需要 4 但 1 < 4，補水（cnt=1）變 8，喝完剩 4；喝 1 剩 3；需要 7 但 3 < 7，補水（cnt=2）變 8，喝完剩 1。輸出 2 1。第二組 3 5 0 / 0 5 0：喝 0 不補，需要 5 但 w=0 補水一次後喝完剩 0，最後喝 0 不補，輸出 1 0。"
+    ],
+    "complexity": "O(N)。",
+    "pitfall": "判斷條件是「水量 < 要喝的量」才補水，等於時不補；喝 0 毫升時就算水壺是空的也不能補水；全部喝完後不會再補水，所以不要在最後多補。",
+    "sampleInput": "4 8 3\n2 4 1 7",
+    "sampleOutput": "2 1",
+    "traceLabel": "依公開範例追蹤（C=8，W=3）",
+    "trace": [
+      {
+        "title": "步驟 1：喝 2",
+        "description": "w=3 ≥ 2，不用補水，喝完剩 1",
+        "cells": [
+          "2",
+          "4",
+          "1",
+          "7"
+        ],
+        "active": [
+          0
+        ],
+        "variables": [
+          [
+            "w",
+            "1"
+          ],
+          [
+            "補水",
+            "0"
+          ]
+        ]
+      },
+      {
+        "title": "步驟 2：喝 4",
+        "description": "w=1 < 4，補水成 8（補水 1 次），喝完剩 4",
+        "cells": [
+          "2",
+          "4",
+          "1",
+          "7"
+        ],
+        "active": [
+          1
+        ],
+        "variables": [
+          [
+            "w",
+            "4"
+          ],
+          [
+            "補水",
+            "1"
+          ]
+        ]
+      },
+      {
+        "title": "步驟 3：喝 1",
+        "description": "w=4 ≥ 1，直接喝，剩 3",
+        "cells": [
+          "2",
+          "4",
+          "1",
+          "7"
+        ],
+        "active": [
+          2
+        ],
+        "variables": [
+          [
+            "w",
+            "3"
+          ],
+          [
+            "補水",
+            "1"
+          ]
+        ]
+      },
+      {
+        "title": "步驟 4：喝 7",
+        "description": "w=3 < 7，補水成 8（補水 2 次），喝完剩 1，輸出 2 1",
+        "cells": [
+          "2",
+          "4",
+          "1",
+          "7"
+        ],
+        "active": [
+          3
+        ],
+        "variables": [
+          [
+            "w",
+            "1"
+          ],
+          [
+            "補水",
+            "2"
+          ]
+        ]
+      }
+    ],
+    "python": "import sys\nt = sys.stdin.read().split()\nn, c, w = int(t[0]), int(t[1]), int(t[2])\ncnt = 0\nfor s in t[3:3 + n]:\n    a = int(s)\n    if w < a:               # 水不夠，補到滿\n        w = c\n        cnt += 1\n    w -= a\nprint(cnt, w)\n",
+    "cpp": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    int n, c, w;\n    cin >> n >> c >> w;\n    int cnt = 0;\n    for (int i = 0; i < n; i++) {\n        int a;\n        cin >> a;\n        if (w < a) {          // 水不夠，補到滿\n            w = c;\n            cnt++;\n        }\n        w -= a;\n    }\n    cout << cnt << \" \" << w << \"\\n\";\n    return 0;\n}\n"
+  },
+  {
+    "code": "a049",
+    "title": "喵靈的小魚乾",
+    "topic": "number-theory",
+    "level": "easy",
+    "concept": "倍數求和（枚舉或等差級數）",
+    "goal": "累加 1 到 N 中 K 的所有倍數，沒有倍數時答案為 0。",
+    "explanation": [
+      "點心日是 K 的正整數倍：K, 2K, 3K, …，且不超過 N，當天拿到的小魚乾數就是日期本身，所以答案就是這些倍數的總和。N ≤ 10000，直接用迴圈從 K 開始每次加 K 累加即可；若 K > N，迴圈一次都不會執行，答案自然為 0。",
+      "範例 N=10、K=3：點心日是 3、6、9，總和 3+6+9 = 18。範例 N=4、K=6：6 > 4，沒有任何點心日，答案 0。也可以用等差級數：m = ⌊N/K⌋，答案 = K·m·(m+1)/2；N=10、K=3 時 m=3，3·3·4/2 = 18，與迴圈結果相同。總和最大約 5×10^7，仍在 int 範圍內，但用 long long 更保險。"
+    ],
+    "complexity": "O(N / K)，最壞 O(N)。",
+    "pitfall": "K 大於 N 時沒有點心日，要輸出 0；日期從 K 開始（不是 0），累加的是日期本身而不是點心日的天數。",
+    "sampleInput": "10 3\n",
+    "sampleOutput": "18\n",
+    "traceLabel": "依公開範例追蹤",
+    "trace": [
+      {
+        "title": "步驟 1：找出點心日",
+        "description": "N=10、K=3，小於等於 10 的 3 的倍數為 3、6、9",
+        "cells": [
+          "3",
+          "6",
+          "9"
+        ],
+        "active": [
+          0,
+          1,
+          2
+        ],
+        "variables": [
+          [
+            "N",
+            "10"
+          ],
+          [
+            "K",
+            "3"
+          ]
+        ]
+      },
+      {
+        "title": "步驟 2：逐日累加",
+        "description": "3 → 3；再加 6 → 9；再加 9 → 18",
+        "cells": [
+          "3",
+          "9",
+          "18"
+        ],
+        "active": [
+          0,
+          1,
+          2
+        ],
+        "variables": [
+          [
+            "總和",
+            "18"
+          ]
+        ]
+      },
+      {
+        "title": "步驟 3：輸出",
+        "description": "輸出 18",
+        "cells": [
+          "18"
+        ],
+        "active": [
+          0
+        ],
+        "variables": [
+          [
+            "輸出",
+            "18"
+          ]
+        ]
+      }
+    ],
+    "python": "n, k = map(int, input().split())\ntotal = 0\nfor day in range(k, n + 1, k):    # 只走 K 的倍數\n    total += day\nprint(total)\n",
+    "cpp": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    long long n, k, total = 0;\n    cin >> n >> k;\n    for (long long day = k; day <= n; day += k)   // 只走 K 的倍數\n        total += day;\n    cout << total << \"\\n\";\n    return 0;\n}\n"
+  }
+]

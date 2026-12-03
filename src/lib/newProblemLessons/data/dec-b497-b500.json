@@ -1,0 +1,358 @@
+[
+  {
+    "code": "b497",
+    "title": "商值總量與非零名額",
+    "topic": "search",
+    "level": "medium",
+    "concept": "依單調性做二分搜尋，再檢查其餘條件",
+    "goal": "看出 p 變大時商總和與非零商個數都只會變小，因此只需二分找出最小的 p 使總和不超過 R，再檢查另外兩個條件。",
+    "explanation": [
+      "令 S(p) 為所有 ⌊aᵢ/p⌋ 的總和，Z(p) 為商不為 0 的個數。p 越大，每個商都不會變大，所以 S(p) 和 Z(p) 都是不增函數。三個條件裡，S(p) ≤ R 會隨 p 增大越容易成立，而 S(p) ≥ L 與 Z(p) ≥ K 則會越來越難成立。因此合法的 p 構成一段連續區間，其左端點就是『最小的 p 使 S(p) ≤ R』。",
+      "做法：先用二分搜尋在 1 到 10⁹ 之間找出最小的 p 使 S(p) ≤ R（若連 p=10⁹ 都超過 R 就輸出 NONE），再檢查這個 p 是否同時滿足 S(p) ≥ L 與 Z(p) ≥ K；不滿足的話更大的 p 只會更糟，直接輸出 NONE。範例：a = 5 7 9、L=4、R=5、K=2。p=3 時總和 1+2+3=6 超過 5，p=4 時總和 1+1+2=4 ≤ 5，所以最小的 p 是 4；此時 4 ≥ L，且三個商 1、1、2 都不為 0，Z=3 ≥ 2，因此答案為 4。"
+    ],
+    "complexity": "每次計算 S(p) 要 O(n)，二分約 30 次，總共 O(n log 10⁹)。",
+    "pitfall": "不能找到最小的 p 使總和落在 [L,R] 就直接輸出，必須再驗證 K 個非零商；也不要只二分『總和 ≥ L』那一側。總和最大可達 n×10⁹ = 10¹⁴，必須用 64 位元整數。",
+    "sampleInput": "3 4 5 2\n5 7 9",
+    "sampleOutput": "4",
+    "traceLabel": "依公開範例追蹤",
+    "trace": [
+      {
+        "title": "步驟 1：算各個 p 的商總和",
+        "description": "a = 5 7 9。p=1 → 21，p=2 → 9，p=3 → 6，p=4 → 4，總和隨 p 變大而變小",
+        "cells": [
+          "p=1:21",
+          "p=2:9",
+          "p=3:6",
+          "p=4:4"
+        ],
+        "active": [
+          3
+        ],
+        "variables": [
+          [
+            "R",
+            "5"
+          ],
+          [
+            "L",
+            "4"
+          ]
+        ]
+      },
+      {
+        "title": "步驟 2：二分找最小的 p 使總和 ≤ R",
+        "description": "p=3 的總和 6 > 5 不行，p=4 的總和 4 ≤ 5 可以，所以 p=4",
+        "cells": [
+          "p=3:6>5",
+          "p=4:4≤5"
+        ],
+        "active": [
+          1
+        ],
+        "variables": [
+          [
+            "p",
+            "4"
+          ],
+          [
+            "總和",
+            "4"
+          ]
+        ]
+      },
+      {
+        "title": "步驟 3：檢查 L 與 K",
+        "description": "總和 4 ≥ L=4；商為 1、1、2 全不為 0，共 3 個 ≥ K=2，輸出 4",
+        "cells": [
+          "商 1",
+          "商 1",
+          "商 2"
+        ],
+        "active": [
+          0,
+          1,
+          2
+        ],
+        "variables": [
+          [
+            "非零個數",
+            "3"
+          ],
+          [
+            "答案",
+            "4"
+          ]
+        ]
+      }
+    ],
+    "python": "import sys\n\ndef main():\n    data = sys.stdin.read().split()\n    n, L, R, K = int(data[0]), int(data[1]), int(data[2]), int(data[3])\n    a = list(map(int, data[4:4 + n]))\n    LIM = 10 ** 9\n\n    def total(p):                      # 所有商的總和\n        return sum(x // p for x in a)\n\n    if total(LIM) > R:                 # p 取到最大仍然超過 R，必定無解\n        print(\"NONE\")\n        return\n    lo, hi = 1, LIM                    # 二分搜尋：最小的 p 使總和 <= R\n    while lo < hi:\n        mid = (lo + hi) // 2\n        if total(mid) <= R:\n            hi = mid\n        else:\n            lo = mid + 1\n    p = lo\n    nonzero = sum(1 for x in a if x >= p)   # 商不為 0 的個數\n    if total(p) >= L and nonzero >= K:\n        print(p)\n    else:\n        print(\"NONE\")\n\nmain()\n",
+    "cpp": "#include <bits/stdc++.h>\nusing namespace std;\n\nint n, K;\nlong long L, R;\nvector<long long> a;\n\nlong long total(long long p) {          // 所有商的總和\n    long long s = 0;\n    for (long long x : a) s += x / p;\n    return s;\n}\n\nint main() {\n    scanf(\"%d %lld %lld %d\", &n, &L, &R, &K);\n    a.resize(n);\n    for (auto &x : a) scanf(\"%lld\", &x);\n    const long long LIM = 1000000000;\n    if (total(LIM) > R) { puts(\"NONE\"); return 0; }   // 最大的 p 也超過 R\n    long long lo = 1, hi = LIM;\n    while (lo < hi) {                   // 二分搜尋：最小的 p 使總和 <= R\n        long long mid = (lo + hi) / 2;\n        if (total(mid) <= R) hi = mid; else lo = mid + 1;\n    }\n    int nonzero = 0;\n    for (long long x : a) if (x >= lo) nonzero++;\n    if (total(lo) >= L && nonzero >= K) printf(\"%lld\\n\", lo);\n    else puts(\"NONE\");\n    return 0;\n}\n"
+  },
+  {
+    "code": "b498",
+    "title": "電量有限的轉向機器人",
+    "topic": "simulation",
+    "level": "easy",
+    "concept": "依指令逐步模擬並隨時扣電量",
+    "goal": "依序執行指令、先檢查電量再扣除，並正確處理撞牆與出界。",
+    "explanation": [
+      "這題是純模擬。用 (r, c) 記位置、d 記面向（北東南西編為 0 到 3，右轉加 1、左轉加 3），再用集合或布林表記錄曾到過的格子。每個指令先看所需電量（L、R 為 1，F 為 2）：若剩餘電量不足就立刻停止，後面的指令一律不再執行；否則先扣電量，再執行動作。",
+      "F 的規則是：只有前方在地圖內且不是 # 才真的移動並記錄新格，否則原地不動，但電量照扣。範例：地圖 S. 一列兩格，E=2，指令 RF。R 需要 1，剩餘 2 夠用，扣到 1 並由北轉向東；F 需要 2，但只剩 1，立即停止。最後位置仍是 (1,1)、面向 E、剩餘 1、到過 1 格，所以輸出 1 1 E 1 1。"
+    ],
+    "complexity": "O(h×w + 指令長度)。",
+    "pitfall": "電量不足時是『立即停止』，不是跳過這個指令改做後面較便宜的指令（例如剩 1 電量遇到 F 就整個結束，不能再轉向）；題目範例也是這樣：剩 1 電量遇到 F 就停。另外 F 撞牆或出界仍然要扣 2 電量。",
+    "sampleInput": "1 2 2\nS.\nRF",
+    "sampleOutput": "1 1 E 1 1",
+    "traceLabel": "依公開範例追蹤",
+    "trace": [
+      {
+        "title": "步驟 1：初始狀態",
+        "description": "起點 S 在第 1 列第 1 欄，面向北，電量 2，已到過 1 格",
+        "cells": [
+          "S",
+          "."
+        ],
+        "active": [
+          0
+        ],
+        "variables": [
+          [
+            "面向",
+            "N"
+          ],
+          [
+            "電量",
+            "2"
+          ],
+          [
+            "到過",
+            "1"
+          ]
+        ]
+      },
+      {
+        "title": "步驟 2：執行 R",
+        "description": "R 需要 1 電量，剩 2 足夠；扣到 1，由北轉向東",
+        "cells": [
+          "S",
+          "."
+        ],
+        "active": [
+          0
+        ],
+        "variables": [
+          [
+            "面向",
+            "E"
+          ],
+          [
+            "電量",
+            "1"
+          ]
+        ]
+      },
+      {
+        "title": "步驟 3：執行 F 但電量不足",
+        "description": "F 需要 2，只剩 1，立即停止；輸出 1 1 E 1 1",
+        "cells": [
+          "S",
+          "."
+        ],
+        "active": [
+          0
+        ],
+        "variables": [
+          [
+            "位置",
+            "(1,1)"
+          ],
+          [
+            "電量",
+            "1"
+          ],
+          [
+            "到過",
+            "1"
+          ]
+        ]
+      }
+    ],
+    "python": "import sys\n\ndef main():\n    data = sys.stdin.read().split()\n    h, w, E = int(data[0]), int(data[1]), int(data[2])\n    grid = data[3:3 + h]\n    cmds = data[3 + h]\n    r = c = 0\n    for i in range(h):\n        j = grid[i].find('S')\n        if j >= 0:\n            r, c = i, j\n    dr = [-1, 0, 1, 0]                 # 北、東、南、西\n    dc = [0, 1, 0, -1]\n    name = \"NESW\"\n    d = 0\n    seen = {(r, c)}\n    for ch in cmds:\n        cost = 2 if ch == 'F' else 1\n        if E < cost:                   # 電量不足，立即停止\n            break\n        E -= cost\n        if ch == 'L':\n            d = (d + 3) % 4\n        elif ch == 'R':\n            d = (d + 1) % 4\n        else:\n            nr, nc = r + dr[d], c + dc[d]\n            if 0 <= nr < h and 0 <= nc < w and grid[nr][nc] != '#':\n                r, c = nr, nc\n                seen.add((r, c))\n    print(r + 1, c + 1, name[d], E, len(seen))\n\nmain()\n",
+    "cpp": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    int h, w;\n    long long E;\n    cin >> h >> w >> E;\n    vector<string> g(h);\n    for (auto &s : g) cin >> s;\n    string cmds;\n    cin >> cmds;\n    int r = 0, c = 0;\n    for (int i = 0; i < h; i++)\n        for (int j = 0; j < w; j++)\n            if (g[i][j] == 'S') r = i, c = j;\n    const int dr[4] = {-1, 0, 1, 0}, dc[4] = {0, 1, 0, -1};   // 北、東、南、西\n    int d = 0;\n    vector<vector<char>> seen(h, vector<char>(w, 0));\n    seen[r][c] = 1;\n    int visited = 1;\n    for (char ch : cmds) {\n        int cost = (ch == 'F') ? 2 : 1;\n        if (E < cost) break;           // 電量不足，立即停止\n        E -= cost;\n        if (ch == 'L') d = (d + 3) % 4;\n        else if (ch == 'R') d = (d + 1) % 4;\n        else {\n            int nr = r + dr[d], nc = c + dc[d];\n            if (nr >= 0 && nr < h && nc >= 0 && nc < w && g[nr][nc] != '#') {\n                r = nr; c = nc;\n                if (!seen[r][c]) { seen[r][c] = 1; visited++; }\n            }\n        }\n    }\n    printf(\"%d %d %c %lld %d\\n\", r + 1, c + 1, \"NESW\"[d], E, visited);\n    return 0;\n}\n"
+  },
+  {
+    "code": "b499",
+    "title": "離開作用域的變數還原",
+    "topic": "data-structures",
+    "level": "medium",
+    "concept": "以復原紀錄堆疊還原巢狀作用域",
+    "goal": "在每一層作用域記下被覆蓋的舊值，離開時反向還原。",
+    "explanation": [
+      "用一個字典 cur 存目前可見的變數值，再用一個堆疊 undo，每進入一層作用域就推入一份空的復原紀錄。在內層設定變數 x 時，先把 (x, 設定前的值或『原本沒有』) 記進最上層的紀錄，再把 cur[x] 改成新值；查詢直接讀 cur。離開作用域時，把最上層的紀錄反向走一遍：原本有值就放回舊值，原本沒有就刪除該變數。",
+      "範例：先在全域設 x7=5；進入作用域後設 x7=9，記下舊值 5；查詢 x7 得 9；離開時把 x7 還原成 5，再查得 5。接著再進入一層，設定 x2=-1（原本沒有，記下『無』）；離開時刪掉 x2，最後查詢 x2 得 NONE。輸出 9、5、NONE。每個操作只做 O(1) 次字典存取，離開時的還原總量不超過先前設定的次數。"
+    ],
+    "complexity": "所有操作合計 O(q)（攤銷）。",
+    "pitfall": "同一層對同一變數設定多次時，必須『反向』還原，否則會停在中間的舊值；也可以只記第一次。還原時若變數原本沒有值，要刪除而不是設成 0。全域層不會被離開，所以不必記錄。",
+    "sampleInput": "10\n3 7 5\n1\n3 7 9\n4 7\n2\n4 7\n1\n3 2 -1\n2\n4 2",
+    "sampleOutput": "9\n5\nNONE",
+    "traceLabel": "依公開範例追蹤",
+    "trace": [
+      {
+        "title": "步驟 1：全域設定 x7=5，進入內層並設定 x7=9",
+        "description": "內層設定時記下舊值 (7, 5)，目前 x7 可見值為 9",
+        "cells": [
+          "全域 x7=5",
+          "內層 x7=9"
+        ],
+        "active": [
+          1
+        ],
+        "variables": [
+          [
+            "復原紀錄",
+            "[(7,5)]"
+          ],
+          [
+            "查詢 x7",
+            "9"
+          ]
+        ]
+      },
+      {
+        "title": "步驟 2：離開內層",
+        "description": "反向還原：x7 放回 5，所以下一次查詢 x7 得 5",
+        "cells": [
+          "全域 x7=5"
+        ],
+        "active": [
+          0
+        ],
+        "variables": [
+          [
+            "x7",
+            "5"
+          ],
+          [
+            "輸出",
+            "9 5"
+          ]
+        ]
+      },
+      {
+        "title": "步驟 3：再進入內層設定 x2=-1 後離開",
+        "description": "x2 原本沒有值，復原紀錄是 (2, 無)；離開時刪除 x2，查詢 x2 得 NONE",
+        "cells": [
+          "x2=-1",
+          "刪除 x2",
+          "NONE"
+        ],
+        "active": [
+          2
+        ],
+        "variables": [
+          [
+            "輸出",
+            "9 5 NONE"
+          ]
+        ]
+      }
+    ],
+    "python": "import sys\n\ndef main():\n    data = sys.stdin.read().split()\n    q = int(data[0])\n    pos = 1\n    cur = {}                           # 目前可見的變數值\n    undo = []                          # 每層作用域的復原紀錄\n    out = []\n    for _ in range(q):\n        t = data[pos]\n        pos += 1\n        if t == '1':\n            undo.append([])            # 進入新作用域\n        elif t == '2':\n            for x, old in reversed(undo.pop()):   # 反向還原本層做過的設定\n                if old is None:\n                    del cur[x]\n                else:\n                    cur[x] = old\n        elif t == '3':\n            x, v = int(data[pos]), int(data[pos + 1])\n            pos += 2\n            if undo:                   # 全域層不需要復原，只有內層才記錄舊值\n                undo[-1].append((x, cur.get(x)))\n            cur[x] = v\n        else:\n            x = int(data[pos])\n            pos += 1\n            out.append(str(cur[x]) if x in cur else \"NONE\")\n    print(\"\\n\".join(out))\n\nmain()\n",
+    "cpp": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    int q;\n    scanf(\"%d\", &q);\n    unordered_map<long long, long long> cur;                 // 目前可見的值\n    // 每層的紀錄：(變數, (原本有沒有值, 舊值))\n    vector<vector<pair<long long, pair<bool, long long>>>> undo;\n    while (q--) {\n        int t;\n        scanf(\"%d\", &t);\n        if (t == 1) {\n            undo.emplace_back();       // 進入新作用域\n        } else if (t == 2) {\n            auto &log = undo.back();\n            for (int i = (int)log.size() - 1; i >= 0; i--) {   // 反向還原\n                long long x = log[i].first;\n                if (log[i].second.first) cur[x] = log[i].second.second;\n                else cur.erase(x);\n            }\n            undo.pop_back();\n        } else if (t == 3) {\n            long long x, v;\n            scanf(\"%lld %lld\", &x, &v);\n            if (!undo.empty()) {       // 全域層不需記錄\n                auto it = cur.find(x);\n                if (it == cur.end()) undo.back().push_back({x, {false, 0}});\n                else undo.back().push_back({x, {true, it->second}});\n            }\n            cur[x] = v;\n        } else {\n            long long x;\n            scanf(\"%lld\", &x);\n            auto it = cur.find(x);\n            if (it == cur.end()) puts(\"NONE\");\n            else printf(\"%lld\\n\", it->second);\n        }\n    }\n    return 0;\n}\n"
+  },
+  {
+    "code": "b500",
+    "title": "拒絕後不換基準",
+    "topic": "simulation",
+    "level": "easy",
+    "concept": "只在接受時更新基準的線性掃描",
+    "goal": "維護目前基準，逐筆比較差的絕對值並統計拒絕次數。",
+    "explanation": [
+      "第一筆一定接受並成為基準。之後每個讀數 x 與基準 base 比較：若 |x − base| ≤ D 就接受，並把 x 當作新的基準；否則拒絕，拒絕計數加一，基準維持不變。整個流程只需要一次由左到右的掃描。",
+      "範例：D=3，讀數 10 100 12 8 4。10 成為基準；100 與 10 差 90 > 3 被拒絕（拒絕 1 筆）；12 與 10 差 2 被接受，基準變成 12；8 與 12 差 4 > 3 被拒絕（2 筆）；4 與 12 差 8 被拒絕（3 筆）。最後拒絕 3 筆、基準為 12，輸出 3 12。"
+    ],
+    "complexity": "O(n)。",
+    "pitfall": "比較對象是『最近一次被接受的讀數』，不是第一筆也不是上一筆讀數；被拒絕時基準不能動。讀數差最大可到 2×10⁹，超出 32 位元整數，要用 64 位元。",
+    "sampleInput": "5 3\n10 100 12 8 4",
+    "sampleOutput": "3 12",
+    "traceLabel": "依公開範例追蹤",
+    "trace": [
+      {
+        "title": "步驟 1：第一筆成為基準",
+        "description": "10 一定接受，基準 = 10，拒絕 0 筆",
+        "cells": [
+          "10",
+          "100",
+          "12",
+          "8",
+          "4"
+        ],
+        "active": [
+          0
+        ],
+        "variables": [
+          [
+            "基準",
+            "10"
+          ],
+          [
+            "拒絕",
+            "0"
+          ]
+        ]
+      },
+      {
+        "title": "步驟 2：100 被拒絕、12 被接受",
+        "description": "|100−10|=90 > 3 拒絕；|12−10|=2 ≤ 3 接受，基準改成 12",
+        "cells": [
+          "10",
+          "100",
+          "12",
+          "8",
+          "4"
+        ],
+        "active": [
+          1,
+          2
+        ],
+        "variables": [
+          [
+            "基準",
+            "12"
+          ],
+          [
+            "拒絕",
+            "1"
+          ]
+        ]
+      },
+      {
+        "title": "步驟 3：8 與 4 都被拒絕",
+        "description": "|8−12|=4 > 3，|4−12|=8 > 3，基準仍為 12，輸出 3 12",
+        "cells": [
+          "10",
+          "100",
+          "12",
+          "8",
+          "4"
+        ],
+        "active": [
+          3,
+          4
+        ],
+        "variables": [
+          [
+            "基準",
+            "12"
+          ],
+          [
+            "拒絕",
+            "3"
+          ]
+        ]
+      }
+    ],
+    "python": "import sys\n\ndef main():\n    data = sys.stdin.read().split()\n    n, D = int(data[0]), int(data[1])\n    a = list(map(int, data[2:2 + n]))\n    base = a[0]                        # 第一筆一定接受\n    rejected = 0\n    for x in a[1:]:\n        if abs(x - base) <= D:\n            base = x                   # 接受後成為新基準\n        else:\n            rejected += 1              # 拒絕，基準不變\n    print(rejected, base)\n\nmain()\n",
+    "cpp": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    int n;\n    long long D;\n    scanf(\"%d %lld\", &n, &D);\n    long long base = 0;\n    int rejected = 0;\n    for (int i = 0; i < n; i++) {\n        long long x;\n        scanf(\"%lld\", &x);\n        if (i == 0) base = x;                      // 第一筆一定接受\n        else if (llabs(x - base) <= D) base = x;   // 接受，成為新基準\n        else rejected++;                           // 拒絕，基準不變\n    }\n    printf(\"%d %lld\\n\", rejected, base);\n    return 0;\n}\n"
+  }
+]

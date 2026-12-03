@@ -1,13 +1,17 @@
 import assert from "node:assert/strict";
-import { readFile, writeFile } from "node:fs/promises";
+import { readFile, readdir, writeFile } from "node:fs/promises";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
-const batches = ["competition", "national1", "national2", "practice1", "practice2", "practice3", "practice4", "nov08-562-607", "nov08-608-653", "nov08-654-699", "nov08-700-745", "nov08-746-790", "nov19-d504-d529", "nov19-d530-d579", "nov19-d580-d629", "nov19-d630-d679", "nov19-d680-d729"];
+const batches0 = ["competition", "national1", "national2", "practice1", "practice2", "practice3", "practice4", "nov08-562-607", "nov08-608-653", "nov08-654-699", "nov08-700-745", "nov08-746-790", "nov19-d504-d529", "nov19-d530-d579", "nov19-d580-d629", "nov19-d630-d679", "nov19-d680-d729"];
 const root = new URL("../", import.meta.url);
 const read = async (path) => JSON.parse(await readFile(new URL(path, root), "utf8"));
+// dec-* 批次（a/b/d 缺口教學）：資料檔 dec-<name>.json，來源與獨立測資在 scripts/fixtures/dec-new-problems/。
+const decBatches = (await readdir(new URL("src/lib/newProblemLessons/data/", root))).filter((f) => /^dec-.+\.json$/.test(f)).map((f) => f.slice(0, -5)).sort();
+const batches = [...batches0, ...decBatches];
 const snapshot = await read("scripts/fixtures/new-problem-lessons/source.json");
 const sources = new Map(snapshot.problems.map((p) => [p.code, p]));
+for (const batch of decBatches) for (const p of (await read(`scripts/fixtures/dec-new-problems/source-${batch.slice(4)}.json`)).problems) sources.set(p.code, p);
 const args = process.argv.slice(2);
 const option = (name) => { const i = args.indexOf(name); return i < 0 ? undefined : args[i + 1]; };
 const selected = option("--batch");
@@ -18,7 +22,7 @@ const lessons = [];
 let customCases = 0;
 for (const batch of selected ? [selected] : batches) {
   const data = await read(`src/lib/newProblemLessons/data/${batch}.json`);
-  const checks = await read(batch.startsWith("nov08-") ? `scripts/fixtures/nov08-new-problems/checks-${batch.slice(6)}.json` : batch.startsWith("nov19-") ? `scripts/fixtures/nov19-new-problems/checks-${batch.slice(6)}.json` : `scripts/fixtures/new-problem-lessons/${batch}-checks.json`);
+  const checks = await read(batch.startsWith("dec-") ? `scripts/fixtures/dec-new-problems/checks-${batch.slice(4)}.json` : batch.startsWith("nov08-") ? `scripts/fixtures/nov08-new-problems/checks-${batch.slice(6)}.json` : batch.startsWith("nov19-") ? `scripts/fixtures/nov19-new-problems/checks-${batch.slice(6)}.json` : `scripts/fixtures/new-problem-lessons/${batch}-checks.json`);
   assert.ok(Array.isArray(data) && Array.isArray(checks));
   if (batch.startsWith("nov08-")) {
     const [, start, end] = /^nov08-(\d+)-(\d+)$/.exec(batch);
