@@ -6,24 +6,20 @@ export const toiPotentialLessonCodes = new Set(
 );
 export const TOI_POTENTIAL_TAG = "TOI 歷屆";
 
-export function getToiPotentialLessonHref(
-  code: string,
-  tags: readonly string[],
-) {
-  return toiPotentialLessonCodes.has(code) && tags.includes(TOI_POTENTIAL_TAG)
+// 只要題號有教學就給連結，不看標籤、也不用從課程進入。
+export function getToiPotentialLessonHref(code: string) {
+  return toiPotentialLessonCodes.has(code)
     ? `/courses/toi-potential/lessons/${code}`
     : undefined;
 }
 
-// Code membership distinguishes potential-group problems from beginner-group problems
-// sharing the same tag. Still check the current tag, type and visibility in the database.
+// 以題號區分潛力組與初學組；仍檢查題型與公開狀態。
 export function toiPotentialProblemWhere(
   isAdmin = false,
 ): Prisma.ProblemWhereInput {
   return {
     type: "PROGRAMMING",
     problemCode: { in: [...toiPotentialLessonCodes] },
-    tags: { some: { tag: { name: TOI_POTENTIAL_TAG } } },
     ...(isAdmin ? {} : { isPublic: true }),
   };
 }
