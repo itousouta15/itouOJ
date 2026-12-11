@@ -19,7 +19,7 @@ export const viewport: Viewport = {
 
 const siteUrl = process.env.APP_URL ?? "https://oj.itousouta.me";
 const siteDescription =
-  "itouOJ 提供程式解題、APCS 識讀與 CTF 資安練習，包含即時評測、Web Lab、課程及競賽。三種挑戰，共用一個帳號。";
+  "itouOJ 提供程式解題與 APCS 識讀練習，包含即時評測、課程及程式競賽。";
 
 // metadataBase 給相對網址（OG 圖片、canonical）補齊網域用；沒設的話 Next.js
 // 只會警告，不影響功能，但社群分享預覽、搜尋結果的網址可能會是錯的相對路徑。
@@ -27,22 +27,22 @@ export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   applicationName: "itouOJ",
   title: {
-    default: "itouOJ | 實作、識讀與 CTF 練習平台",
+    default: "itouOJ | 程式實作與識讀練習平台",
     template: "%s | itouOJ",
   },
   description: siteDescription,
-  keywords: ["itouOJ", "online judge", "程式解題", "APCS", "程式競賽", "CTF", "資安練習", "Web Lab"],
+  keywords: ["itouOJ", "online judge", "程式解題", "APCS", "識讀練習", "程式競賽"],
   openGraph: {
     siteName: "itouOJ",
     type: "website",
     locale: "zh_TW",
     url: "/",
-    title: "itouOJ | 實作、識讀與 CTF 練習平台",
+    title: "itouOJ | 程式實作與識讀練習平台",
     description: siteDescription,
   },
   twitter: {
     card: "summary_large_image",
-    title: "itouOJ | 實作、識讀與 CTF 練習平台",
+    title: "itouOJ | 程式實作與識讀練習平台",
     description: siteDescription,
   },
 };

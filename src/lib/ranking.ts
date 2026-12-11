@@ -8,8 +8,6 @@ export interface SiteWideRankRow {
   submissions: number;
   recognitionCorrect: number;
   recognitionAnswered: number;
-  ctfSolved: number;
-  ctfPoints: number;
   score: number;
 }
 
@@ -35,11 +33,6 @@ export async function getSiteWideRanking(limit: number): Promise<SiteWideRankRow
       INNER JOIN "Problem" p ON p."id" = r."problemId"
       WHERE p."type" = 'RECOGNITION' AND p."isPublic" = 1
       GROUP BY r."userId"
-    ), ctf AS (
-      SELECT s."userId", COUNT(*) AS ctfSolved, SUM(c."points") AS ctfPoints
-      FROM "CtfSolve" s JOIN "CtfChallenge" c ON c."id" = s."challengeId"
-      WHERE c."isPublic" = 1
-      GROUP BY s."userId"
     )
     SELECT u."username" AS username,
       u."displayName" AS displayName,
@@ -47,15 +40,12 @@ export async function getSiteWideRanking(limit: number): Promise<SiteWideRankRow
       COALESCE(sb.submissions, 0) AS submissions,
       COALESCE(r.recognitionCorrect, 0) AS recognitionCorrect,
       COALESCE(r.recognitionAnswered, 0) AS recognitionAnswered,
-      COALESCE(c.ctfSolved, 0) AS ctfSolved,
-      COALESCE(c.ctfPoints, 0) AS ctfPoints,
-      (COALESCE(s.solved, 0) * 420 + COALESCE(r.recognitionCorrect, 0) * 280 + COALESCE(c.ctfPoints, 0) * 3) / 1000.0 AS score
+      (COALESCE(s.solved, 0) * 6 + COALESCE(r.recognitionCorrect, 0) * 4) / 10.0 AS score
     FROM "User" u
     LEFT JOIN solved s ON s."userId" = u."id"
     LEFT JOIN submissions sb ON sb."userId" = u."id"
     LEFT JOIN recognition r ON r."userId" = u."id"
-    LEFT JOIN ctf c ON c."userId" = u."id"
-    WHERE COALESCE(sb.submissions, 0) > 0 OR COALESCE(r.recognitionAnswered, 0) > 0 OR COALESCE(c.ctfSolved, 0) > 0
+    WHERE COALESCE(sb.submissions, 0) > 0 OR COALESCE(r.recognitionAnswered, 0) > 0
     ORDER BY score DESC, submissions ASC, username ASC
     LIMIT ${limit}
   `;
@@ -78,7 +68,7 @@ export async function getTopSolvedUsers(limit: number) {
   `;
 }
 
-// 排行榜要掃整張 Submission／RecognitionAnswer／CtfSolve 表，原本每次請求
+// 排行榜要掃整張 Submission／RecognitionAnswer 表，原本每次請求
 // （含首頁）都重算一次。改成 60 秒共用快取；SQLite 回傳的 COUNT 可能是 BigInt，
 // 無法 JSON 序列化進快取，所以先統一轉成 number。
 const cachedSiteWideRanking = unstable_cache(
@@ -90,12 +80,10 @@ const cachedSiteWideRanking = unstable_cache(
       submissions: Number(row.submissions),
       recognitionCorrect: Number(row.recognitionCorrect),
       recognitionAnswered: Number(row.recognitionAnswered),
-      ctfSolved: Number(row.ctfSolved),
-      ctfPoints: Number(row.ctfPoints),
       score: Number(row.score),
     }));
   },
-  ["site-wide-ranking"],
+  ["site-wide-ranking-v2"],
   { revalidate: 60 },
 );
 

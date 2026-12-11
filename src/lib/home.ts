@@ -4,7 +4,6 @@ import type { NavInfo } from "@/lib/nav";
 import { getDailyProblem, taipeiDateString } from "@/lib/dailyProblem";
 import { getNextLearningAction } from "@/lib/nextLearningAction";
 import { getActivityFeed } from "@/lib/activityFeed";
-import { getCtfStats } from "@/lib/ctf";
 import { getCachedSiteWideRanking } from "@/lib/ranking";
 
 async function homeFeed(userId?: string) {
@@ -18,16 +17,15 @@ async function homeFeed(userId?: string) {
   return { title: "社群動態", items: await getActivityFeed(null, 5) };
 }
 
-// 公開題庫統計對所有人都一樣，不需要每次請求都跑 4 個 COUNT。
+// 公開題庫統計對所有人都一樣，不需要每次請求都跑 3 個 COUNT。
 const getPublicCounts = unstable_cache(
   async () => {
-    const [programmingCount, recognitionCount, ctfCount, userCount] = await Promise.all([
+    const [programmingCount, recognitionCount, userCount] = await Promise.all([
       prisma.problem.count({ where: { isPublic: true, type: "PROGRAMMING" } }),
       prisma.problem.count({ where: { isPublic: true, type: "RECOGNITION" } }),
-      prisma.ctfChallenge.count({ where: { isPublic: true } }),
       prisma.user.count(),
     ]);
-    return { programmingCount, recognitionCount, ctfCount, userCount };
+    return { programmingCount, recognitionCount, userCount };
   },
   ["home-public-counts"],
   { revalidate: 60 },
@@ -44,17 +42,8 @@ const getCachedDaily = unstable_cache(
 
 export async function getHomeData(nav: NavInfo) {
   const userId = nav.session?.userId;
-  const [{ programmingCount, recognitionCount, ctfCount, userCount }, latestCtf,
-    latestProblems, ranking, announcements, daily, nextAction, ctfStats, feed] = await Promise.all([
+  const [counts, latestProblems, ranking, announcements, daily, nextAction, feed] = await Promise.all([
     getPublicCounts(),
-    prisma.ctfChallenge.findMany({
-      where: { isPublic: true }, orderBy: [{ createdAt: "desc" }, { id: "desc" }], take: 3,
-      select: {
-        id: true, title: true, category: true, difficulty: true, points: true, labType: true,
-        _count: { select: { solves: true } },
-        solves: { where: { userId: userId ?? "" }, select: { id: true } },
-      },
-    }),
     prisma.problem.findMany({
       where: { isPublic: true, type: "PROGRAMMING" }, orderBy: { id: "desc" }, take: 4,
       select: { id: true, problemCode: true, title: true, difficulty: true },
@@ -63,14 +52,12 @@ export async function getHomeData(nav: NavInfo) {
     prisma.announcement.findMany({ orderBy: [{ isPinned: "desc" }, { createdAt: "desc" }], take: 2, select: { id: true, title: true, isPinned: true, createdAt: true } }),
     getCachedDaily(taipeiDateString()),
     userId ? getNextLearningAction(userId) : Promise.resolve(null),
-    userId ? getCtfStats(userId) : Promise.resolve(null),
     homeFeed(userId),
   ]);
   const dailySolved = daily && userId ? Boolean(await prisma.submission.findFirst({
     where: { userId, problemId: daily.id, status: "AC" }, select: { id: true },
   })) : false;
-  return { programmingCount, recognitionCount, ctfCount, userCount, latestCtf,
-    latestProblems, ranking, announcements, daily, dailySolved, nextAction, ctfStats, feed };
+  return { ...counts, latestProblems, ranking, announcements, daily, dailySolved, nextAction, feed };
 }
 
 export type HomeData = Awaited<ReturnType<typeof getHomeData>>;

@@ -4,7 +4,7 @@ const modules = [
   {
     path: "src/app/",
     title: "頁面與 API",
-    detail: "App Router 頁面、登入與題目等路由；API 處理提交、識讀作答、CTF、草稿與管理操作。",
+    detail: "App Router 頁面、登入與題目等路由；API 處理提交、識讀作答、草稿與管理操作。",
   },
   {
     path: "src/components/",
@@ -92,13 +92,6 @@ const domainFlows = [
     source: "選擇題作答",
     process: "API 即時判定",
     result: "RecognitionAnswer／RecognitionReview",
-  },
-  {
-    title: "CTF 練習",
-    route: "/ctf · /api/ctf",
-    source: "Flag 提交",
-    process: "伺服器比對",
-    result: "CtfAttempt／CtfSolve",
   },
   {
     title: "課程與競賽",
@@ -239,10 +232,6 @@ export default function ProjectArchitecture() {
             <div className={styles.branch}>
               <strong>識讀練習</strong>
               <p>由 API 即時判定選項，更新 RecognitionAnswer 與複習紀錄；不建立程式提交。</p>
-            </div>
-            <div className={styles.branch}>
-              <strong>CTF 練習</strong>
-              <p>伺服器比對 Flag 並記錄嘗試與解出狀態；不送進程式判題佇列。</p>
             </div>
             <div className={styles.branch}>
               <strong>互動式 Terminal</strong>

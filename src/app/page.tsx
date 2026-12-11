@@ -9,8 +9,8 @@ import FeedList from "@/components/FeedList";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
-  title: { absolute: "itouOJ | 實作、識讀與 CTF 練習平台" },
-  description: "程式實作、APCS 識讀與 CTF 練習，共用一個帳號。挑一題，從第一個 AC 或 Flag 開始。",
+  title: { absolute: "itouOJ | 程式實作與識讀練習平台" },
+  description: "練習程式解題與 APCS 識讀，查看即時評測結果和學習進度。",
   alternates: { canonical: "/" },
 };
 
@@ -20,7 +20,6 @@ export default async function HomePage() {
   const stats = [
     { label: "實作題", value: data.programmingCount },
     { label: "識讀題", value: data.recognitionCount },
-    { label: "CTF 挑戰", value: data.ctfCount },
     { label: "使用者", value: data.userCount },
   ];
 
@@ -28,12 +27,11 @@ export default async function HomePage() {
     <div className="homepage-simple" data-app-section="root">
       <section className="homepage-simple-hero" data-app-section="hero">
         <Image src="/brand/itouOJ.png" alt="itouOJ" width={72} height={72} loading="eager" />
-        <h1>寫程式、讀邏輯、找出 Flag</h1>
-        <p>實作、識讀與 CTF，共用一個帳號。<br />挑一題，從你的第一個 AC 或 Flag 開始。</p>
+        <h1>寫程式、讀邏輯</h1>
+        <p>挑一道程式題，或從 APCS 識讀開始練習。</p>
         <nav aria-label="開始練習" className="homepage-simple-actions">
           <Link href="/problems" className="btn-primary" data-home-practice>實作題庫</Link>
           <Link href="/recognition" className="btn-secondary" data-home-practice>識讀練習</Link>
-          <Link href="/ctf" className="btn-secondary" data-home-practice>開始 CTF 挑戰</Link>
         </nav>
         <Link className="homepage-simple-account" href={nav.loggedIn ? "/submissions?mine=1" : "/register"}>
           {nav.loggedIn ? "我的練習紀錄 →" : "註冊帳號 →"}
@@ -54,10 +52,6 @@ export default async function HomePage() {
         <div className="min-w-0"><p className="page-kicker">繼續學習</p><Link className="mt-1 block truncate font-semibold text-blue hover:underline" href={data.nextAction.href}>{data.nextAction.title}</Link><p className="mt-1 text-xs text-dim">{data.nextAction.detail}</p></div>
         <Link className="text-sm text-blue hover:underline" href={data.nextAction.href}>繼續 →</Link>
       </section>}
-      {data.ctfStats && <section className="card homepage-simple-notice" data-home-personal-ctf>
-        <div><p className="page-kicker">我的 CTF</p><p className="mt-1 text-sm text-dim">已解出 {data.ctfStats.solved} / {data.ctfStats.total} 題，已累積 <strong>{data.ctfStats.points}</strong> 分。</p></div>
-        <Link className="text-sm text-blue hover:underline" href="/ctf?status=unsolved">繼續挑戰 →</Link>
-      </section>}
 
       {data.announcements.length > 0 && <section data-app-section="announcements">
         <div className="homepage-simple-heading"><h2 className="section-title">公告</h2><Link href="/announcements">全部公告 →</Link></div>
@@ -68,31 +62,15 @@ export default async function HomePage() {
         </Link>)}</div>
       </section>}
 
-      <section className="homepage-simple-grid" aria-label="最新題目">
-        <div>
-          <div className="homepage-simple-heading"><h2 className="section-title">最新實作題</h2><Link href="/problems">全部題目 →</Link></div>
-          <div className="card">
-            {data.latestProblems.length === 0 && <p className="homepage-simple-empty">還沒有公開題目。</p>}
-            {data.latestProblems.map((problem) => <div key={problem.id} className="homepage-simple-row">
-              <span className="mono text-xs text-mute">{problem.problemCode}</span>
-              <Link className="min-w-0 flex-1 truncate text-blue hover:underline" href={`/problems/${problem.problemCode}`}>{problem.title}</Link>
-              <DifficultyBadge difficulty={problem.difficulty} />
-            </div>)}
-          </div>
-        </div>
-        <div>
-          <div className="homepage-simple-heading"><h2 className="section-title">最新 CTF</h2><Link href="/ctf">全部挑戰 →</Link></div>
-          <div className="card">
-            {data.latestCtf.length === 0 && <p className="homepage-simple-empty">尚無公開挑戰。</p>}
-            {data.latestCtf.map((challenge) => <div key={challenge.id} className="homepage-simple-row" data-home-ctf-id={challenge.id}>
-              <div className="min-w-0 flex-1"><Link className="block truncate text-blue hover:underline" href={`/ctf/${challenge.id}`}>{challenge.title}</Link>
-                <p className="mt-1 text-xs text-mute">{challenge.category}{challenge.solves.length > 0 ? " · 已解出 ✓" : ""}</p>
-              </div>
-              <span className="mono shrink-0 text-xs text-dim">{challenge.points} 分</span>
-              {challenge.labType && <a className="text-xs text-blue hover:underline" href={`/ctf/labs/${challenge.id}`} target="_blank" rel="noopener noreferrer" aria-label={`開啟${challenge.title}練習網站`}>Web Lab ↗</a>}
-            </div>)}
-          </div>
-          <Link href="/ctf/scoreboard" className="homepage-simple-more">CTF 計分板 →</Link>
+      <section aria-label="最新實作題">
+        <div className="homepage-simple-heading"><h2 className="section-title">最新實作題</h2><Link href="/problems">全部題目 →</Link></div>
+        <div className="card">
+          {data.latestProblems.length === 0 && <p className="homepage-simple-empty">還沒有公開題目。</p>}
+          {data.latestProblems.map((problem) => <div key={problem.id} className="homepage-simple-row">
+            <span className="mono text-xs text-mute">{problem.problemCode}</span>
+            <Link className="min-w-0 flex-1 truncate text-blue hover:underline" href={`/problems/${problem.problemCode}`}>{problem.title}</Link>
+            <DifficultyBadge difficulty={problem.difficulty} />
+          </div>)}
         </div>
       </section>
 
@@ -107,7 +85,7 @@ export default async function HomePage() {
               <span className="mono text-sm text-[var(--green)]">{Number(user.score).toFixed(3)}</span>
             </div>)}
           </div>
-          <p className="mt-2 text-xs text-mute">實作／識讀／CTF，依 42／28／30 加權。</p>
+          <p className="mt-2 text-xs text-mute">實作解題與識讀答對依 60／40 加權。</p>
         </div>
         {data.feed.items.length > 0 && <div data-app-section="feed">
           <div className="homepage-simple-heading"><h2 className="section-title">{data.feed.title}</h2><Link href={nav.loggedIn ? "/activity" : "/register"}>{nav.loggedIn ? "更多動態 →" : "註冊後追蹤 →"}</Link></div>
@@ -122,7 +100,7 @@ export default async function HomePage() {
       </section>
       <details className="homepage-simple-environment" data-app-section="env-info"><summary>評測環境</summary><div>
         <div className="mt-3 flex flex-wrap gap-2">{Object.keys(LANGUAGES).map((key) => isLanguageKey(key) && <span key={key} className="mono border border-bd bg-inset px-3 py-1.5 text-xs text-dim">{LANGUAGES[key].label}</span>)}</div>
-        <p className="mt-3 text-xs leading-relaxed text-dim">程式提交由隔離沙箱評測，逐筆回報時間與記憶體用量；CTF Flag 由網站即時判定。</p>
+        <p className="mt-3 text-xs leading-relaxed text-dim">程式提交由隔離沙箱評測，逐筆回報時間與記憶體用量。</p>
       </div></details>
     </div>
   );

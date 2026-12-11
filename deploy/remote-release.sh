@@ -158,8 +158,6 @@ npm --prefix "$SOURCE" run test:deployment
 ( cd "$SOURCE" && TMPDIR="$SOURCE" npm run test:hosts )
 echo '== Verify playground execution and saved-template migration =='
 npm --prefix "$SOURCE" run test:playground
-echo '== Verify CTF against disposable databases and the staged production build =='
-( cd "$SOURCE" && CTF_TEST_PRODUCTION=1 npm run test:ctf && npm run test:ctf-beginner && npm run test:ctf-web-labs )
 chown -R oj:oj "$SOURCE/.next" "$SOURCE/node_modules" "$SOURCE/src"
 if [[ "${2:-}" == '--preflight-only' ]]; then
   echo 'Release preflight passed; live services unchanged'

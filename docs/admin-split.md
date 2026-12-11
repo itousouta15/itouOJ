@@ -2,7 +2,7 @@
 
 `itouOJ` 維護主站、資料庫、登入、判題及管理 API。`itouOJ-admin` 獨立維護管理介面與後台服務。兩者透過同網域的反向代理共用現有登入。
 
-目前可切換伺服器服務、遠端主機、評測監控、GitHub 部署、題庫、標籤及公告。先部署本 repo 的管理讀取 API，再依 `itouOJ-admin/deploy/nginx-admin.conf` 啟用分流。所有 `/api/*` 仍由本 repo 處理；出題申請、識讀群集、CTF 等未遷移頁和原管理頁仍可由本 repo 提供。
+目前可切換伺服器服務、遠端主機、評測監控、GitHub 部署、題庫、標籤及公告。先部署本 repo 的管理讀取 API，再依 `itouOJ-admin/deploy/nginx-admin.conf` 啟用分流。所有 `/api/*` 仍由本 repo 處理；出題申請、識讀群集等未遷移頁和原管理頁仍可由本 repo 提供。
 
 伺服器紀錄依賴新版 `online-judge-control`。請先透過主站發版更新管理 API 及主機上的 `oj-service-control-server.mjs`，再部署後台。後台只顯示指定服務的時間、優先級及固定事件摘要，原始 systemd journal 留在主機，與部署工作紀錄分開。
 

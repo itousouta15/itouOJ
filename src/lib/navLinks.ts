@@ -11,7 +11,6 @@ export const PRACTICE_NAV_LINKS: NavLinkItem[] = [
   { href: "/problems", label: "實作練習", glyph: "▤", description: "寫程式，挑戰每一道題目" },
   { href: "/playground", label: "自由寫程式", glyph: "⌘", description: "自由編寫程式，立即執行看結果" },
   { href: "/recognition", label: "識讀練習", glyph: "◈", description: "閱讀程式，練習 APCS 觀念" },
-  { href: "/ctf", label: "CTF 練習", glyph: "⚑", description: "探索線索，解開資安挑戰" },
 ];
 
 export const MAIN_NAV_LINKS: NavLinkItem[] = [
@@ -34,7 +33,6 @@ export function accountNavGroups(username: string, isAdmin: boolean): NavGroup[]
     ] },
     { label: "紀錄與動態", links: [
       { href: "/submissions?mine=1", label: "程式／識讀紀錄", glyph: "≣" },
-      { href: "/ctf/history", label: "CTF 提交紀錄", glyph: "⚑" },
       { href: "/activity", label: "解題動態", glyph: "↗" },
     ] },
     ...(isAdmin ? [{ label: "管理", links: [
@@ -53,7 +51,6 @@ export function navLinksFor(isAdmin: boolean): NavLinkItem[] {
     { href: "/problems", label: "實作" },
     { href: "/playground", label: "自由寫程式" },
     { href: "/recognition", label: "識讀" },
-    { href: "/ctf", label: "CTF" },
     { href: "/courses", label: "課程" },
     { href: "/contests", label: "比賽" },
     { href: "/submissions", label: "紀錄" },
