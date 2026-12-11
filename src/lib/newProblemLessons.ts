@@ -27,6 +27,42 @@ import decb501_b520 from "./newProblemLessons/data/dec-b501-b520.json" with { ty
 import decb521_b540 from "./newProblemLessons/data/dec-b521-b540.json" with { type: "json" };
 import decb541_b560 from "./newProblemLessons/data/dec-b541-b560.json" with { type: "json" };
 import decb561_b809 from "./newProblemLessons/data/dec-b561-b809.json" with { type: "json" };
+import decb810_b829 from "./newProblemLessons/data/dec-b810-b829.json" with { type: "json" };
+import decb830_b849 from "./newProblemLessons/data/dec-b830-b849.json" with { type: "json" };
+import decb850_b869 from "./newProblemLessons/data/dec-b850-b869.json" with { type: "json" };
+import decb870_b889 from "./newProblemLessons/data/dec-b870-b889.json" with { type: "json" };
+import decb890_b909 from "./newProblemLessons/data/dec-b890-b909.json" with { type: "json" };
+import decb910_b929 from "./newProblemLessons/data/dec-b910-b929.json" with { type: "json" };
+import decb930_b949 from "./newProblemLessons/data/dec-b930-b949.json" with { type: "json" };
+import decb950_b969 from "./newProblemLessons/data/dec-b950-b969.json" with { type: "json" };
+import decb970_b989 from "./newProblemLessons/data/dec-b970-b989.json" with { type: "json" };
+import decb990_b999 from "./newProblemLessons/data/dec-b990-b999.json" with { type: "json" };
+import decd001_d011 from "./newProblemLessons/data/dec-d001-d011.json" with { type: "json" };
+import decd012_d031 from "./newProblemLessons/data/dec-d012-d031.json" with { type: "json" };
+import decd032_d051 from "./newProblemLessons/data/dec-d032-d051.json" with { type: "json" };
+import decd052_d071 from "./newProblemLessons/data/dec-d052-d071.json" with { type: "json" };
+import decd072_d091 from "./newProblemLessons/data/dec-d072-d091.json" with { type: "json" };
+import decd092_d111 from "./newProblemLessons/data/dec-d092-d111.json" with { type: "json" };
+import decd112_d131 from "./newProblemLessons/data/dec-d112-d131.json" with { type: "json" };
+import decd132_d151 from "./newProblemLessons/data/dec-d132-d151.json" with { type: "json" };
+import decd152_d171 from "./newProblemLessons/data/dec-d152-d171.json" with { type: "json" };
+import decd172_d191 from "./newProblemLessons/data/dec-d172-d191.json" with { type: "json" };
+import decd192_d211 from "./newProblemLessons/data/dec-d192-d211.json" with { type: "json" };
+import decd212_d231 from "./newProblemLessons/data/dec-d212-d231.json" with { type: "json" };
+import decd232_d251 from "./newProblemLessons/data/dec-d232-d251.json" with { type: "json" };
+import decd252_d271 from "./newProblemLessons/data/dec-d252-d271.json" with { type: "json" };
+import decd272_d291 from "./newProblemLessons/data/dec-d272-d291.json" with { type: "json" };
+import decd292_d311 from "./newProblemLessons/data/dec-d292-d311.json" with { type: "json" };
+import decd312_d331 from "./newProblemLessons/data/dec-d312-d331.json" with { type: "json" };
+import decd332_d351 from "./newProblemLessons/data/dec-d332-d351.json" with { type: "json" };
+import decd352_d371 from "./newProblemLessons/data/dec-d352-d371.json" with { type: "json" };
+import decd372_d391 from "./newProblemLessons/data/dec-d372-d391.json" with { type: "json" };
+import decd392_d411 from "./newProblemLessons/data/dec-d392-d411.json" with { type: "json" };
+import decd412_d431 from "./newProblemLessons/data/dec-d412-d431.json" with { type: "json" };
+import decd432_d451 from "./newProblemLessons/data/dec-d432-d451.json" with { type: "json" };
+import decd452_d471 from "./newProblemLessons/data/dec-d452-d471.json" with { type: "json" };
+import decd472_d491 from "./newProblemLessons/data/dec-d472-d491.json" with { type: "json" };
+import decd492_d736 from "./newProblemLessons/data/dec-d492-d736.json" with { type: "json" };
 
 export const newProblemTopics = [
   { id: "basics", title: "輸入、判斷與統計" },
@@ -51,7 +87,7 @@ export type NewProblemLesson = ApcsLesson & {
   performanceNote?: string;
 };
 
-const authored = [competition, national1, national2, practice1, practice2, practice3, practice4, nov08562, nov08608, nov08654, nov08700, nov08746, nov19d504, nov19d530, nov19d580, nov19d630, nov19d680, deca001_a025, deca027_a049, deca050_a069, deca070_a085, decb497_b500, decb501_b520, decb521_b540, decb541_b560, decb561_b809].flat();
+const authored = [competition, national1, national2, practice1, practice2, practice3, practice4, nov08562, nov08608, nov08654, nov08700, nov08746, nov19d504, nov19d530, nov19d580, nov19d630, nov19d680, deca001_a025, deca027_a049, deca050_a069, deca070_a085, decb497_b500, decb501_b520, decb521_b540, decb541_b560, decb561_b809, decb810_b829, decb830_b849, decb850_b869, decb870_b889, decb890_b909, decb910_b929, decb930_b949, decb950_b969, decb970_b989, decb990_b999, decd001_d011, decd012_d031, decd032_d051, decd052_d071, decd072_d091, decd092_d111, decd112_d131, decd132_d151, decd152_d171, decd172_d191, decd192_d211, decd212_d231, decd232_d251, decd252_d271, decd272_d291, decd292_d311, decd312_d331, decd332_d351, decd352_d371, decd372_d391, decd392_d411, decd412_d431, decd432_d451, decd452_d471, decd472_d491, decd492_d736].flat();
 export const newProblemLessons: Readonly<Record<string, NewProblemLesson>> =
   Object.fromEntries(authored.map((lesson) => [lesson.code, lesson as NewProblemLesson]));
 
