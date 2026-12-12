@@ -591,6 +591,7 @@ model Submission {
   judgeClaimedAt DateTime?
   judgeClaimId String?
   results      TestResult[]
+  analysis     SubmissionAnalysis?
 
   // 提交列表依使用者過濾並以 id 倒序、題目/比賽統計與首頁 AC 統計都會用到
   @@index([userId, id])
@@ -600,6 +601,21 @@ model Submission {
   @@index([status, judgeClaimedAt])
   @@index([status, judgeClaimId])
   @@index([status, userId, problemId])
+}
+
+// 管理員按下「分析」後產生的 AI 提交分析。DRAFT 只有管理員看得到；
+// 管理員驗證後發布（PUBLISHED），提交者本人才看得到。編輯內容會退回 DRAFT。
+model SubmissionAnalysis {
+  submissionId  Int        @id
+  submission    Submission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+  content       String
+  model         String
+  status        String     @default("DRAFT") // DRAFT | PUBLISHED
+  createdById   String
+  publishedById String?
+  publishedAt   DateTime?
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
 }
 
 // Outbound-only remote execution hosts. The pairing token is shown once to an

@@ -81,6 +81,7 @@ export async function GET(
         },
       },
       contest: true,
+      analysis: { select: { content: true, model: true, status: true, publishedAt: true } },
       results: {
         orderBy: { order: "asc" },
         include: {
@@ -157,6 +158,15 @@ export async function GET(
     // 程式碼與編譯錯誤只有本人和管理員看得到
     code: isOwner || isAdmin ? submission.code : null,
     compileError: isOwner || isAdmin ? submission.compileError : null,
+    // AI 提交分析：只有管理員驗證並發布後，本人（與管理員）才看得到；草稿不外洩
+    analysis:
+      canSee && submission.analysis?.status === "PUBLISHED"
+        ? {
+            content: submission.analysis.content,
+            model: submission.analysis.model,
+            publishedAt: submission.analysis.publishedAt,
+          }
+        : null,
     // 識別題：選擇的選項只有本人/管理員看得到（等同程式碼的隱私等級）
     selectedIndex: isRecognition && canSee ? submission.selectedIndex : null,
   });
