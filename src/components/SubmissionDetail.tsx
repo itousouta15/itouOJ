@@ -43,6 +43,7 @@ interface SubmissionData {
   code: string | null;
   compileError: string | null;
   selectedIndex: number | null;
+  analysis: { content: string; model: string; publishedAt: string | null } | null;
 }
 
 interface HiddenSubmission {
@@ -441,6 +442,18 @@ export default function SubmissionDetail({ id }: { id: number }) {
                   ))}
                 </tbody>
               </table>
+            </div>
+          )}
+
+          {data.analysis && (
+            <div>
+              <h2 className="mb-2 section-title">AI 分析（管理員已驗證）</h2>
+              <div className="rounded-lg border border-bd p-4">
+                <Markdown className="prose-compact">{data.analysis.content}</Markdown>
+                <p className="mt-3 text-xs text-mute">
+                  由 AI（{data.analysis.model}）產生，經管理員檢查後發布；仍可能有誤，請以題目與評測結果為準。
+                </p>
+              </div>
             </div>
           )}
 
