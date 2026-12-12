@@ -1,0 +1,2048 @@
+[
+ {
+  "code": "d737",
+  "title": "瀏覽器分頁快取",
+  "topic": "simulation",
+  "level": "easy",
+  "concept": "LRU 快取：用有序串列模擬「最近使用」順序",
+  "goal": "維持一個依使用時間排序的小串列：命中就把該頁移到最近端，未命中就加入最近端並在超過 C 時移除最舊的一個。",
+  "explanation": [
+   "LRU 的核心是只要記住「每個頁面最後一次被使用的先後順序」。我們用一個串列 cache 保存目前快取內的頁面，最左邊是最久未使用、最右邊是最近使用。每次請求頁面 k，若 k 已在 cache 中，輸出 H，並把它從原位置移除再放到最右邊；若不在，輸出 M，直接放到最右邊，這時若長度超過 C，就丟掉最左邊那一個。",
+   "因為 C ≤ 8、N ≤ 1500，線性搜尋與移除一個元素的代價微不足道，不需要雜湊表加雙向鏈結串列的標準 O(1) 寫法。最後題目要求由「最近使用」到「最久未使用」輸出，所以把串列反過來印。注意是先放入再淘汰：放入後數量超過 C 才移除最左邊的舊頁，剛放入的頁面一定在最右邊，不會被誤刪。"
+  ],
+  "complexity": "每次請求 O(C)，總計 O(N·C)。",
+  "pitfall": "命中時必須「移動」該頁到最近端而不是只輸出 H；最後輸出順序是最近到最舊，要反向列印；不要在命中時改動快取大小。",
+  "sampleInput": "3 8\n1 2 3 1 4 2 1 5\n",
+  "sampleOutput": "MMMHMMHM\n5 1 2\n",
+  "traceLabel": "以第一組範例 C=3 追蹤",
+  "trace": [
+   {
+    "title": "步驟 1：前三次未命中",
+    "description": "1、2、3 依序放入，快取（舊→新）為 [1,2,3]，輸出 MMM。",
+    "cells": [
+     "1",
+     "2",
+     "3"
+    ],
+    "active": [
+     2
+    ],
+    "variables": [
+     [
+      "請求",
+      "3"
+     ],
+     [
+      "結果",
+      "MMM"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 2：請求 1 命中",
+    "description": "1 已在快取，移到最近端，快取變 [2,3,1]，輸出 H。",
+    "cells": [
+     "2",
+     "3",
+     "1"
+    ],
+    "active": [
+     2
+    ],
+    "variables": [
+     [
+      "請求",
+      "1"
+     ],
+     [
+      "結果",
+      "MMMH"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 3：請求 4 未命中並淘汰",
+    "description": "放入 4 後變成 [2,3,1,4]，超過 3 個，移除最舊的 2，得 [3,1,4]。",
+    "cells": [
+     "3",
+     "1",
+     "4"
+    ],
+    "active": [
+     2
+    ],
+    "variables": [
+     [
+      "請求",
+      "4"
+     ],
+     [
+      "淘汰",
+      "2"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 4：處理到結束",
+    "description": "依序處理 2(M)、1(H)、5(M)，最終快取（舊→新）為 [2,1,5]，反向輸出 5 1 2。",
+    "cells": [
+     "2",
+     "1",
+     "5"
+    ],
+    "active": [
+     2
+    ],
+    "variables": [
+     [
+      "輸出第一行",
+      "MMMHMMHM"
+     ],
+     [
+      "輸出第二行",
+      "5 1 2"
+     ]
+    ]
+   }
+  ],
+  "python": "import sys\n\n\ndef main():\n    d = sys.stdin.read().split()\n    c, n = int(d[0]), int(d[1])\n    cache = []  # 左邊最久未使用，右邊最近使用\n    res = []\n    for t in d[2:2 + n]:\n        k = int(t)\n        if k in cache:\n            cache.remove(k)\n            cache.append(k)\n            res.append(\"H\")\n        else:\n            cache.append(k)\n            res.append(\"M\")\n            if len(cache) > c:\n                cache.pop(0)\n    print(\"\".join(res))\n    print(\" \".join(map(str, reversed(cache))))\n\n\nmain()\n",
+  "cpp": "#include <bits/stdc++.h>\nusing namespace std;\nint main() {\n    int c, n;\n    scanf(\"%d %d\", &c, &n);\n    vector<int> cache;\n    string res;\n    for (int i = 0; i < n; i++) {\n        int k;\n        scanf(\"%d\", &k);\n        auto it = find(cache.begin(), cache.end(), k);\n        if (it != cache.end()) {\n            cache.erase(it);\n            cache.push_back(k);\n            res += 'H';\n        } else {\n            cache.push_back(k);\n            res += 'M';\n            if ((int)cache.size() > c) cache.erase(cache.begin());\n        }\n    }\n    printf(\"%s\\n\", res.c_str());\n    for (int i = (int)cache.size() - 1; i >= 0; i--) printf(\"%d%c\", cache[i], i ? ' ' : '\\n');\n    return 0;\n}\n"
+ },
+ {
+  "code": "d738",
+  "title": "社群好友圈合併",
+  "topic": "data-structures",
+  "level": "easy",
+  "concept": "並查集（Union-Find）：合併、同圈查詢、圈子大小",
+  "goal": "用並查集維護每個人所屬的圈子代表，並在根節點保存圈子人數；U 合併、S 比較根、Z 輸出根的大小。",
+  "explanation": [
+   "並查集把每個圈子表示成一棵樹，樹根是代表人。find(x) 沿著 parent 往上找根，並做路徑壓縮；union(a,b) 先找兩邊的根，若不同就把小的樹接到大的樹下，並把大小加總到新根。這樣 U 操作只在根不同時才改變狀態，題目說「本來就在同一圈則不變」就自然成立。",
+   "S a b 只要比較 find(a) 與 find(b) 是否相同；Z a 輸出 size[find(a)]。a 與 b 可能相等，此時 S 必為 YES，U 不做任何事，程式不需特判。如果整個操作序列沒有任何 S 或 Z，必須輸出一行 NONE，因此要先收集結果再統一輸出。"
+  ],
+  "complexity": "每次操作近似 O(α(N))，總計約 O((N+Q)α(N))。",
+  "pitfall": "大小只能存在根上，查詢時要先 find；合併前一定要先判斷兩根是否相同，否則大小會被重複加總；沒有任何詢問時要輸出 NONE。",
+  "sampleInput": "5 7\nU 1 2\nU 3 4\nS 1 4\nU 2 3\nS 1 4\nZ 4\nZ 5\n",
+  "sampleOutput": "NO\nYES\n4\n1\n",
+  "traceLabel": "以範例的 5 人、7 個操作追蹤",
+  "trace": [
+   {
+    "title": "步驟 1：U 1 2、U 3 4",
+    "description": "兩次合併後圈子為 {1,2}、{3,4}、{5}，大小 2、2、1。",
+    "cells": [
+     "{1,2}",
+     "{3,4}",
+     "{5}"
+    ],
+    "active": [
+     0,
+     1
+    ],
+    "variables": [
+     [
+      "圈數",
+      "3"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 2：S 1 4",
+    "description": "1 的根與 4 的根不同，輸出 NO。",
+    "cells": [
+     "{1,2}",
+     "{3,4}",
+     "{5}"
+    ],
+    "active": [
+     0,
+     1
+    ],
+    "variables": [
+     [
+      "輸出",
+      "NO"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 3：U 2 3 後 S 1 4",
+    "description": "兩圈合併成 {1,2,3,4}，S 1 4 輸出 YES。",
+    "cells": [
+     "{1,2,3,4}",
+     "{5}"
+    ],
+    "active": [
+     0
+    ],
+    "variables": [
+     [
+      "輸出",
+      "YES"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 4：Z 4、Z 5",
+    "description": "Z 4 為 4，Z 5 為 1，最終輸出 NO YES 4 1（各一行）。",
+    "cells": [
+     "{1,2,3,4}",
+     "{5}"
+    ],
+    "active": [
+     0,
+     1
+    ],
+    "variables": [
+     [
+      "Z 4",
+      "4"
+     ],
+     [
+      "Z 5",
+      "1"
+     ]
+    ]
+   }
+  ],
+  "python": "import sys\n\n\ndef main():\n    t = sys.stdin.read().split()\n    n, q = int(t[0]), int(t[1])\n    p = list(range(n + 1))\n    sz = [1] * (n + 1)\n\n    def find(x):\n        while p[x] != x:\n            p[x] = p[p[x]]\n            x = p[x]\n        return x\n\n    out = []\n    pos = 2\n    for _ in range(q):\n        o = t[pos]\n        if o == \"Z\":\n            a = int(t[pos + 1])\n            pos += 2\n            out.append(str(sz[find(a)]))\n        else:\n            a, b = int(t[pos + 1]), int(t[pos + 2])\n            pos += 3\n            ra, rb = find(a), find(b)\n            if o == \"U\":\n                if ra != rb:\n                    if sz[ra] < sz[rb]:\n                        ra, rb = rb, ra\n                    p[rb] = ra\n                    sz[ra] += sz[rb]\n            else:\n                out.append(\"YES\" if ra == rb else \"NO\")\n    print(\"\\n\".join(out) if out else \"NONE\")\n\n\nmain()\n",
+  "cpp": "#include <bits/stdc++.h>\nusing namespace std;\nint p[2005], sz_[2005];\nint find(int x) {\n    while (p[x] != x) { p[x] = p[p[x]]; x = p[x]; }\n    return x;\n}\nint main() {\n    int n, q;\n    scanf(\"%d %d\", &n, &q);\n    for (int i = 1; i <= n; i++) { p[i] = i; sz_[i] = 1; }\n    vector<string> out;\n    while (q--) {\n        char o[4];\n        scanf(\"%s\", o);\n        if (o[0] == 'Z') {\n            int a;\n            scanf(\"%d\", &a);\n            out.push_back(to_string(sz_[find(a)]));\n        } else {\n            int a, b;\n            scanf(\"%d %d\", &a, &b);\n            int ra = find(a), rb = find(b);\n            if (o[0] == 'U') {\n                if (ra != rb) {\n                    if (sz_[ra] < sz_[rb]) swap(ra, rb);\n                    p[rb] = ra;\n                    sz_[ra] += sz_[rb];\n                }\n            } else out.push_back(ra == rb ? \"YES\" : \"NO\");\n        }\n    }\n    if (out.empty()) puts(\"NONE\");\n    for (auto &s : out) puts(s.c_str());\n    return 0;\n}\n"
+ },
+ {
+  "code": "d739",
+  "title": "存錢筒的動態總額",
+  "topic": "data-structures",
+  "level": "easy",
+  "concept": "樹狀陣列（BIT）：單點修改、區間求和",
+  "goal": "用樹狀陣列維護前綴和：A 只更新 O(log N) 個節點，Q 以 prefix(r) − prefix(l−1) 回答。",
+  "explanation": [
+   "單點修改加區間求和是樹狀陣列（Fenwick tree）的標準用法。bit[i] 負責管理一段以 i 結尾、長度為 lowbit(i) 的區間和。修改位置 i 時，從 i 開始每次加上 lowbit(i) 往上更新；查詢前綴 prefix(i) 時，從 i 開始每次減掉 lowbit(i) 往下累加。區間 [l,r] 的和就是 prefix(r) − prefix(l−1)。",
+   "初始陣列可以直接逐一呼叫 update 建立。金額可能為負，用 64 位元整數最保險。若整份輸入沒有 Q 操作，則輸出一行 NONE。這題 N、Q 都很小，直接累加也能過，但樹狀陣列可以擴充到更大範圍，是值得練習的寫法。"
+  ],
+  "complexity": "每次操作 O(log N)，總計 O((N+Q) log N)。",
+  "pitfall": "查詢區間是 prefix(r) − prefix(l−1)，不要忘記減一；修改是「加上 v」而不是「設為 v」；沒有任何 Q 時要輸出 NONE。",
+  "sampleInput": "5 5\n1 2 3 4 5\nQ 1 5\nA 3 10\nQ 2 4\nA 1 -7\nQ 1 2\n",
+  "sampleOutput": "15\n19\n-4\n",
+  "traceLabel": "以範例追蹤前綴和",
+  "trace": [
+   {
+    "title": "步驟 1：建立",
+    "description": "a = [1,2,3,4,5]，Q 1 5 的總和為 15。",
+    "cells": [
+     "1",
+     "2",
+     "3",
+     "4",
+     "5"
+    ],
+    "active": [
+     0,
+     1,
+     2,
+     3,
+     4
+    ],
+    "variables": [
+     [
+      "輸出",
+      "15"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 2：A 3 10",
+    "description": "第 3 個變成 13，a = [1,2,13,4,5]。",
+    "cells": [
+     "1",
+     "2",
+     "13",
+     "4",
+     "5"
+    ],
+    "active": [
+     2
+    ],
+    "variables": [
+     [
+      "修改",
+      "a3 += 10"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 3：Q 2 4",
+    "description": "2 + 13 + 4 = 19。",
+    "cells": [
+     "1",
+     "2",
+     "13",
+     "4",
+     "5"
+    ],
+    "active": [
+     1,
+     2,
+     3
+    ],
+    "variables": [
+     [
+      "輸出",
+      "19"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 4：A 1 -7、Q 1 2",
+    "description": "a1 = −6，a = [−6,2,13,4,5]；−6 + 2 = −4。",
+    "cells": [
+     "-6",
+     "2",
+     "13",
+     "4",
+     "5"
+    ],
+    "active": [
+     0,
+     1
+    ],
+    "variables": [
+     [
+      "輸出",
+      "-4"
+     ]
+    ]
+   }
+  ],
+  "python": "import sys\n\n\ndef main():\n    t = sys.stdin.read().split()\n    n, q = int(t[0]), int(t[1])\n    bit = [0] * (n + 1)\n\n    def upd(i, v):\n        while i <= n:\n            bit[i] += v\n            i += i & -i\n\n    def pre(i):\n        s = 0\n        while i > 0:\n            s += bit[i]\n            i -= i & -i\n        return s\n\n    for i in range(1, n + 1):\n        upd(i, int(t[1 + i]))\n    pos = 2 + n\n    out = []\n    for _ in range(q):\n        o, x, y = t[pos], int(t[pos + 1]), int(t[pos + 2])\n        pos += 3\n        if o == \"A\":\n            upd(x, y)\n        else:\n            out.append(str(pre(y) - pre(x - 1)))\n    print(\"\\n\".join(out) if out else \"NONE\")\n\n\nmain()\n",
+  "cpp": "#include <bits/stdc++.h>\nusing namespace std;\ntypedef long long ll;\nint n;\nll bit_[1005];\nvoid upd(int i, ll v) { for (; i <= n; i += i & -i) bit_[i] += v; }\nll pre(int i) { ll s = 0; for (; i > 0; i -= i & -i) s += bit_[i]; return s; }\nint main() {\n    int q;\n    scanf(\"%d %d\", &n, &q);\n    for (int i = 1; i <= n; i++) { int a; scanf(\"%d\", &a); upd(i, a); }\n    vector<ll> out;\n    while (q--) {\n        char o[4]; int x, y;\n        scanf(\"%s %d %d\", o, &x, &y);\n        if (o[0] == 'A') upd(x, y);\n        else out.push_back(pre(y) - pre(x - 1));\n    }\n    if (out.empty()) puts(\"NONE\");\n    for (ll v : out) printf(\"%lld\\n\", v);\n    return 0;\n}\n"
+ },
+ {
+  "code": "d740",
+  "title": "滑動視窗的震幅總和",
+  "topic": "data-structures",
+  "level": "medium",
+  "concept": "單調佇列：滑動視窗的最大值與最小值",
+  "goal": "用兩條單調雙端佇列，分別在每個視窗內維持最大值與最小值，視窗每滑一格就把 max−min 加進答案。",
+  "explanation": [
+   "暴力做法對每個視窗掃 K 個數，總共 O(N·K)，N=3000 時其實也能過，但單調佇列是更漂亮且可擴充的寫法。維護一個「遞減」佇列存索引，隊首永遠是目前視窗的最大值：新元素進來時，從隊尾把所有小於等於它的索引彈掉，再把新索引放入；當隊首索引已經跑出視窗左邊界就從隊首彈出。最小值則用對稱的「遞增」佇列。",
+   "當 i ≥ K−1（視窗完整）時，答案加上 a[maxq.front()] − a[minq.front()]。每個索引最多進出佇列各一次，所以整體是 O(N)。總和最大約為 3000 × 2×10^9 = 6×10^12，必須用 64 位元整數。K=1 時每個視窗最大等於最小，答案為 0。"
+  ],
+  "complexity": "O(N)，每個元素各進出兩條佇列一次。",
+  "pitfall": "總和超過 32 位元，C++ 需用 long long；佇列存索引而非值，才能判斷是否過期；要先清理隊尾再放入新元素，並在計算前清理隊首。",
+  "sampleInput": "6 3\n1 3 -1 -3 5 3\n",
+  "sampleOutput": "26\n",
+  "traceLabel": "以範例 a=[1,3,-1,-3,5,3]、K=3 追蹤",
+  "trace": [
+   {
+    "title": "步驟 1：第一個視窗 [1,3,-1]",
+    "description": "最大 3、最小 −1，震幅 4。",
+    "cells": [
+     "1",
+     "3",
+     "-1",
+     "-3",
+     "5",
+     "3"
+    ],
+    "active": [
+     0,
+     1,
+     2
+    ],
+    "variables": [
+     [
+      "max",
+      "3"
+     ],
+     [
+      "min",
+      "-1"
+     ],
+     [
+      "累計",
+      "4"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 2：視窗 [3,-1,-3]",
+    "description": "最大 3、最小 −3，震幅 6，累計 10。",
+    "cells": [
+     "1",
+     "3",
+     "-1",
+     "-3",
+     "5",
+     "3"
+    ],
+    "active": [
+     1,
+     2,
+     3
+    ],
+    "variables": [
+     [
+      "max",
+      "3"
+     ],
+     [
+      "min",
+      "-3"
+     ],
+     [
+      "累計",
+      "10"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 3：視窗 [-1,-3,5]",
+    "description": "最大 5、最小 −3，震幅 8，累計 18。",
+    "cells": [
+     "1",
+     "3",
+     "-1",
+     "-3",
+     "5",
+     "3"
+    ],
+    "active": [
+     2,
+     3,
+     4
+    ],
+    "variables": [
+     [
+      "max",
+      "5"
+     ],
+     [
+      "min",
+      "-3"
+     ],
+     [
+      "累計",
+      "18"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 4：視窗 [-3,5,3]",
+    "description": "最大 5、最小 −3，震幅 8，累計 26 即答案。",
+    "cells": [
+     "1",
+     "3",
+     "-1",
+     "-3",
+     "5",
+     "3"
+    ],
+    "active": [
+     3,
+     4,
+     5
+    ],
+    "variables": [
+     [
+      "累計",
+      "26"
+     ]
+    ]
+   }
+  ],
+  "python": "import sys\nfrom collections import deque\n\n\ndef main():\n    t = sys.stdin.read().split()\n    n, k = int(t[0]), int(t[1])\n    a = [int(x) for x in t[2:2 + n]]\n    mx, mn = deque(), deque()\n    ans = 0\n    for i in range(n):\n        while mx and a[mx[-1]] <= a[i]:\n            mx.pop()\n        mx.append(i)\n        while mn and a[mn[-1]] >= a[i]:\n            mn.pop()\n        mn.append(i)\n        if mx[0] <= i - k:\n            mx.popleft()\n        if mn[0] <= i - k:\n            mn.popleft()\n        if i >= k - 1:\n            ans += a[mx[0]] - a[mn[0]]\n    print(ans)\n\n\nmain()\n",
+  "cpp": "#include <bits/stdc++.h>\nusing namespace std;\ntypedef long long ll;\nint main() {\n    int n, k;\n    scanf(\"%d %d\", &n, &k);\n    vector<ll> a(n);\n    for (auto &x : a) scanf(\"%lld\", &x);\n    deque<int> mx, mn;\n    ll ans = 0;\n    for (int i = 0; i < n; i++) {\n        while (!mx.empty() && a[mx.back()] <= a[i]) mx.pop_back();\n        mx.push_back(i);\n        while (!mn.empty() && a[mn.back()] >= a[i]) mn.pop_back();\n        mn.push_back(i);\n        if (mx.front() <= i - k) mx.pop_front();\n        if (mn.front() <= i - k) mn.pop_front();\n        if (i >= k - 1) ans += a[mx.front()] - a[mn.front()];\n    }\n    printf(\"%lld\\n\", ans);\n    return 0;\n}\n"
+ },
+ {
+  "code": "d741",
+  "title": "急診室檢傷分級",
+  "topic": "data-structures",
+  "level": "easy",
+  "concept": "優先佇列：先比嚴重度、再比抵達順序",
+  "goal": "用堆保存病患，排序鍵為（嚴重度大優先、抵達序號小優先），TREAT 時彈出堆頂，空堆輸出 EMPTY。",
+  "explanation": [
+   "每位病患有兩個比較依據：嚴重度越大越先，嚴重度相同則先抵達者先。我們給每個 ARRIVE 事件一個遞增的序號，於是排序鍵就是 (−嚴重度, 序號) 由小到大。Python 的 heapq 是最小堆，直接放入 (−s, 序號, 名字) 即可；C++ 用 priority_queue<pair<int,int>>（最大堆）放 (s, −序號)，再用序號找回名字。",
+   "名字允許重複，所以不能用名字當鍵，必須靠序號區分。TREAT 時若堆是空的就輸出 EMPTY，否則彈出堆頂輸出名字。若整份輸入沒有任何 TREAT，要輸出一行 NONE。事件數僅 500，堆的複雜度綽綽有餘。"
+  ],
+  "complexity": "每次事件 O(log N)，總計 O(N log N)。",
+  "pitfall": "同名病患要用序號區分；比較時嚴重度大者優先但序號是小者優先，方向相反，容易搞反；沒有任何 TREAT 時輸出 NONE。",
+  "sampleInput": "7\nARRIVE amy 3\nARRIVE bob 5\nARRIVE cat 5\nTREAT\nARRIVE dan 9\nTREAT\nTREAT\n",
+  "sampleOutput": "bob\ndan\ncat\n",
+  "traceLabel": "以範例追蹤堆",
+  "trace": [
+   {
+    "title": "步驟 1：三人抵達",
+    "description": "amy(3)、bob(5)、cat(5) 進堆，序號分別 0、1、2。",
+    "cells": [
+     "amy 3",
+     "bob 5",
+     "cat 5"
+    ],
+    "active": [
+     1,
+     2
+    ],
+    "variables": [
+     [
+      "堆頂",
+      "bob"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 2：TREAT",
+    "description": "嚴重度 5 有 bob 與 cat，bob 先到，叫 bob。",
+    "cells": [
+     "amy 3",
+     "cat 5"
+    ],
+    "active": [
+     1
+    ],
+    "variables": [
+     [
+      "輸出",
+      "bob"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 3：dan 抵達並 TREAT",
+    "description": "dan 嚴重度 9 最高，直接叫 dan。",
+    "cells": [
+     "amy 3",
+     "cat 5",
+     "dan 9"
+    ],
+    "active": [
+     2
+    ],
+    "variables": [
+     [
+      "輸出",
+      "dan"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 4：再次 TREAT",
+    "description": "剩下 amy(3)、cat(5)，叫 cat，輸出 bob dan cat。",
+    "cells": [
+     "amy 3",
+     "cat 5"
+    ],
+    "active": [
+     1
+    ],
+    "variables": [
+     [
+      "輸出",
+      "cat"
+     ]
+    ]
+   }
+  ],
+  "python": "import sys\nimport heapq\n\n\ndef main():\n    t = sys.stdin.read().split()\n    n = int(t[0])\n    pos = 1\n    h = []\n    out = []\n    seq = 0\n    for _ in range(n):\n        if t[pos] == \"ARRIVE\":\n            heapq.heappush(h, (-int(t[pos + 2]), seq, t[pos + 1]))\n            seq += 1\n            pos += 3\n        else:\n            pos += 1\n            out.append(heapq.heappop(h)[2] if h else \"EMPTY\")\n    print(\"\\n\".join(out) if out else \"NONE\")\n\n\nmain()\n",
+  "cpp": "#include <bits/stdc++.h>\nusing namespace std;\nint main() {\n    int n;\n    scanf(\"%d\", &n);\n    priority_queue<pair<int, int>> pq;  // (嚴重度, -序號)\n    vector<string> names;\n    vector<string> out;\n    for (int i = 0; i < n; i++) {\n        char op[10];\n        scanf(\"%s\", op);\n        if (op[0] == 'A') {\n            char nm[16];\n            int s;\n            scanf(\"%s %d\", nm, &s);\n            pq.push({s, -(int)names.size()});\n            names.push_back(nm);\n        } else if (pq.empty()) out.push_back(\"EMPTY\");\n        else {\n            out.push_back(names[-pq.top().second]);\n            pq.pop();\n        }\n    }\n    if (out.empty()) puts(\"NONE\");\n    for (auto &s : out) puts(s.c_str());\n    return 0;\n}\n"
+ },
+ {
+  "code": "d742",
+  "title": "函式呼叫的獨佔耗時",
+  "topic": "simulation",
+  "level": "medium",
+  "concept": "用堆疊模擬呼叫：計算獨佔耗時",
+  "goal": "以堆疊追蹤目前執行的函式，並記住上一個「已結算到的時間點」；每次 START 或 END 就把這段時間結算給堆疊頂端函式。",
+  "explanation": [
+   "把時間軸看成一個個時間單位，每個單位只屬於堆疊頂端的函式。維護 prev，表示「從 prev 這個時間單位起尚未結算」。遇到 id START t：若堆疊非空，先把 [prev, t−1] 這 t−prev 個單位結算給目前堆疊頂端（呼叫者），然後 id 入堆疊，prev = t。遇到 id END t：堆疊頂端函式執行到第 t 個單位結束，所以結算 [prev, t]，共 t−prev+1 個單位給它，彈出堆疊，prev = t+1。",
+   "這個「START 不含上一單位、END 含該單位」的不對稱正是題目描述的定義：START t 表示第 t 個單位一開始就呼叫，END t 表示第 t 個單位結束才返回。範例二中遞迴呼叫 0：START 0、START 1 時 0 得 1 單位（單位 0），END 2 時內層得 [1,2] 共 2 單位，prev=3；外層 END 5 得 [3,5] 共 3 單位，合計 1+3+2 = 6，與輸出相符。時間戳記最大 10^6，用 64 位元整數累加即可。"
+  ],
+  "complexity": "O(M)，每筆紀錄只處理一次。",
+  "pitfall": "END 要加 1（含第 t 個單位）、START 不加；END 之後 prev 要設成 t+1；同一個函式的多次或遞迴呼叫要累加；沒被呼叫的函式輸出 0。",
+  "sampleInput": "2 4\n0 START 0\n1 START 2\n1 END 3\n0 END 4\n",
+  "sampleOutput": "3 2\n",
+  "traceLabel": "以範例一追蹤（函式 0 在 0~4，函式 1 在 2~3）",
+  "trace": [
+   {
+    "title": "步驟 1：0 START 0",
+    "description": "堆疊空，不結算；堆疊 [0]，prev=0。",
+    "cells": [
+     "stack=[0]",
+     "prev=0"
+    ],
+    "active": [
+     0
+    ],
+    "variables": [
+     [
+      "ex0",
+      "0"
+     ],
+     [
+      "ex1",
+      "0"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 2：1 START 2",
+    "description": "結算 [0,1] 共 2 單位給函式 0；堆疊 [0,1]，prev=2。",
+    "cells": [
+     "stack=[0,1]",
+     "prev=2"
+    ],
+    "active": [
+     0
+    ],
+    "variables": [
+     [
+      "ex0",
+      "2"
+     ],
+     [
+      "ex1",
+      "0"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 3：1 END 3",
+    "description": "結算 [2,3] 共 2 單位給函式 1；彈出，prev=4。",
+    "cells": [
+     "stack=[0]",
+     "prev=4"
+    ],
+    "active": [
+     0
+    ],
+    "variables": [
+     [
+      "ex0",
+      "2"
+     ],
+     [
+      "ex1",
+      "2"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 4：0 END 4",
+    "description": "結算 [4,4] 共 1 單位給函式 0，ex0=3；輸出 3 2。",
+    "cells": [
+     "stack=[]",
+     "prev=5"
+    ],
+    "active": [
+     0
+    ],
+    "variables": [
+     [
+      "ex0",
+      "3"
+     ],
+     [
+      "ex1",
+      "2"
+     ]
+    ]
+   }
+  ],
+  "python": "import sys\n\n\ndef main():\n    t = sys.stdin.read().split()\n    n, m = int(t[0]), int(t[1])\n    ex = [0] * n\n    st = []\n    prev = 0\n    for i in range(m):\n        fid, op, ts = int(t[2 + 3 * i]), t[3 + 3 * i], int(t[4 + 3 * i])\n        if op == \"START\":\n            if st:\n                ex[st[-1]] += ts - prev\n            st.append(fid)\n            prev = ts\n        else:\n            ex[st.pop()] += ts - prev + 1\n            prev = ts + 1\n    print(\" \".join(map(str, ex)))\n\n\nmain()\n",
+  "cpp": "#include <bits/stdc++.h>\nusing namespace std;\ntypedef long long ll;\nint main() {\n    int n, m;\n    scanf(\"%d %d\", &n, &m);\n    vector<ll> ex(n, 0);\n    vector<int> st;\n    ll prev = 0;\n    for (int i = 0; i < m; i++) {\n        int id;\n        char op[8];\n        ll ts;\n        scanf(\"%d %s %lld\", &id, op, &ts);\n        if (op[1] == 'T') {  // START\n            if (!st.empty()) ex[st.back()] += ts - prev;\n            st.push_back(id);\n            prev = ts;\n        } else {\n            ex[st.back()] += ts - prev + 1;\n            st.pop_back();\n            prev = ts + 1;\n        }\n    }\n    for (int i = 0; i < n; i++) printf(\"%lld%c\", ex[i], i + 1 < n ? ' ' : '\\n');\n    return 0;\n}\n"
+ },
+ {
+  "code": "d743",
+  "title": "鋪路工程的區段總高",
+  "topic": "data-structures",
+  "level": "easy",
+  "concept": "差分陣列加前綴和：離線區間加法再區間查詢",
+  "goal": "先用差分陣列處理所有區間加法，還原成最終高度後建前綴和，每個詢問 O(1) 回答。",
+  "explanation": [
+   "所有施工都在詢問之前，所以可以離線處理。對每次施工 (l,r,v)，令 diff[l] += v、diff[r+1] −= v；對 diff 做前綴和就得到每個路段最終的高度 h[i]。這樣 M 次施工只要 O(M) 加上一次 O(N) 掃描，不需要對每個路段逐一加。",
+   "接著對 h 再做一次前綴和 S，詢問 (L,R) 的答案是 S[R] − S[L−1]。diff 陣列要開到 N+2，因為 r+1 可能等於 N+1。高度與總和都可能為負，使用有號整數；用 64 位元更安心。"
+  ],
+  "complexity": "O(N + M + Q)。",
+  "pitfall": "差分的右端是 r+1，陣列要多開一格；必須先把差分還原成高度、再建前綴和，兩層前綴和不要混在一起；負數施工（刨除）也要正確處理。",
+  "sampleInput": "5 2 3\n1 3 2\n2 5 -1\n1 5\n2 3\n4 4\n",
+  "sampleOutput": "2\n2\n-1\n",
+  "traceLabel": "以範例追蹤",
+  "trace": [
+   {
+    "title": "步驟 1：差分",
+    "description": "施工 (1,3,+2)、(2,5,−1)：diff = [+2,−1,0,−2,0,+1]（位置 1..6）。",
+    "cells": [
+     "+2",
+     "-1",
+     "0",
+     "-2",
+     "0",
+     "+1"
+    ],
+    "active": [
+     0,
+     1,
+     3,
+     5
+    ],
+    "variables": [
+     [
+      "M",
+      "2"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 2：還原高度",
+    "description": "前綴和得 h = [2,1,1,−1,−1]。",
+    "cells": [
+     "2",
+     "1",
+     "1",
+     "-1",
+     "-1"
+    ],
+    "active": [
+     0,
+     1,
+     2,
+     3,
+     4
+    ],
+    "variables": [
+     [
+      "h",
+      "[2,1,1,-1,-1]"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 3：高度前綴和",
+    "description": "S = [0,2,3,4,3,2]（S[0]=0）。",
+    "cells": [
+     "0",
+     "2",
+     "3",
+     "4",
+     "3",
+     "2"
+    ],
+    "active": [
+     5
+    ],
+    "variables": [
+     [
+      "S5",
+      "2"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 4：回答詢問",
+    "description": "(1,5)=S5−S0=2；(2,3)=S3−S1=2；(4,4)=S4−S3=−1。",
+    "cells": [
+     "2",
+     "2",
+     "-1"
+    ],
+    "active": [
+     0,
+     1,
+     2
+    ],
+    "variables": [
+     [
+      "輸出",
+      "2 / 2 / -1"
+     ]
+    ]
+   }
+  ],
+  "python": "import sys\n\n\ndef main():\n    t = sys.stdin.read().split()\n    n, m, q = int(t[0]), int(t[1]), int(t[2])\n    diff = [0] * (n + 2)\n    pos = 3\n    for _ in range(m):\n        l, r, v = int(t[pos]), int(t[pos + 1]), int(t[pos + 2])\n        pos += 3\n        diff[l] += v\n        diff[r + 1] -= v\n    s = [0] * (n + 1)\n    h = 0\n    for i in range(1, n + 1):\n        h += diff[i]\n        s[i] = s[i - 1] + h\n    out = []\n    for _ in range(q):\n        l, r = int(t[pos]), int(t[pos + 1])\n        pos += 2\n        out.append(str(s[r] - s[l - 1]))\n    print(\"\\n\".join(out))\n\n\nmain()\n",
+  "cpp": "#include <bits/stdc++.h>\nusing namespace std;\ntypedef long long ll;\nint main() {\n    int n, m, q;\n    scanf(\"%d %d %d\", &n, &m, &q);\n    vector<ll> diff(n + 2, 0), s(n + 1, 0);\n    while (m--) {\n        int l, r, v;\n        scanf(\"%d %d %d\", &l, &r, &v);\n        diff[l] += v;\n        diff[r + 1] -= v;\n    }\n    ll h = 0;\n    for (int i = 1; i <= n; i++) {\n        h += diff[i];\n        s[i] = s[i - 1] + h;\n    }\n    while (q--) {\n        int l, r;\n        scanf(\"%d %d\", &l, &r);\n        printf(\"%lld\\n\", s[r] - s[l - 1]);\n    }\n    return 0;\n}\n"
+ },
+ {
+  "code": "d744",
+  "title": "冷熱平衡的日子",
+  "topic": "data-structures",
+  "level": "easy",
+  "concept": "前綴和加雜湊：把 0 換成 −1 後數和為 0 的區段",
+  "goal": "把冷天視為 −1、熱天視為 +1，區段和為 0 等價於前綴和相同；用計數表累計相同前綴值的出現次數。",
+  "explanation": [
+   "熱天與冷天數量相等，等價於把 0 改成 −1 之後區段總和為 0。令 P[i] 為前 i 天轉換後的前綴和（P[0]=0），區段 [l,r] 的和是 P[r] − P[l−1]，為 0 代表 P[r] = P[l−1]。所以只要數「有多少對 (i<j) 使 P[i] = P[j]」。",
+   "一邊掃描一邊維護 cnt[v] 表示目前前綴和為 v 的次數：每算出新的 P[j]，答案加上 cnt[P[j]]，再讓 cnt[P[j]] 加 1。初始化 cnt[0] = 1 代表 P[0]。前綴和範圍在 −N 到 N，用 dict 或加上偏移量的陣列都可以。答案最多約 N²/2 = 8×10^6，仍以 64 位元計算。"
+  ],
+  "complexity": "O(N)。",
+  "pitfall": "別忘了先放入空前綴 P[0]=0；是「先加答案、再更新計數」，順序反了會把自己配對；0 要換成 −1 而不是 0。",
+  "sampleInput": "6\n1 0 1 1 0 0\n",
+  "sampleOutput": "6\n",
+  "traceLabel": "以範例 1 0 1 1 0 0 追蹤",
+  "trace": [
+   {
+    "title": "步驟 1：初始",
+    "description": "P[0]=0，cnt{0:1}，答案 0。",
+    "cells": [
+     "P0=0"
+    ],
+    "active": [
+     0
+    ],
+    "variables": [
+     [
+      "ans",
+      "0"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 2：前三天",
+    "description": "P = 1, 0, 1：P=1 首次（+0）；P=0 見過 1 次（+1）；P=1 見過 1 次（+1），答案 2。",
+    "cells": [
+     "1",
+     "0",
+     "1"
+    ],
+    "active": [
+     1,
+     2
+    ],
+    "variables": [
+     [
+      "ans",
+      "2"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 3：第四天",
+    "description": "P=2 首次，答案仍 2。",
+    "cells": [
+     "P4=2"
+    ],
+    "active": [
+     0
+    ],
+    "variables": [
+     [
+      "ans",
+      "2"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 4：最後兩天",
+    "description": "P=1 已出現 2 次（+2）；P=0 已出現 2 次（+2），答案 6。",
+    "cells": [
+     "P5=1",
+     "P6=0"
+    ],
+    "active": [
+     0,
+     1
+    ],
+    "variables": [
+     [
+      "ans",
+      "6"
+     ]
+    ]
+   }
+  ],
+  "python": "import sys\n\n\ndef main():\n    t = sys.stdin.read().split()\n    n = int(t[0])\n    cnt = {0: 1}\n    p = 0\n    ans = 0\n    for i in range(n):\n        p += 1 if t[1 + i] == \"1\" else -1\n        ans += cnt.get(p, 0)\n        cnt[p] = cnt.get(p, 0) + 1\n    print(ans)\n\n\nmain()\n",
+  "cpp": "#include <bits/stdc++.h>\nusing namespace std;\nint main() {\n    int n;\n    scanf(\"%d\", &n);\n    vector<long long> cnt(2 * n + 3, 0);\n    int p = n + 1;\n    cnt[p] = 1;\n    long long ans = 0;\n    for (int i = 0; i < n; i++) {\n        int a;\n        scanf(\"%d\", &a);\n        p += a ? 1 : -1;\n        ans += cnt[p];\n        cnt[p]++;\n    }\n    printf(\"%lld\\n\", ans);\n    return 0;\n}\n"
+ },
+ {
+  "code": "d745",
+  "title": "排行榜名次查詢",
+  "topic": "data-structures",
+  "level": "medium",
+  "concept": "有序集合：名次、第 k 小、前驅與後繼",
+  "goal": "維護一個排序好的不重複序列，用二分搜尋定位插入、刪除、名次、前驅與後繼；第 k 小直接用索引。",
+  "explanation": [
+   "把集合保存成嚴格遞增的序列。ADD x：用二分找到插入位置，若該位置已是 x 就忽略，否則插入；DEL x：同樣二分找到後刪除。RANK x 就是「第一個 ≥ x 的位置」的索引（lower_bound），剛好等於嚴格小於 x 的個數。KTH k：若 k 超過目前大小輸出 −1，否則輸出第 k−1 個元素。",
+   "PRE x：找 lower_bound 位置 i，若 i>0 則答案為第 i−1 個元素，否則 −1；SUC x：找 upper_bound（第一個 > x）位置 i，若 i 在範圍內輸出該元素，否則 −1。Python 用 bisect 與 list.insert（Q ≤ 1500，O(n) 的插入刪除足夠快）；C++ 用 std::set 與 lower_bound、upper_bound，第 k 小則走 k−1 步迭代器。若沒有任何輸出則印 NONE。"
+  ],
+  "complexity": "每次操作 O(log n)（二分）加 O(n) 搬移，總計至多 O(Q·n)，Q ≤ 1500 毫無壓力。",
+  "pitfall": "RANK 是嚴格小於，要用 lower_bound 而非 upper_bound；SUC 要用 upper_bound（嚴格大於）；重複 ADD 與不存在的 DEL 都要忽略；沒有輸出時印 NONE。",
+  "sampleInput": "9\nADD 5\nADD 10\nADD 7\nRANK 8\nKTH 2\nKTH 4\nPRE 5\nSUC 7\nDEL 7\n",
+  "sampleOutput": "2\n7\n-1\n-1\n10\n",
+  "traceLabel": "以範例追蹤集合",
+  "trace": [
+   {
+    "title": "步驟 1：加入三個分數",
+    "description": "ADD 5、10、7 後集合為 [5,7,10]。",
+    "cells": [
+     "5",
+     "7",
+     "10"
+    ],
+    "active": [
+     0,
+     1,
+     2
+    ],
+    "variables": [
+     [
+      "size",
+      "3"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 2：RANK 8、KTH 2",
+    "description": "嚴格小於 8 的有 5、7，共 2；第 2 小是 7。",
+    "cells": [
+     "5",
+     "7",
+     "10"
+    ],
+    "active": [
+     1
+    ],
+    "variables": [
+     [
+      "輸出",
+      "2, 7"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 3：KTH 4、PRE 5",
+    "description": "元素只有 3 個，KTH 4 為 −1；小於 5 的沒有，PRE 5 為 −1。",
+    "cells": [
+     "5",
+     "7",
+     "10"
+    ],
+    "active": [
+     0
+    ],
+    "variables": [
+     [
+      "輸出",
+      "-1, -1"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 4：SUC 7",
+    "description": "嚴格大於 7 的最小是 10，輸出 10；最後 DEL 7 無輸出。",
+    "cells": [
+     "5",
+     "7",
+     "10"
+    ],
+    "active": [
+     2
+    ],
+    "variables": [
+     [
+      "輸出",
+      "10"
+     ]
+    ]
+   }
+  ],
+  "python": "import sys\nfrom bisect import bisect_left, bisect_right\n\n\ndef main():\n    t = sys.stdin.read().split()\n    q = int(t[0])\n    s = []\n    out = []\n    for i in range(q):\n        o, x = t[1 + 2 * i], int(t[2 + 2 * i])\n        if o == \"ADD\":\n            j = bisect_left(s, x)\n            if j == len(s) or s[j] != x:\n                s.insert(j, x)\n        elif o == \"DEL\":\n            j = bisect_left(s, x)\n            if j < len(s) and s[j] == x:\n                s.pop(j)\n        elif o == \"RANK\":\n            out.append(str(bisect_left(s, x)))\n        elif o == \"KTH\":\n            out.append(str(s[x - 1]) if x <= len(s) else \"-1\")\n        elif o == \"PRE\":\n            j = bisect_left(s, x)\n            out.append(str(s[j - 1]) if j > 0 else \"-1\")\n        else:\n            j = bisect_right(s, x)\n            out.append(str(s[j]) if j < len(s) else \"-1\")\n    print(\"\\n\".join(out) if out else \"NONE\")\n\n\nmain()\n",
+  "cpp": "#include <bits/stdc++.h>\nusing namespace std;\nint main() {\n    int q;\n    scanf(\"%d\", &q);\n    set<long long> s;\n    vector<long long> out;\n    while (q--) {\n        char o[8];\n        long long x;\n        scanf(\"%s %lld\", o, &x);\n        string op = o;\n        if (op == \"ADD\") s.insert(x);\n        else if (op == \"DEL\") s.erase(x);\n        else if (op == \"RANK\") out.push_back(distance(s.begin(), s.lower_bound(x)));\n        else if (op == \"KTH\") {\n            if (x > (long long)s.size()) out.push_back(-1);\n            else out.push_back(*next(s.begin(), x - 1));\n        } else if (op == \"PRE\") {\n            auto it = s.lower_bound(x);\n            out.push_back(it == s.begin() ? -1 : *prev(it));\n        } else {\n            auto it = s.upper_bound(x);\n            out.push_back(it == s.end() ? -1 : *it);\n        }\n    }\n    if (out.empty()) puts(\"NONE\");\n    for (auto v : out) printf(\"%lld\\n\", v);\n    return 0;\n}\n"
+ },
+ {
+  "code": "d746",
+  "title": "田徑場紀錄刷新",
+  "topic": "data-structures",
+  "level": "medium",
+  "concept": "線段樹：單點覆蓋、區間最大值",
+  "goal": "用線段樹每個節點保存區間最大值；單點覆蓋後往上重算，區間查詢合併 O(log N) 個節點。",
+  "explanation": [
+   "線段樹把陣列遞迴二分，每個節點存放對應區間的最大值。單點更新時，先改葉節點，再沿路徑往根逐層重新計算 max(左子, 右子)，這就是「直接覆蓋、不論新舊大小」所需要的方式，不能只用 max 去更新。區間查詢 [l,r] 時，把查詢拆成 O(log N) 個節點取最大值。",
+   "這裡使用自底向上的迭代式線段樹：葉節點放在 size+i，內部節點 i 為 max(2i, 2i+1)。查詢時用半開區間 [l, r+1)，左右指標往上走，遇到奇數的左端點或奇數的右端點外側就吸收該節點。數值最大 10^9 且有負值，查詢初始值要設得夠小。若整份輸入沒有 M 操作，輸出 NONE。"
+  ],
+  "complexity": "每次操作 O(log N)，建樹 O(N)。",
+  "pitfall": "S 是覆蓋而非取 max；查詢初始值不能是 0（可能全為負數）；迭代式線段樹的區間是半開區間，換算時別少加 1。",
+  "sampleInput": "5 5\n3 1 4 1 5\nM 1 5\nS 5 0\nM 1 5\nM 2 2\nS 2 9\n",
+  "sampleOutput": "5\n4\n1\n",
+  "traceLabel": "以範例追蹤線段樹的葉節點",
+  "trace": [
+   {
+    "title": "步驟 1：M 1 5",
+    "description": "a=[3,1,4,1,5]，最大值 5。",
+    "cells": [
+     "3",
+     "1",
+     "4",
+     "1",
+     "5"
+    ],
+    "active": [
+     4
+    ],
+    "variables": [
+     [
+      "輸出",
+      "5"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 2：S 5 0",
+    "description": "第 5 個覆蓋成 0，a=[3,1,4,1,0]，根的最大值重算為 4。",
+    "cells": [
+     "3",
+     "1",
+     "4",
+     "1",
+     "0"
+    ],
+    "active": [
+     4
+    ],
+    "variables": [
+     [
+      "修改",
+      "a5=0"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 3：M 1 5、M 2 2",
+    "description": "整段最大 4；單點 [2,2] 為 1。",
+    "cells": [
+     "3",
+     "1",
+     "4",
+     "1",
+     "0"
+    ],
+    "active": [
+     2,
+     1
+    ],
+    "variables": [
+     [
+      "輸出",
+      "4, 1"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 4：S 2 9",
+    "description": "a2 覆蓋成 9，沒有後續查詢；輸出 5 4 1。",
+    "cells": [
+     "3",
+     "9",
+     "4",
+     "1",
+     "0"
+    ],
+    "active": [
+     1
+    ],
+    "variables": [
+     [
+      "輸出",
+      "5, 4, 1"
+     ]
+    ]
+   }
+  ],
+  "python": "import sys\n\n\ndef main():\n    t = sys.stdin.read().split()\n    n, q = int(t[0]), int(t[1])\n    size = 1\n    while size < n:\n        size *= 2\n    NEG = -(10 ** 18)\n    tr = [NEG] * (2 * size)\n    for i in range(n):\n        tr[size + i] = int(t[2 + i])\n    for i in range(size - 1, 0, -1):\n        tr[i] = max(tr[2 * i], tr[2 * i + 1])\n    pos = 2 + n\n    out = []\n    for _ in range(q):\n        o, x, y = t[pos], int(t[pos + 1]), int(t[pos + 2])\n        pos += 3\n        if o == \"S\":\n            i = size + x - 1\n            tr[i] = y\n            i //= 2\n            while i:\n                tr[i] = max(tr[2 * i], tr[2 * i + 1])\n                i //= 2\n        else:\n            lo, hi = size + x - 1, size + y\n            best = NEG\n            while lo < hi:\n                if lo & 1:\n                    best = max(best, tr[lo])\n                    lo += 1\n                if hi & 1:\n                    hi -= 1\n                    best = max(best, tr[hi])\n                lo //= 2\n                hi //= 2\n            out.append(str(best))\n    print(\"\\n\".join(out) if out else \"NONE\")\n\n\nmain()\n",
+  "cpp": "#include <bits/stdc++.h>\nusing namespace std;\ntypedef long long ll;\nint main() {\n    int n, q;\n    scanf(\"%d %d\", &n, &q);\n    int sz = 1;\n    while (sz < n) sz *= 2;\n    const ll NEG = -(ll)4e18;\n    vector<ll> tr(2 * sz, NEG);\n    for (int i = 0; i < n; i++) scanf(\"%lld\", &tr[sz + i]);\n    for (int i = sz - 1; i >= 1; i--) tr[i] = max(tr[2 * i], tr[2 * i + 1]);\n    vector<ll> out;\n    while (q--) {\n        char o[4];\n        int x;\n        ll y;\n        scanf(\"%s %d %lld\", o, &x, &y);\n        if (o[0] == 'S') {\n            int i = sz + x - 1;\n            tr[i] = y;\n            for (i /= 2; i; i /= 2) tr[i] = max(tr[2 * i], tr[2 * i + 1]);\n        } else {\n            int lo = sz + x - 1, hi = sz + (int)y;\n            ll best = NEG;\n            for (; lo < hi; lo /= 2, hi /= 2) {\n                if (lo & 1) best = max(best, tr[lo++]);\n                if (hi & 1) best = max(best, tr[--hi]);\n            }\n            out.push_back(best);\n        }\n    }\n    if (out.empty()) puts(\"NONE\");\n    for (ll v : out) printf(\"%lld\\n\", v);\n    return 0;\n}\n"
+ },
+ {
+  "code": "d747",
+  "title": "近期光顧的不同客人數",
+  "topic": "data-structures",
+  "level": "easy",
+  "concept": "滑動視窗加計數表：維護視窗內的不同元素數",
+  "goal": "用字典記錄最近 K 筆中每位顧客的出現次數；新增一筆、移除過期一筆，並隨時維護「次數大於 0 的鍵數」。",
+  "explanation": [
+   "視窗是「最近 K 筆」，每處理一筆訂單，視窗右端多一個元素；若總長度超過 K，就把最左邊（第 i−K 筆）移出視窗。用 cnt[x] 記錄視窗內顧客 x 出現幾次，並用變數 distinct 保存目前不同顧客數：加入 x 時若 cnt[x] 由 0 變 1，distinct 加 1；移出 y 時若 cnt[y] 由 1 變 0，distinct 減 1。",
+   "每筆訂單結束時輸出 distinct。前 K−1 筆時視窗還沒滿，視窗就是全部訂單，這與「不足 K 筆則為全部」相符，只需判斷 i ≥ K 才移除 a[i−K]。顧客編號可到 10^9，需要用雜湊表（dict / unordered_map）或先離散化；N 只有 3000，用 map 也足夠。"
+  ],
+  "complexity": "O(N)（雜湊表平均），用 std::map 則為 O(N log N)。",
+  "pitfall": "移除的是第 i−K 筆（0 索引），不是第 i−K+1 筆；只有計數降到 0 時才減少不同數；顧客編號很大，不能開陣列直接當索引。",
+  "sampleInput": "7 3\n1 2 1 3 3 3 2\n",
+  "sampleOutput": "1 2 2 3 2 1 2\n",
+  "traceLabel": "以範例 N=7、K=3 追蹤",
+  "trace": [
+   {
+    "title": "步驟 1：前三筆",
+    "description": "訂單 1,2,1：不同數依序 1、2、2。",
+    "cells": [
+     "1",
+     "2",
+     "1"
+    ],
+    "active": [
+     2
+    ],
+    "variables": [
+     [
+      "window",
+      "[1,2,1]"
+     ],
+     [
+      "輸出",
+      "1 2 2"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 2：第四筆 3",
+    "description": "移出最左的 1（還剩一個 1），加入 3，視窗 [2,1,3]，不同數 3。",
+    "cells": [
+     "2",
+     "1",
+     "3"
+    ],
+    "active": [
+     2
+    ],
+    "variables": [
+     [
+      "window",
+      "[2,1,3]"
+     ],
+     [
+      "distinct",
+      "3"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 3：第五、六筆 3",
+    "description": "視窗 [1,3,3] 為 2 種；再移出 1，視窗 [3,3,3] 為 1 種。",
+    "cells": [
+     "3",
+     "3",
+     "3"
+    ],
+    "active": [
+     2
+    ],
+    "variables": [
+     [
+      "window",
+      "[3,3,3]"
+     ],
+     [
+      "distinct",
+      "1"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 4：第七筆 2",
+    "description": "視窗 [3,3,2]，不同數 2；完整輸出 1 2 2 3 2 1 2。",
+    "cells": [
+     "3",
+     "3",
+     "2"
+    ],
+    "active": [
+     2
+    ],
+    "variables": [
+     [
+      "distinct",
+      "2"
+     ]
+    ]
+   }
+  ],
+  "python": "import sys\n\n\ndef main():\n    t = sys.stdin.read().split()\n    n, k = int(t[0]), int(t[1])\n    a = t[2:2 + n]\n    cnt = {}\n    res = []\n    for i in range(n):\n        cnt[a[i]] = cnt.get(a[i], 0) + 1\n        if i >= k:\n            y = a[i - k]\n            cnt[y] -= 1\n            if cnt[y] == 0:\n                del cnt[y]\n        res.append(len(cnt))\n    print(\" \".join(map(str, res)))\n\n\nmain()\n",
+  "cpp": "#include <bits/stdc++.h>\nusing namespace std;\nint main() {\n    int n, k;\n    scanf(\"%d %d\", &n, &k);\n    vector<long long> a(n);\n    for (auto &x : a) scanf(\"%lld\", &x);\n    map<long long, int> cnt;\n    for (int i = 0; i < n; i++) {\n        cnt[a[i]]++;\n        if (i >= k) {\n            if (--cnt[a[i - k]] == 0) cnt.erase(a[i - k]);\n        }\n        printf(\"%d%c\", (int)cnt.size(), i + 1 < n ? ' ' : '\\n');\n    }\n    return 0;\n}\n"
+ },
+ {
+  "code": "d748",
+  "title": "所有連續區間的最低價總和",
+  "topic": "data-structures",
+  "level": "medium",
+  "concept": "單調堆疊：每個元素當作區間最小值的貢獻",
+  "goal": "對每個 a[i] 找出它能當最小值的區間個數（左延伸 × 右延伸），累加 a[i] × 個數，並以單調堆疊 O(N) 求出延伸長度。",
+  "explanation": [
+   "與其枚舉所有 O(N²) 區間，不如換個角度：對每個位置 i，數有多少個區間以 a[i] 為最小值。令 L[i] 為左邊連續「嚴格大於 a[i]」的個數加 1，R[i] 為右邊連續「大於等於 a[i]」的個數加 1，則 a[i] 恰是 (L[i]·R[i]) 個區間的最小值。左側用嚴格、右側用不嚴格，是為了讓有相同最小值的區間只被最左邊那一個（或最右邊一個）負責，避免重複計算。",
+   "L、R 可以用單調堆疊求出：由左往右維護遞增的堆疊，當 a[top] ≥ a[i] 時彈出，剩下的堆頂就是左邊第一個小於 a[i] 的位置 p，L[i] = i − p。右側則反向（彈出條件改成 a[top] > a[i]）。答案 Σ a[i]·L[i]·R[i] 對 10^9+7 取模。範例二三個相同的 10^9 共 6 個區間，6×10^9 mod (10^9+7) = 999999965。"
+  ],
+  "complexity": "O(N)；單調堆疊每個元素進出一次。",
+  "pitfall": "兩側的比較必須一邊嚴格一邊不嚴格，否則重複或遺漏；a[i]·L·R 可達 10^9·3000·3000，需用 64 位元乘法或取模後再乘；最終要對 10^9+7 取餘。",
+  "sampleInput": "4\n3 1 2 4\n",
+  "sampleOutput": "17\n",
+  "traceLabel": "以範例 a=[3,1,2,4] 追蹤各元素的貢獻",
+  "trace": [
+   {
+    "title": "步驟 1：a=3",
+    "description": "左邊無更小，L=1；右邊遇到 1，R=1；貢獻 3×1×1=3。",
+    "cells": [
+     "3",
+     "1",
+     "2",
+     "4"
+    ],
+    "active": [
+     0
+    ],
+    "variables": [
+     [
+      "L,R",
+      "1,1"
+     ],
+     [
+      "累計",
+      "3"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 2：a=1",
+    "description": "左右皆無更小：L=2，R=3；貢獻 1×2×3=6，累計 9。",
+    "cells": [
+     "3",
+     "1",
+     "2",
+     "4"
+    ],
+    "active": [
+     1
+    ],
+    "variables": [
+     [
+      "L,R",
+      "2,3"
+     ],
+     [
+      "累計",
+      "9"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 3：a=2",
+    "description": "左邊 1 更小：L=1；右邊 4 比 2 大，R=2；貢獻 2×1×2=4，累計 13。",
+    "cells": [
+     "3",
+     "1",
+     "2",
+     "4"
+    ],
+    "active": [
+     2
+    ],
+    "variables": [
+     [
+      "L,R",
+      "1,2"
+     ],
+     [
+      "累計",
+      "13"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 4：a=4",
+    "description": "L=1、R=1，貢獻 4，累計 17，即答案。",
+    "cells": [
+     "3",
+     "1",
+     "2",
+     "4"
+    ],
+    "active": [
+     3
+    ],
+    "variables": [
+     [
+      "L,R",
+      "1,1"
+     ],
+     [
+      "答案",
+      "17"
+     ]
+    ]
+   }
+  ],
+  "python": "import sys\n\n\ndef main():\n    t = sys.stdin.read().split()\n    n = int(t[0])\n    a = [int(x) for x in t[1:1 + n]]\n    MOD = 10 ** 9 + 7\n    left = [0] * n\n    right = [0] * n\n    st = []\n    for i in range(n):\n        while st and a[st[-1]] >= a[i]:\n            st.pop()\n        left[i] = i - (st[-1] if st else -1)\n        st.append(i)\n    st = []\n    for i in range(n - 1, -1, -1):\n        while st and a[st[-1]] > a[i]:\n            st.pop()\n        right[i] = (st[-1] if st else n) - i\n        st.append(i)\n    ans = 0\n    for i in range(n):\n        ans = (ans + a[i] * left[i] % MOD * right[i]) % MOD\n    print(ans)\n\n\nmain()\n",
+  "cpp": "#include <bits/stdc++.h>\nusing namespace std;\ntypedef long long ll;\nint main() {\n    int n;\n    scanf(\"%d\", &n);\n    vector<ll> a(n);\n    for (auto &x : a) scanf(\"%lld\", &x);\n    const ll MOD = 1000000007LL;\n    vector<ll> L(n), R(n);\n    vector<int> st;\n    for (int i = 0; i < n; i++) {\n        while (!st.empty() && a[st.back()] >= a[i]) st.pop_back();\n        L[i] = i - (st.empty() ? -1 : st.back());\n        st.push_back(i);\n    }\n    st.clear();\n    for (int i = n - 1; i >= 0; i--) {\n        while (!st.empty() && a[st.back()] > a[i]) st.pop_back();\n        R[i] = (st.empty() ? n : st.back()) - i;\n        st.push_back(i);\n    }\n    ll ans = 0;\n    for (int i = 0; i < n; i++) ans = (ans + a[i] % MOD * (L[i] * R[i] % MOD)) % MOD;\n    printf(\"%lld\\n\", ans);\n    return 0;\n}\n"
+ },
+ {
+  "code": "d749",
+  "title": "山頭高度差推理",
+  "topic": "data-structures",
+  "level": "hard",
+  "concept": "帶權並查集：維護與根的高度差並偵測矛盾",
+  "goal": "每個節點記錄「自己高度 − 根高度」；同一集合內的差值可直接相減，合併時依公式算出新根的位移，矛盾的宣稱直接拒絕。",
+  "explanation": [
+   "令 w[x] = H_x − H_root(x)。若 a、b 已在同一集合，則 H_b − H_a = w[b] − w[a]，這就是「可推得」的值：R 時若等於 d 輸出 OK，否則輸出 BAD 並丟棄；Q 時直接輸出這個差值。若 a、b 在不同集合，則無法推得，Q 輸出 UNKNOWN；R 則接受並合併。a=b 時 w[a]−w[a]=0，自然得到「恆為 0」。",
+   "合併：設 ra、rb 為兩根，要使 H_b − H_a = d。把 rb 接到 ra 底下，w[rb] = H_rb − H_ra = (H_b − w[b]) − (H_a − w[a]) = d + w[a] − w[b]。路徑壓縮時必須同步累加位移：find(x) 先遞迴找到父節點的根，再把 w[x] 加上父節點對根的位移。N ≤ 300，遞迴深度很小。被拒絕的宣稱不會合併，因此不影響後續推論。"
+  ],
+  "complexity": "每次操作約 O(α(N))。",
+  "pitfall": "路徑壓縮時要把位移一起累加；合併公式的正負號容易寫反（d + w[a] − w[b]）；BAD 的宣稱不能合併；a=b 時 d≠0 要輸出 BAD。",
+  "sampleInput": "5 8\nR 1 2 3\nR 2 3 -1\nQ 1 3\nQ 1 4\nR 3 1 -2\nR 3 1 -5\nR 4 4 0\nR 4 4 1\n",
+  "sampleOutput": "OK\nOK\n2\nUNKNOWN\nOK\nBAD\nOK\nBAD\n",
+  "traceLabel": "以範例追蹤（H2−H1=3、H3−H2=−1）",
+  "trace": [
+   {
+    "title": "步驟 1：R 1 2 3",
+    "description": "1、2 不同集合，接受：2 掛在 1 下，w[2]=3。輸出 OK。",
+    "cells": [
+     "w1=0",
+     "w2=3"
+    ],
+    "active": [
+     1
+    ],
+    "variables": [
+     [
+      "輸出",
+      "OK"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 2：R 2 3 -1",
+    "description": "2 與 3 不同集合，3 掛到根 1 下，w[3] = d + w[2] − w[3] = −1 + 3 − 0 = 2，即 H3−H1=2；輸出 OK。",
+    "cells": [
+     "w1=0",
+     "w2=3",
+     "w3=2"
+    ],
+    "active": [
+     2
+    ],
+    "variables": [
+     [
+      "輸出",
+      "OK"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 3：Q 1 3、Q 1 4",
+    "description": "同集合：w3−w1=2；4 獨立集合，UNKNOWN。",
+    "cells": [
+     "2",
+     "UNKNOWN"
+    ],
+    "active": [
+     0,
+     1
+    ],
+    "variables": [
+     [
+      "輸出",
+      "2, UNKNOWN"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 4：R 3 1 -2、R 3 1 -5",
+    "description": "H1−H3 推得為 −2：−2 吻合輸出 OK，−5 矛盾輸出 BAD；R 4 4 0 為 OK、R 4 4 1 為 BAD。",
+    "cells": [
+     "OK",
+     "BAD",
+     "OK",
+     "BAD"
+    ],
+    "active": [
+     0,
+     1,
+     2,
+     3
+    ],
+    "variables": [
+     [
+      "輸出",
+      "OK BAD OK BAD"
+     ]
+    ]
+   }
+  ],
+  "python": "import sys\n\nsys.setrecursionlimit(10000)\n\n\ndef main():\n    t = sys.stdin.read().split()\n    n, q = int(t[0]), int(t[1])\n    par = list(range(n + 1))\n    w = [0] * (n + 1)  # w[x] = H_x - H_root\n\n    def find(x):\n        if par[x] == x:\n            return x\n        p = par[x]\n        r = find(p)\n        w[x] += w[p]\n        par[x] = r\n        return r\n\n    pos = 2\n    out = []\n    for _ in range(q):\n        if t[pos] == \"R\":\n            a, b, d = int(t[pos + 1]), int(t[pos + 2]), int(t[pos + 3])\n            pos += 4\n            ra, rb = find(a), find(b)\n            if ra == rb:\n                out.append(\"OK\" if w[b] - w[a] == d else \"BAD\")\n            else:\n                par[rb] = ra\n                w[rb] = d + w[a] - w[b]\n                out.append(\"OK\")\n        else:\n            a, b = int(t[pos + 1]), int(t[pos + 2])\n            pos += 3\n            out.append(str(w[b] - w[a]) if find(a) == find(b) else \"UNKNOWN\")\n    print(\"\\n\".join(out))\n\n\nmain()\n",
+  "cpp": "#include <bits/stdc++.h>\nusing namespace std;\nint par[305], w[305];\nint find(int x) {\n    if (par[x] == x) return x;\n    int p = par[x];\n    int r = find(p);\n    w[x] += w[p];\n    par[x] = r;\n    return r;\n}\nint main() {\n    int n, q;\n    scanf(\"%d %d\", &n, &q);\n    for (int i = 1; i <= n; i++) par[i] = i, w[i] = 0;\n    while (q--) {\n        char o[4];\n        scanf(\"%s\", o);\n        if (o[0] == 'R') {\n            int a, b, d;\n            scanf(\"%d %d %d\", &a, &b, &d);\n            int ra = find(a), rb = find(b);\n            if (ra == rb) puts(w[b] - w[a] == d ? \"OK\" : \"BAD\");\n            else {\n                par[rb] = ra;\n                w[rb] = d + w[a] - w[b];\n                puts(\"OK\");\n            }\n        } else {\n            int a, b;\n            scanf(\"%d %d\", &a, &b);\n            if (find(a) == find(b)) printf(\"%d\\n\", w[b] - w[a]);\n            else puts(\"UNKNOWN\");\n        }\n    }\n    return 0;\n}\n"
+ },
+ {
+  "code": "d750",
+  "title": "熱門度優先的快取",
+  "topic": "simulation",
+  "level": "medium",
+  "concept": "LFU 快取：依（使用次數，最近使用時間）選出淘汰者",
+  "goal": "為每個快取中的鍵記錄值、使用次數與最近使用時間；需要淘汰時線性掃描，挑出（次數最少、時間最早）者。",
+  "explanation": [
+   "快取最多 6 個鍵，操作 1000 次，最直接的做法就是用字典保存 key → (值, 次數, 時間)，需要淘汰時掃描全部（最多 6 項）找出 (次數, 最近使用時間) 字典序最小者。時間用操作的編號 t，所以每個鍵的「最近使用時間」都不相同，不會有平手。G k 命中時把次數加 1、時間改成 t；未命中輸出 −1 且不改變任何狀態（包含不會新增或增加次數）。",
+   "P k v 要分兩種情況：k 已存在則更新值、次數加 1、時間更新；k 不存在則若已滿先淘汰再放入，新鍵次數為 1。注意淘汰的判斷是在放入新鍵「之前」，且更新舊鍵不會觸發淘汰。最後一行輸出快取內所有鍵（由小到大），空則輸出 EMPTY。"
+  ],
+  "complexity": "每個操作 O(C)，總計 O(N·C)。",
+  "pitfall": "P 對已存在的鍵不能淘汰、次數要加 1；淘汰比較是先看次數、次數相同才看最近使用時間；G 未命中時狀態完全不變；最後一行要排序鍵，空快取輸出 EMPTY。",
+  "sampleInput": "2 9\nP 1 10\nP 2 20\nG 1\nP 3 30\nG 2\nG 3\nP 4 40\nG 1\nG 3\n",
+  "sampleOutput": "10\n-1\n30\n-1\n30\n3 4\n",
+  "traceLabel": "以範例 C=2 追蹤（鍵:次數）",
+  "trace": [
+   {
+    "title": "步驟 1：P 1、P 2",
+    "description": "快取 {1:1, 2:1}；時間 1、2。",
+    "cells": [
+     "1:1",
+     "2:1"
+    ],
+    "active": [
+     0,
+     1
+    ],
+    "variables": [
+     [
+      "t",
+      "2"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 2：G 1",
+    "description": "命中輸出 10，1 的次數變 2、時間 3。快取 {1:2, 2:1}。",
+    "cells": [
+     "1:2",
+     "2:1"
+    ],
+    "active": [
+     0
+    ],
+    "variables": [
+     [
+      "輸出",
+      "10"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 3：P 3 淘汰",
+    "description": "已滿；2 的使用次數 1 最少，淘汰 2；放入 3。快取（鍵:次數）{1:2, 3:1}。接著 G 2 為 −1，G 3 為 30，3 的次數變 2。",
+    "cells": [
+     "1:2",
+     "3:2"
+    ],
+    "active": [
+     1
+    ],
+    "variables": [
+     [
+      "輸出",
+      "-1, 30"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 4：P 4 淘汰",
+    "description": "此時 1 與 3 次數皆為 2，1 的最近使用時間（3）較早，淘汰 1；放入 4。之後 G 1 為 −1，G 3 為 30（次數 3），最終鍵為 3 4。",
+    "cells": [
+     "3:3",
+     "4:1"
+    ],
+    "active": [
+     0,
+     1
+    ],
+    "variables": [
+     [
+      "最後一行",
+      "3 4"
+     ]
+    ]
+   }
+  ],
+  "python": "import sys\n\n\ndef main():\n    t = sys.stdin.read().split()\n    c, n = int(t[0]), int(t[1])\n    cache = {}  # key -> [value, count, last_time]\n    out = []\n    pos = 2\n    for now in range(1, n + 1):\n        if t[pos] == \"G\":\n            k = int(t[pos + 1])\n            pos += 2\n            if k in cache:\n                e = cache[k]\n                e[1] += 1\n                e[2] = now\n                out.append(str(e[0]))\n            else:\n                out.append(\"-1\")\n        else:\n            k, v = int(t[pos + 1]), int(t[pos + 2])\n            pos += 3\n            if k in cache:\n                e = cache[k]\n                e[0] = v\n                e[1] += 1\n                e[2] = now\n            else:\n                if len(cache) == c:\n                    victim = min(cache, key=lambda x: (cache[x][1], cache[x][2]))\n                    del cache[victim]\n                cache[k] = [v, 1, now]\n    out.append(\" \".join(map(str, sorted(cache))) if cache else \"EMPTY\")\n    print(\"\\n\".join(out))\n\n\nmain()\n",
+  "cpp": "#include <bits/stdc++.h>\nusing namespace std;\nint main() {\n    int c, n;\n    scanf(\"%d %d\", &c, &n);\n    map<int, array<int, 3>> cache;  // key -> {值, 次數, 最近時間}\n    vector<string> out;\n    for (int now = 1; now <= n; now++) {\n        char op[4];\n        scanf(\"%s\", op);\n        if (op[0] == 'G') {\n            int k;\n            scanf(\"%d\", &k);\n            auto it = cache.find(k);\n            if (it != cache.end()) {\n                it->second[1]++;\n                it->second[2] = now;\n                out.push_back(to_string(it->second[0]));\n            } else out.push_back(\"-1\");\n        } else {\n            int k, v;\n            scanf(\"%d %d\", &k, &v);\n            auto it = cache.find(k);\n            if (it != cache.end()) {\n                it->second[0] = v;\n                it->second[1]++;\n                it->second[2] = now;\n            } else {\n                if ((int)cache.size() == c) {\n                    auto best = cache.begin();\n                    for (auto j = cache.begin(); j != cache.end(); ++j)\n                        if (make_pair(j->second[1], j->second[2]) < make_pair(best->second[1], best->second[2])) best = j;\n                    cache.erase(best);\n                }\n                cache[k] = {v, 1, now};\n            }\n        }\n    }\n    string last;\n    for (auto &kv : cache) last += (last.empty() ? \"\" : \" \") + to_string(kv.first);\n    out.push_back(last.empty() ? \"EMPTY\" : last);\n    for (auto &s : out) puts(s.c_str());\n    return 0;\n}\n"
+ },
+ {
+  "code": "d751",
+  "title": "區間內的相異品項數",
+  "topic": "data-structures",
+  "level": "easy",
+  "concept": "區間內不同元素數：小範圍直接去重計數",
+  "goal": "N、Q 都只有 1200，對每個詢問把區間內的值放進集合（或排序去重）即可，總成本約 O(N·Q)。",
+  "explanation": [
+   "這題的限制很小：N、Q ≤ 1200，每次詢問掃描區間最多 1200 個元素，總計約 1.4×10^6 次操作。最直接的方法是對每個詢問建立一個集合 set，把 a[l..r] 逐一放入，答案就是集合大小。不需要莫隊演算法或離線樹狀陣列，那些是 N、Q 達到 10^5 以上才需要的技巧。",
+   "C++ 版本可以把區間複製出來排序再用 unique 去重，也可以把值離散化後用「時間戳記」陣列避免每次清空。種類編號可到 10^9，所以不能直接當陣列索引。選擇簡單且確定正確的做法，正是在已知限制下的好策略；若限制放大，才需要改成離線排序加樹狀陣列。"
+  ],
+  "complexity": "每個詢問 O(r−l+1)（雜湊集合）或 O(len log len)（排序去重），總計不超過約 1.4×10^6 次基本操作，遠在限制內。",
+  "pitfall": "l、r 是 1 起算的閉區間，切片時要用 a[l−1:r]；不同種類以「值」判斷，而非以位置；若題目限制放大就必須改用莫隊或離線樹狀陣列。",
+  "sampleInput": "6 3\n1 2 1 3 2 2\n1 6\n2 4\n5 6\n",
+  "sampleOutput": "3\n3\n1\n",
+  "traceLabel": "以範例 a=[1,2,1,3,2,2] 追蹤",
+  "trace": [
+   {
+    "title": "步驟 1：詢問 (1,6)",
+    "description": "全區間值為 {1,2,3}，答案 3。",
+    "cells": [
+     "1",
+     "2",
+     "1",
+     "3",
+     "2",
+     "2"
+    ],
+    "active": [
+     0,
+     1,
+     2,
+     3,
+     4,
+     5
+    ],
+    "variables": [
+     [
+      "集合",
+      "{1,2,3}"
+     ],
+     [
+      "答案",
+      "3"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 2：詢問 (2,4)",
+    "description": "a[2..4] = 2,1,3，三者互異，答案 3。",
+    "cells": [
+     "1",
+     "2",
+     "1",
+     "3",
+     "2",
+     "2"
+    ],
+    "active": [
+     1,
+     2,
+     3
+    ],
+    "variables": [
+     [
+      "集合",
+      "{2,1,3}"
+     ],
+     [
+      "答案",
+      "3"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 3：詢問 (5,6)",
+    "description": "a[5..6] = 2,2，只有 {2}，答案 1。",
+    "cells": [
+     "1",
+     "2",
+     "1",
+     "3",
+     "2",
+     "2"
+    ],
+    "active": [
+     4,
+     5
+    ],
+    "variables": [
+     [
+      "集合",
+      "{2}"
+     ],
+     [
+      "答案",
+      "1"
+     ]
+    ]
+   }
+  ],
+  "python": "import sys\n\n\ndef main():\n    t = sys.stdin.read().split()\n    n, q = int(t[0]), int(t[1])\n    a = t[2:2 + n]\n    pos = 2 + n\n    out = []\n    for _ in range(q):\n        l, r = int(t[pos]), int(t[pos + 1])\n        pos += 2\n        out.append(str(len(set(a[l - 1:r]))))\n    print(\"\\n\".join(out))\n\n\nmain()\n",
+  "cpp": "#include <bits/stdc++.h>\nusing namespace std;\nint main() {\n    int n, q;\n    scanf(\"%d %d\", &n, &q);\n    vector<long long> a(n);\n    for (auto &x : a) scanf(\"%lld\", &x);\n    while (q--) {\n        int l, r;\n        scanf(\"%d %d\", &l, &r);\n        vector<long long> v(a.begin() + l - 1, a.begin() + r);\n        sort(v.begin(), v.end());\n        v.erase(unique(v.begin(), v.end()), v.end());\n        printf(\"%d\\n\", (int)v.size());\n    }\n    return 0;\n}\n"
+ },
+ {
+  "code": "d752",
+  "title": "水池分段注水與抽水",
+  "topic": "data-structures",
+  "level": "medium",
+  "concept": "區間加法與區間求和：兩個樹狀陣列",
+  "goal": "用兩個樹狀陣列維護差分 d 與 d·(位置)，使得區間加法與前綴和都能在 O(log N) 內完成。",
+  "explanation": [
+   "把陣列用差分 d[i] = a[i] − a[i−1] 表示。對 [l,r] 加 v 等於 d[l] += v、d[r+1] −= v。前綴和 pre(i) = Σ_{j≤i} a[j] = Σ_{j≤i} d[j]·(i−j+1) = (i+1)·Σd[j] − Σ j·d[j]。因此用兩個樹狀陣列 B1 維護 d[j]，B2 維護 j·d[j]，就能 O(log N) 得到 pre(i)。",
+   "這裡實作成：pre(i) = i·sum(B1,i) − sum(B2,i) + base[i]，其中更新 (l,r,v) 時，B1 在 l 加 v、在 r+1 加 −v，B2 在 l 加 v·(l−1)、在 r+1 加 −v·r；base 是初始前綴和。區間和 S l r 為 pre(r) − pre(l−1)。這個式子可以驗證：對 l ≤ i ≤ r 得到 v·(i−l+1)，對 i > r 得到 v·(r−l+1)。沒有任何 S 時輸出 NONE。"
+  ],
+  "complexity": "每次操作 O(log N)。",
+  "pitfall": "B2 的更新是 v·(l−1) 與 −v·r，而不是 v·l；r+1 可能是 N+1，BIT 需忽略或多開；沒有 S 時輸出 NONE；數值用 64 位元。",
+  "sampleInput": "5 5\n1 2 3 4 5\nS 1 5\nA 2 4 10\nS 1 3\nA 1 5 -1\nS 3 5\n",
+  "sampleOutput": "15\n26\n29\n",
+  "traceLabel": "以範例追蹤 S 1 3 與 S 3 5",
+  "trace": [
+   {
+    "title": "步驟 1：初始",
+    "description": "a=[1,2,3,4,5]，S 1 5 = 15。",
+    "cells": [
+     "1",
+     "2",
+     "3",
+     "4",
+     "5"
+    ],
+    "active": [
+     0,
+     1,
+     2,
+     3,
+     4
+    ],
+    "variables": [
+     [
+      "輸出",
+      "15"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 2：A 2 4 10",
+    "description": "a=[1,12,13,14,5]。",
+    "cells": [
+     "1",
+     "12",
+     "13",
+     "14",
+     "5"
+    ],
+    "active": [
+     1,
+     2,
+     3
+    ],
+    "variables": [
+     [
+      "修改",
+      "+10 on 2..4"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 3：S 1 3",
+    "description": "1 + 12 + 13 = 26。",
+    "cells": [
+     "1",
+     "12",
+     "13",
+     "14",
+     "5"
+    ],
+    "active": [
+     0,
+     1,
+     2
+    ],
+    "variables": [
+     [
+      "輸出",
+      "26"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 4：A 1 5 -1、S 3 5",
+    "description": "全部減 1：a=[0,11,12,13,4]；12+13+4 = 29。",
+    "cells": [
+     "0",
+     "11",
+     "12",
+     "13",
+     "4"
+    ],
+    "active": [
+     2,
+     3,
+     4
+    ],
+    "variables": [
+     [
+      "輸出",
+      "29"
+     ]
+    ]
+   }
+  ],
+  "python": "import sys\n\n\ndef main():\n    t = sys.stdin.read().split()\n    n, q = int(t[0]), int(t[1])\n    base = [0] * (n + 1)\n    for i in range(1, n + 1):\n        base[i] = base[i - 1] + int(t[1 + i])\n    b1 = [0] * (n + 2)\n    b2 = [0] * (n + 2)\n\n    def add(b, i, v):\n        while i <= n:\n            b[i] += v\n            i += i & -i\n\n    def qs(b, i):\n        s = 0\n        while i > 0:\n            s += b[i]\n            i -= i & -i\n        return s\n\n    def pre(i):\n        return qs(b1, i) * i - qs(b2, i) + base[i]\n\n    pos = 2 + n\n    out = []\n    for _ in range(q):\n        if t[pos] == \"A\":\n            l, r, v = int(t[pos + 1]), int(t[pos + 2]), int(t[pos + 3])\n            pos += 4\n            add(b1, l, v)\n            add(b1, r + 1, -v)\n            add(b2, l, v * (l - 1))\n            add(b2, r + 1, -v * r)\n        else:\n            l, r = int(t[pos + 1]), int(t[pos + 2])\n            pos += 3\n            out.append(str(pre(r) - pre(l - 1)))\n    print(\"\\n\".join(out) if out else \"NONE\")\n\n\nmain()\n",
+  "cpp": "#include <bits/stdc++.h>\nusing namespace std;\ntypedef long long ll;\nint n;\nll b1[1005], b2[1005], base_[1005];\nvoid add(ll *b, int i, ll v) { for (; i <= n; i += i & -i) b[i] += v; }\nll qs(ll *b, int i) { ll s = 0; for (; i > 0; i -= i & -i) s += b[i]; return s; }\nll pre(int i) { return qs(b1, i) * i - qs(b2, i) + base_[i]; }\nint main() {\n    int q;\n    scanf(\"%d %d\", &n, &q);\n    for (int i = 1; i <= n; i++) { ll x; scanf(\"%lld\", &x); base_[i] = base_[i - 1] + x; }\n    vector<ll> out;\n    while (q--) {\n        char o[4];\n        scanf(\"%s\", o);\n        if (o[0] == 'A') {\n            int l, r;\n            ll v;\n            scanf(\"%d %d %lld\", &l, &r, &v);\n            add(b1, l, v); add(b1, r + 1, -v);\n            add(b2, l, v * (l - 1)); add(b2, r + 1, -v * r);\n        } else {\n            int l, r;\n            scanf(\"%d %d\", &l, &r);\n            out.push_back(pre(r) - pre(l - 1));\n        }\n    }\n    if (out.empty()) puts(\"NONE\");\n    for (ll v : out) printf(\"%lld\\n\", v);\n    return 0;\n}\n"
+ },
+ {
+  "code": "d753",
+  "title": "限距跳台得分",
+  "topic": "dp",
+  "level": "medium",
+  "concept": "滑動視窗最大值優化的 DP：限距跳台",
+  "goal": "令 dp[i] 為抵達第 i 台的最大總分，dp[i] = a[i] + max(dp[i−K..i−1])；用單調佇列維護視窗最大值。",
+  "explanation": [
+   "狀態：dp[i] 表示從第 1 台出發、最後停在第 i 台時能得到的最大分數（含 a[i]）。dp[1] = a[1]。因為每次最多往右跳 K 格，抵達 i 的前一台只可能是 i−K 到 i−1（且至少為 1），所以 dp[i] = a[i] + max_{j∈[i−K,i−1]} dp[j]。答案是 dp[N]。",
+   "直接枚舉 j 的複雜度是 O(N·K)，在 N = 3000 時最多 9×10^6，已可通過；但這是典型「視窗最大值」型態的 DP，可以用單調佇列把每一步轉移降到均攤 O(1)：佇列內保存 dp 遞減的索引，隊首為視窗內最大；計算 dp[i] 前先把索引小於 i−K 的隊首彈出，算完後把 i 放進佇列並從隊尾彈掉 dp 較小者。分數可能為負、總和最大 3000×10^6，使用 64 位元整數。"
+  ],
+  "complexity": "O(N)（單調佇列）；暴力轉移為 O(N·K)。",
+  "pitfall": "dp 必須包含踩過的每一台，包括起點與終點；最大總分可能是負數，初始值不能設成 0；佇列內要彈出已超出 K 距離的舊索引。",
+  "sampleInput": "6 2\n1 -5 2 -4 3 -1\n",
+  "sampleOutput": "5\n",
+  "traceLabel": "以範例 a=[1,−5,2,−4,3,−1]、K=2 追蹤",
+  "trace": [
+   {
+    "title": "步驟 1：dp1",
+    "description": "dp1 = 1。",
+    "cells": [
+     "1",
+     "?",
+     "?",
+     "?",
+     "?",
+     "?"
+    ],
+    "active": [
+     0
+    ],
+    "variables": [
+     [
+      "dp1",
+      "1"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 2：dp2、dp3",
+    "description": "dp2 = −5 + dp1 = −4；dp3 = 2 + max(dp1,dp2) = 3。",
+    "cells": [
+     "1",
+     "-4",
+     "3",
+     "?",
+     "?",
+     "?"
+    ],
+    "active": [
+     1,
+     2
+    ],
+    "variables": [
+     [
+      "dp2",
+      "-4"
+     ],
+     [
+      "dp3",
+      "3"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 3：dp4、dp5",
+    "description": "dp4 = −4 + max(dp2,dp3) = −1；dp5 = 3 + max(dp3,dp4) = 6。",
+    "cells": [
+     "1",
+     "-4",
+     "3",
+     "-1",
+     "6",
+     "?"
+    ],
+    "active": [
+     3,
+     4
+    ],
+    "variables": [
+     [
+      "dp4",
+      "-1"
+     ],
+     [
+      "dp5",
+      "6"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 4：dp6",
+    "description": "dp6 = −1 + max(dp4,dp5) = 5，即答案。",
+    "cells": [
+     "1",
+     "-4",
+     "3",
+     "-1",
+     "6",
+     "5"
+    ],
+    "active": [
+     5
+    ],
+    "variables": [
+     [
+      "答案",
+      "5"
+     ]
+    ]
+   }
+  ],
+  "python": "import sys\nfrom collections import deque\n\n\ndef main():\n    t = sys.stdin.read().split()\n    n, k = int(t[0]), int(t[1])\n    a = [int(x) for x in t[2:2 + n]]\n    dp = [0] * n\n    dp[0] = a[0]\n    dq = deque([0])\n    for i in range(1, n):\n        while dq[0] < i - k:\n            dq.popleft()\n        dp[i] = a[i] + dp[dq[0]]\n        while dq and dp[dq[-1]] <= dp[i]:\n            dq.pop()\n        dq.append(i)\n    print(dp[n - 1])\n\n\nmain()\n",
+  "cpp": "#include <bits/stdc++.h>\nusing namespace std;\ntypedef long long ll;\nint main() {\n    int n, k;\n    scanf(\"%d %d\", &n, &k);\n    vector<ll> a(n), dp(n);\n    for (auto &x : a) scanf(\"%lld\", &x);\n    dp[0] = a[0];\n    deque<int> dq;\n    dq.push_back(0);\n    for (int i = 1; i < n; i++) {\n        while (dq.front() < i - k) dq.pop_front();\n        dp[i] = a[i] + dp[dq.front()];\n        while (!dq.empty() && dp[dq.back()] <= dp[i]) dq.pop_back();\n        dq.push_back(i);\n    }\n    printf(\"%lld\\n\", dp[n - 1]);\n    return 0;\n}\n"
+ },
+ {
+  "code": "d754",
+  "title": "逆向拆橋後的孤島數",
+  "topic": "graphs",
+  "level": "medium",
+  "concept": "逆向處理刪邊：把刪除變成並查集的合併",
+  "goal": "沖毀橋很難維護連通塊，但倒過來「重建橋」就是並查集合併：先建立沒被沖毀的橋，再依相反順序加回被沖毀的橋並記錄塊數。",
+  "explanation": [
+   "並查集擅長「合併」而不擅長「分割」，所以把時間倒過來看：最後一次沖毀之後，剩下的橋是那些根本沒被沖毀的橋。先把這些橋全部合併，得到的連通塊數就是第 K 次沖毀後的答案。接著從 j = K 到 1，依相反順序把橋 p_j 加回去（若兩端在不同塊就合併，塊數減 1），每加完一座，得到的就是第 j−1 次沖毀後的答案。",
+   "最後把這 K+1 個數字反轉成題目要的順序（沖毀前、第 1 次後、…、第 K 次後）。自環（u=v）與重複橋不會讓塊數變化，並查集的「已在同塊就不合併」自然處理。K=0 時最後一行為空行，用以空白分割整份輸入的讀法不會有問題；輸出只有一個數字：初始連通塊數。"
+  ],
+  "complexity": "O((N+M)α(N))。",
+  "pitfall": "要先加入「沒被沖毀」的橋；再依相反順序加回；輸出時順序要反轉；自環與重複橋不影響塊數；K=0 時輸出只有一個數字。",
+  "sampleInput": "5 5 3\n1 2\n2 3\n3 1\n4 5\n3 4\n5 3 1\n",
+  "sampleOutput": "1 2 2 3\n",
+  "traceLabel": "以範例 N=5 追蹤（沖毀 5,3,1）",
+  "trace": [
+   {
+    "title": "步驟 1：倒推起點",
+    "description": "沒被沖毀的橋是 2（2-3）、4（4-5），連通塊 {1},{2,3},{4,5}，共 3 塊，這是第 3 次沖毀後的答案。",
+    "cells": [
+     "{1}",
+     "{2,3}",
+     "{4,5}"
+    ],
+    "active": [
+     0,
+     1,
+     2
+    ],
+    "variables": [
+     [
+      "ans[3]",
+      "3"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 2：加回橋 1",
+    "description": "橋 1 連 1-2，合併 {1} 與 {2,3}，剩 2 塊，是第 2 次沖毀後。",
+    "cells": [
+     "{1,2,3}",
+     "{4,5}"
+    ],
+    "active": [
+     0
+    ],
+    "variables": [
+     [
+      "ans[2]",
+      "2"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 3：加回橋 3",
+    "description": "橋 3 連 3-1，已在同一塊，塊數不變 2，是第 1 次沖毀後。",
+    "cells": [
+     "{1,2,3}",
+     "{4,5}"
+    ],
+    "active": [
+     0
+    ],
+    "variables": [
+     [
+      "ans[1]",
+      "2"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 4：加回橋 5",
+    "description": "橋 5 連 3-4，合併成 1 塊，是沖毀前；反轉後輸出 1 2 2 3。",
+    "cells": [
+     "1",
+     "2",
+     "2",
+     "3"
+    ],
+    "active": [
+     0,
+     1,
+     2,
+     3
+    ],
+    "variables": [
+     [
+      "輸出",
+      "1 2 2 3"
+     ]
+    ]
+   }
+  ],
+  "python": "import sys\n\n\ndef main():\n    t = sys.stdin.read().split()\n    n, m, k = int(t[0]), int(t[1]), int(t[2])\n    eu = [0] * (m + 1)\n    ev = [0] * (m + 1)\n    for i in range(1, m + 1):\n        eu[i], ev[i] = int(t[3 + 2 * (i - 1)]), int(t[4 + 2 * (i - 1)])\n    p = [int(x) for x in t[3 + 2 * m:3 + 2 * m + k]]\n    par = list(range(n + 1))\n\n    def find(x):\n        while par[x] != x:\n            par[x] = par[par[x]]\n            x = par[x]\n        return x\n\n    comps = n\n\n    def link(i):\n        nonlocal comps\n        a, b = find(eu[i]), find(ev[i])\n        if a != b:\n            par[a] = b\n            comps -= 1\n\n    gone = set(p)\n    for i in range(1, m + 1):\n        if i not in gone:\n            link(i)\n    ans = [comps]\n    for j in range(k - 1, -1, -1):\n        link(p[j])\n        ans.append(comps)\n    ans.reverse()\n    print(\" \".join(map(str, ans)))\n\n\nmain()\n",
+  "cpp": "#include <bits/stdc++.h>\nusing namespace std;\nint par[1005];\nint find(int x) {\n    while (par[x] != x) { par[x] = par[par[x]]; x = par[x]; }\n    return x;\n}\nint main() {\n    int n, m, k;\n    scanf(\"%d %d %d\", &n, &m, &k);\n    vector<int> u(m + 1), v(m + 1), p(k);\n    for (int i = 1; i <= m; i++) scanf(\"%d %d\", &u[i], &v[i]);\n    for (auto &x : p) scanf(\"%d\", &x);\n    for (int i = 1; i <= n; i++) par[i] = i;\n    int comps = n;\n    auto link = [&](int i) {\n        int a = find(u[i]), b = find(v[i]);\n        if (a != b) { par[a] = b; comps--; }\n    };\n    vector<char> gone(m + 1, 0);\n    for (int x : p) gone[x] = 1;\n    for (int i = 1; i <= m; i++) if (!gone[i]) link(i);\n    vector<int> ans = {comps};\n    for (int j = k - 1; j >= 0; j--) { link(p[j]); ans.push_back(comps); }\n    reverse(ans.begin(), ans.end());\n    for (size_t i = 0; i < ans.size(); i++) printf(\"%d%c\", ans[i], i + 1 < ans.size() ? ' ' : '\\n');\n    return 0;\n}\n"
+ },
+ {
+  "code": "d755",
+  "title": "兩種距離量尺",
+  "topic": "geometry",
+  "level": "easy",
+  "concept": "曼哈頓距離與切比雪夫距離的公式",
+  "goal": "令 dx=|x1−x2|、dy=|y1−y2|：曼哈頓距離為 dx+dy，棋王距離（八方向）為 max(dx,dy)。",
+  "explanation": [
+   "曼哈頓距離只能上下左右走，水平要走 dx 步、垂直要走 dy 步，總共 dx+dy 步，這已是下限，所以距離就是 dx+dy。八方向移動時，斜走一步可以同時減少 1 的水平與垂直差距：先斜走 min(dx,dy) 步，把較小的那一軸補齊，剩下的 |dx−dy| 步沿較長軸直走，總步數 min + |dx−dy| = max(dx,dy)。且每一步最多讓任一座標變化 1，所以不可能少於 max(dx,dy)。",
+   "座標絕對值到 10^9，差值最大 2×10^9，加起來可到 4×10^9，超出 32 位元有號整數，C++ 必須使用 long long（Python 沒有此問題）。輸出兩個整數以空白分隔。"
+  ],
+  "complexity": "O(1)。",
+  "pitfall": "差值最大 2×10^9，曼哈頓距離最大 4×10^9，C++ 要用 long long；兩個距離都要先取絕對值；輸出順序是曼哈頓在前、棋王距離在後。",
+  "sampleInput": "1 2 4 -2\n",
+  "sampleOutput": "7 4\n",
+  "traceLabel": "以範例 (1,2) → (4,−2) 追蹤",
+  "trace": [
+   {
+    "title": "步驟 1：算座標差",
+    "description": "dx = |1−4| = 3，dy = |2−(−2)| = 4。",
+    "cells": [
+     "dx=3",
+     "dy=4"
+    ],
+    "active": [
+     0,
+     1
+    ],
+    "variables": [
+     [
+      "x",
+      "3"
+     ],
+     [
+      "y",
+      "4"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 2：曼哈頓",
+    "description": "dx + dy = 7。",
+    "cells": [
+     "3",
+     "+",
+     "4",
+     "=",
+     "7"
+    ],
+    "active": [
+     4
+    ],
+    "variables": [
+     [
+      "曼哈頓",
+      "7"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 3：棋王距離",
+    "description": "max(3,4) = 4。",
+    "cells": [
+     "max(3,4)",
+     "=",
+     "4"
+    ],
+    "active": [
+     2
+    ],
+    "variables": [
+     [
+      "棋王",
+      "4"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 4：輸出",
+    "description": "輸出 7 4。",
+    "cells": [
+     "7",
+     "4"
+    ],
+    "active": [
+     0,
+     1
+    ],
+    "variables": [
+     [
+      "輸出",
+      "7 4"
+     ]
+    ]
+   }
+  ],
+  "python": "import sys\n\n\ndef main():\n    x1, y1, x2, y2 = map(int, sys.stdin.read().split())\n    dx = abs(x1 - x2)\n    dy = abs(y1 - y2)\n    print(dx + dy, max(dx, dy))\n\n\nmain()\n",
+  "cpp": "#include <bits/stdc++.h>\nusing namespace std;\nint main() {\n    long long x1, y1, x2, y2;\n    scanf(\"%lld %lld %lld %lld\", &x1, &y1, &x2, &y2);\n    long long dx = llabs(x1 - x2), dy = llabs(y1 - y2);\n    printf(\"%lld %lld\\n\", dx + dy, max(dx, dy));\n    return 0;\n}\n"
+ },
+ {
+  "code": "d756",
+  "title": "燈塔的左右手",
+  "topic": "geometry",
+  "level": "easy",
+  "concept": "叉積的正負：判斷點在有向直線的哪一側",
+  "goal": "計算 (B−A) × (P−A) 的符號：大於 0 在左側、小於 0 在右側、等於 0 在直線上。",
+  "explanation": [
+   "向量 AB 與 AP 的二維叉積 cross = (bx−ax)·(py−ay) − (by−ay)·(px−ax)，其絕對值是以 AB、AP 為邊的平行四邊形面積，正負號表示由 AB 轉到 AP 的方向：逆時針（正）代表 P 在 AB 的左側，順時針（負）代表右側，0 代表三點共線，也就是 P 在整條直線（向兩端無限延伸）上。範例一：A(0,0)、B(4,0)、P(1,1) 得 4·1 − 0·1 = 4 > 0，LEFT。",
+   "座標絕對值至多 10^6，差值最多 2×10^6，兩項乘積最多 4×10^12，超出 32 位元，C++ 要用 long long。因為全部是整數運算，不會有浮點誤差，也就不能用斜率比較（會被除以 0 與誤差困擾）。每筆測資獨立輸出一行。"
+  ],
+  "complexity": "每筆 O(1)，總計 O(T)。",
+  "pitfall": "要用 64 位元整數避免溢位；不能用斜率（垂直線除以 0、浮點誤差）；叉積順序是 (B−A)×(P−A)，反過來左右會互換；「在直線上」包含 P 在線段 AB 延長線上。",
+  "sampleInput": "3\n0 0 4 0 1 1\n0 0 4 0 1 -1\n1 1 3 3 5 5\n",
+  "sampleOutput": "LEFT\nRIGHT\nON\n",
+  "traceLabel": "以範例的三筆測資追蹤",
+  "trace": [
+   {
+    "title": "步驟 1：第 1 筆",
+    "description": "A(0,0)、B(4,0)、P(1,1)：cross = 4×1 − 0×1 = 4 > 0，LEFT。",
+    "cells": [
+     "cross=4"
+    ],
+    "active": [
+     0
+    ],
+    "variables": [
+     [
+      "輸出",
+      "LEFT"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 2：第 2 筆",
+    "description": "P(1,−1)：cross = 4×(−1) − 0 = −4 < 0，RIGHT。",
+    "cells": [
+     "cross=-4"
+    ],
+    "active": [
+     0
+    ],
+    "variables": [
+     [
+      "輸出",
+      "RIGHT"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 3：第 3 筆",
+    "description": "A(1,1)、B(3,3)、P(5,5)：cross = 2×4 − 2×4 = 0，ON。",
+    "cells": [
+     "cross=0"
+    ],
+    "active": [
+     0
+    ],
+    "variables": [
+     [
+      "輸出",
+      "ON"
+     ]
+    ]
+   }
+  ],
+  "python": "import sys\n\n\ndef main():\n    t = sys.stdin.read().split()\n    T = int(t[0])\n    out = []\n    for i in range(T):\n        ax, ay, bx, by, px, py = map(int, t[1 + 6 * i:7 + 6 * i])\n        c = (bx - ax) * (py - ay) - (by - ay) * (px - ax)\n        out.append(\"LEFT\" if c > 0 else \"RIGHT\" if c < 0 else \"ON\")\n    print(\"\\n\".join(out))\n\n\nmain()\n",
+  "cpp": "#include <bits/stdc++.h>\nusing namespace std;\ntypedef long long ll;\nint main() {\n    int T;\n    scanf(\"%d\", &T);\n    while (T--) {\n        ll ax, ay, bx, by, px, py;\n        scanf(\"%lld %lld %lld %lld %lld %lld\", &ax, &ay, &bx, &by, &px, &py);\n        ll c = (bx - ax) * (py - ay) - (by - ay) * (px - ax);\n        puts(c > 0 ? \"LEFT\" : c < 0 ? \"RIGHT\" : \"ON\");\n    }\n    return 0;\n}\n"
+ }
+]

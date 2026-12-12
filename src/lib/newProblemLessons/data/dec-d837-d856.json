@@ -1,0 +1,1501 @@
+[
+ {
+  "code": "d837",
+  "title": "最長連續亮燈",
+  "topic": "basics",
+  "level": "easy",
+  "concept": "最長連續 1：反覆 n &= n>>1，直到變 0 的次數",
+  "goal": "n & (n>>1) 會讓每一段連續 1 的長度減 1，所以重複做到 n 為 0 所需的次數就是最長連續 1 的長度。",
+  "explanation": [
+   "一段長度為 L 的連續 1，和自己右移一位後做 AND，只有前 L-1 個位置兩者都是 1，所以整段縮短一格；長度為 1 的段則完全消失。對所有段同時生效，因此最長的那一段需要的操作次數最多，剛好等於它的長度，其他較短的段更早消失。",
+   "做法就是 count=0；while n：n&=n>>1；count+=1。N=0 直接為 0，不進迴圈。也可以逐位掃描維護目前連續長度。例如 13=1101₂：第一次 1101&0110=0100，第二次 0100&0010=0，共 2 次，與最長連續 1 的長度 2 吻合。N 最大 10^18 約 60 位元，每筆最多 60 次迴圈。"
+  ],
+  "complexity": "每筆 O(log N)。",
+  "pitfall": "N=0 要輸出 0；C++ 要用 64 位元整數；n&(n>>1) 的迴圈次數才是長度，不是 popcount。",
+  "sampleInput": "4\n0\n13\n14\n255\n",
+  "sampleOutput": "0\n2\n3\n8\n",
+  "traceLabel": "範例一：N = 0、13、14、255",
+  "trace": [
+   {
+    "title": "步驟 1：N=13",
+    "description": "13=1101₂：1101&0110=0100，再 0100&0010=0，共 2 次。",
+    "cells": [
+     "1101",
+     "0100",
+     "0"
+    ],
+    "active": [
+     0
+    ],
+    "variables": [
+     [
+      "答案",
+      "2"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 2：N=14",
+    "description": "14=1110₂：1110&0111=0110，0110&0011=0010，0010&0001=0，共 3 次。",
+    "cells": [
+     "1110",
+     "0110",
+     "0010",
+     "0"
+    ],
+    "active": [
+     0
+    ],
+    "variables": [
+     [
+      "答案",
+      "3"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 3：N=255",
+    "description": "255 是 8 個連續 1，需要 8 次。",
+    "cells": [
+     "11111111",
+     "8 次"
+    ],
+    "active": [
+     0
+    ],
+    "variables": [
+     [
+      "答案",
+      "8"
+     ]
+    ]
+   }
+  ],
+  "python": "import sys\n\ndef main():\n    data = sys.stdin.read().split()\n    t = int(data[0])\n    out = []\n    for s in data[1:1 + t]:\n        n = int(s)\n        c = 0\n        while n:\n            n &= n >> 1\n            c += 1\n        out.append(str(c))\n    print(\"\\n\".join(out))\n\nmain()\n",
+  "cpp": "#include <bits/stdc++.h>\nusing namespace std;\nint main() {\n    int t;\n    scanf(\"%d\", &t);\n    while (t--) {\n        unsigned long long n;\n        scanf(\"%llu\", &n);\n        int c = 0;\n        while (n) { n &= n >> 1; c++; }\n        printf(\"%d\\n\", c);\n    }\n    return 0;\n}\n"
+ },
+ {
+  "code": "d838",
+  "title": "湊出恰好 S 的禮盒組合",
+  "topic": "search",
+  "level": "easy",
+  "concept": "位元遮罩枚舉子集：用 lowbit 遞推每個子集的總價",
+  "goal": "枚舉 0..2^n-1 的每個遮罩；總價 sum[mask] = sum[mask 去掉最低位的 1] + 該位置的價格；統計 sum == S 的遮罩數。",
+  "explanation": [
+   "n≤16，所有子集只有 65536 個，可以直接枚舉。每個整數 mask 的第 i 位為 1 代表選第 i 個禮盒；題目把不同編號視為不同，所以不同遮罩就是不同方案，不需要去重。",
+   "如果每個遮罩都重新掃 n 個位元是 65536×16 約 100 萬次，仍可接受；更快的做法是遞推：sum[mask]=sum[mask&(mask-1)]+v[最低位的位置]，每個遮罩 O(1)。sum[0]=0 對應空集合，S≥1，所以不會被計入。範例一 2 3 5、S=5：{2,3} 與 {5} 兩個遮罩符合，答案 2；範例二四個 1 要湊 4，只有全選，答案 1。"
+  ],
+  "complexity": "O(2^n)。",
+  "pitfall": "不同編號即使價格相同也算不同方案，所以不能去重；空集合總價 0，S≥1 不會被計入；用 lowbit 遞推可避免 O(n·2^n)。",
+  "sampleInput": "3 5\n2 3 5\n",
+  "sampleOutput": "2\n",
+  "traceLabel": "範例一：n=3，S=5，價格 2 3 5",
+  "trace": [
+   {
+    "title": "步驟 1：枚舉遮罩",
+    "description": "共 2^3=8 個遮罩，各自算出總價：0,2,3,5,5,7,8,10。",
+    "cells": [
+     "000:0",
+     "001:2",
+     "010:3",
+     "011:5",
+     "100:5",
+     "101:7",
+     "110:8",
+     "111:10"
+    ],
+    "active": [
+     3,
+     4
+    ],
+    "variables": [
+     [
+      "S",
+      "5"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 2：挑出等於 S",
+    "description": "遮罩 011（2+3）與 100（5）總價為 5。",
+    "cells": [
+     "011",
+     "100"
+    ],
+    "active": [
+     0,
+     1
+    ],
+    "variables": [
+     [
+      "count",
+      "2"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 3：輸出",
+    "description": "共 2 種方案。",
+    "cells": [
+     "答案 2"
+    ],
+    "active": [
+     0
+    ],
+    "variables": [
+     [
+      "答案",
+      "2"
+     ]
+    ]
+   }
+  ],
+  "python": "import sys\n\ndef main():\n    data = sys.stdin.read().split()\n    n, s = int(data[0]), int(data[1])\n    v = [int(x) for x in data[2:2 + n]]\n    tot = [0] * (1 << n)\n    cnt = 0\n    for mask in range(1, 1 << n):\n        low = mask & -mask\n        tot[mask] = tot[mask ^ low] + v[low.bit_length() - 1]\n        if tot[mask] == s:\n            cnt += 1\n    print(cnt)\n\nmain()\n",
+  "cpp": "#include <bits/stdc++.h>\nusing namespace std;\nint main() {\n    int n, s;\n    scanf(\"%d %d\", &n, &s);\n    vector<int> v(n);\n    for (auto &x : v) scanf(\"%d\", &x);\n    vector<int> tot(1 << n, 0);\n    int cnt = 0;\n    for (int mask = 1; mask < (1 << n); mask++) {\n        int low = __builtin_ctz(mask);\n        tot[mask] = tot[mask & (mask - 1)] + v[low];\n        if (tot[mask] == s) cnt++;\n    }\n    printf(\"%d\\n\", cnt);\n    return 0;\n}\n"
+ },
+ {
+  "code": "d839",
+  "title": "格雷碼旋鈕",
+  "topic": "basics",
+  "level": "easy",
+  "concept": "格雷碼：正向 n^(n>>1)，反向用前綴 XOR 還原",
+  "goal": "類型 1 直接算 x^(x>>1)；類型 2 令 n=x，反覆 n ^= n>>1、n ^= n>>2 …或逐位累積前綴 XOR 還原。",
+  "explanation": [
+   "正向轉換題目已經給了公式 g(n)=n^(n>>1)。反向則要利用 g 的位元關係：g 的第 i 位等於 n 的第 i 位 XOR 第 i+1 位，因此 n 的第 i 位等於 g 的第 i 位 XOR n 的第 i+1 位，也就是從最高位往下做前綴 XOR。",
+   "實作上可以 n=0；while x：n^=x；x>>=1，這會把 x、x>>1、x>>2…全部 XOR 起來，剛好是從高位累積的前綴 XOR。x 最大 10^18 約 60 位元，用 64 位元整數即可。範例 g(5)=5^2=7；反推 x=7：7^3^1=5；反推 x=6：6^3^1=4。"
+  ],
+  "complexity": "每筆 O(log x)。",
+  "pitfall": "反向不是再套一次 x^(x>>1)，那樣只會還原一半；要累積所有右移的 XOR；使用 64 位元型別。",
+  "sampleInput": "4\n1 0\n1 5\n2 7\n2 6\n",
+  "sampleOutput": "0\n7\n5\n4\n",
+  "traceLabel": "範例一：1 0、1 5、2 7、2 6",
+  "trace": [
+   {
+    "title": "步驟 1：g(5)",
+    "description": "5=101₂，5>>1=010₂，XOR = 111₂ = 7。",
+    "cells": [
+     "101",
+     "010",
+     "111"
+    ],
+    "active": [
+     2
+    ],
+    "variables": [
+     [
+      "答案",
+      "7"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 2：反推 7",
+    "description": "7^(7>>1)=7^3=4，4^(7>>2)=4^1=5，所以 n=5。",
+    "cells": [
+     "7",
+     "3",
+     "1",
+     "5"
+    ],
+    "active": [
+     3
+    ],
+    "variables": [
+     [
+      "答案",
+      "5"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 3：反推 6",
+    "description": "6^3=5，5^1=4，所以 n=4。",
+    "cells": [
+     "6",
+     "3",
+     "1",
+     "4"
+    ],
+    "active": [
+     3
+    ],
+    "variables": [
+     [
+      "答案",
+      "4"
+     ]
+    ]
+   }
+  ],
+  "python": "import sys\n\ndef main():\n    data = sys.stdin.read().split()\n    q = int(data[0])\n    out = []\n    for i in range(q):\n        t, x = int(data[1 + 2 * i]), int(data[2 + 2 * i])\n        if t == 1:\n            out.append(str(x ^ (x >> 1)))\n        else:\n            n = 0\n            while x:\n                n ^= x\n                x >>= 1\n            out.append(str(n))\n    print(\"\\n\".join(out))\n\nmain()\n",
+  "cpp": "#include <bits/stdc++.h>\nusing namespace std;\nint main() {\n    int q;\n    scanf(\"%d\", &q);\n    while (q--) {\n        int t;\n        unsigned long long x;\n        scanf(\"%d %llu\", &t, &x);\n        if (t == 1) printf(\"%llu\\n\", x ^ (x >> 1));\n        else {\n            unsigned long long n = 0;\n            while (x) { n ^= x; x >>= 1; }\n            printf(\"%llu\\n\", n);\n        }\n    }\n    return 0;\n}\n"
+ },
+ {
+  "code": "d840",
+  "title": "最強默契組合",
+  "topic": "data-structures",
+  "level": "medium",
+  "concept": "最大 XOR 配對：由高位到低位，用前綴集合貪心決定答案每一位",
+  "goal": "由第 29 位到第 0 位，嘗試把答案該位設為 1：把所有數的高位前綴放進集合，檢查是否存在兩個前綴 p、q 使 p^q 等於目標前綴。",
+  "explanation": [
+   "n≤1500 時直接 O(n²) 也可行，但標準的 O(30·n) 做法更值得學。答案的高位比低位重要，所以從最高位往下決定：假設已決定的前綴是 ans，嘗試 cand=ans|(1<<b)。把每個 a_i 右移 b 位得到前綴集合，若存在 p、q 在集合內且 p^q=cand>>b，就接受這一位（利用 p^t 是否在集合內即可）。",
+   "因為 cand>>b 至少含最高的那一位 1，所以 p≠q，也就是兩個不同的元素（相同能力值的兩人只會得到 0）。範例 3 10 5 25：第 4 位得 16（前綴 1 與 0）、第 3 位得 24、第 2 位得 28（來自 5 與 25 的前綴 1 與 6），第 1、0 位都找不到，所以答案 28。若所有人能力值相同，任何 cand 都失敗，答案 0。"
+  ],
+  "complexity": "O(30·n)。",
+  "pitfall": "不同選手能力值可以相同，答案可能為 0；前綴要右移 b 位而非遮罩低位；每次是檢查 p^target 是否在集合內。",
+  "sampleInput": "4\n3 10 5 25\n",
+  "sampleOutput": "28\n",
+  "traceLabel": "範例一：3 10 5 25",
+  "trace": [
+   {
+    "title": "步驟 1：第 4 位",
+    "description": "前綴(>>4) 為 0,0,0,1，0^1=1 = 目標，接受，ans=16。",
+    "cells": [
+     "0",
+     "0",
+     "0",
+     "1"
+    ],
+    "active": [
+     3
+    ],
+    "variables": [
+     [
+      "ans",
+      "16"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 2：第 3、2 位",
+    "description": "第 3 位目標 3：前綴 0,1,0,3 中 0^3 成立 → 24；第 2 位目標 7：前綴 0,2,1,6 中 1^6=7 成立 → 28。",
+    "cells": [
+     "ans=24",
+     "ans=28"
+    ],
+    "active": [
+     1
+    ],
+    "variables": [
+     [
+      "ans",
+      "28"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 3：第 1、0 位",
+    "description": "目標 15 與 29 都找不到配對，答案維持 28。",
+    "cells": [
+     "15 ×",
+     "29 ×",
+     "答案 28"
+    ],
+    "active": [
+     2
+    ],
+    "variables": [
+     [
+      "答案",
+      "28"
+     ]
+    ]
+   }
+  ],
+  "python": "import sys\n\ndef main():\n    data = sys.stdin.read().split()\n    n = int(data[0])\n    a = [int(x) for x in data[1:1 + n]]\n    ans = 0\n    for b in range(29, -1, -1):\n        cand = ans | (1 << b)\n        pre = {x >> b for x in a}\n        t = cand >> b\n        if any((p ^ t) in pre for p in pre):\n            ans = cand\n    print(ans)\n\nmain()\n",
+  "cpp": "#include <bits/stdc++.h>\nusing namespace std;\nint main() {\n    int n;\n    scanf(\"%d\", &n);\n    vector<int> a(n);\n    for (auto &x : a) scanf(\"%d\", &x);\n    int ans = 0;\n    for (int b = 29; b >= 0; b--) {\n        int cand = ans | (1 << b), t = cand >> b;\n        unordered_set<int> pre;\n        for (int x : a) pre.insert(x >> b);\n        for (int p : pre) if (pre.count(p ^ t)) { ans = cand; break; }\n    }\n    printf(\"%d\\n\", ans);\n    return 0;\n}\n"
+ },
+ {
+  "code": "d841",
+  "title": "區間連續與運算",
+  "topic": "basics",
+  "level": "medium",
+  "concept": "區間 AND：保留 L 與 R 的共同二進位前綴",
+  "goal": "反覆把 L、R 同時右移直到相等，記錄移位次數 s，答案是 L << s。",
+  "explanation": [
+   "區間 [L,R] 內所有數 AND 的結果，只有「每個數在該位元都是 1」才會保留 1。若 L<R，則在 L、R 第一個不同的位元上，L 是 0、R 是 1，介於其間必然會經過「該位 0 到 1」的進位，使得該位元以及它之後的所有低位都至少有一個數為 0，結果都是 0。",
+   "所以只有 L 與 R 的共同前綴會保留。實作上每次把 L、R 右移一位並記錄次數，直到 L==R（共同前綴），最後再左移回去：ans=L<<shift。範例 5..7 = 101,110,111：右移兩次後兩者都是 1，答案 1<<2=4；L=R 時沒有移位，答案就是 L；0..100 的共同前綴為 0，答案 0。"
+  ],
+  "complexity": "每筆 O(log R)。",
+  "pitfall": "L=R 時答案就是 L；必須用 64 位元整數；不要逐一 AND 整個區間（長度可達 10^18）。",
+  "sampleInput": "3\n5 7\n10 10\n0 100\n",
+  "sampleOutput": "4\n10\n0\n",
+  "traceLabel": "範例一：5 7、10 10、0 100",
+  "trace": [
+   {
+    "title": "步驟 1：5..7",
+    "description": "5=101、7=111，各右移 1 次得 2、3，再右移 1 次得 1、1，相等，shift=2，答案 1<<2=4。",
+    "cells": [
+     "101",
+     "111",
+     "1",
+     "4"
+    ],
+    "active": [
+     3
+    ],
+    "variables": [
+     [
+      "shift",
+      "2"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 2：10..10",
+    "description": "L=R，沒有移位，答案 10。",
+    "cells": [
+     "10"
+    ],
+    "active": [
+     0
+    ],
+    "variables": [
+     [
+      "答案",
+      "10"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 3：0..100",
+    "description": "共同前綴為 0，答案 0。",
+    "cells": [
+     "0"
+    ],
+    "active": [
+     0
+    ],
+    "variables": [
+     [
+      "答案",
+      "0"
+     ]
+    ]
+   }
+  ],
+  "python": "import sys\n\ndef main():\n    data = sys.stdin.read().split()\n    q = int(data[0])\n    out = []\n    for i in range(q):\n        l, r = int(data[1 + 2 * i]), int(data[2 + 2 * i])\n        s = 0\n        while l != r:\n            l >>= 1\n            r >>= 1\n            s += 1\n        out.append(str(l << s))\n    print(\"\\n\".join(out))\n\nmain()\n",
+  "cpp": "#include <bits/stdc++.h>\nusing namespace std;\nint main() {\n    int q;\n    scanf(\"%d\", &q);\n    while (q--) {\n        unsigned long long l, r;\n        scanf(\"%llu %llu\", &l, &r);\n        int s = 0;\n        while (l != r) { l >>= 1; r >>= 1; s++; }\n        printf(\"%llu\\n\", l << s);\n    }\n    return 0;\n}\n"
+ },
+ {
+  "code": "d842",
+  "title": "連號 XOR 快算",
+  "topic": "basics",
+  "level": "medium",
+  "concept": "0 到 n 的 XOR 有週期 4：用 f(R) ^ f(L-1)",
+  "goal": "f(n)=0^1^…^n 依 n mod 4 為 n、1、n+1、0；答案為 f(R)^f(L-1)。",
+  "explanation": [
+   "先看小例子：f(0)=0，f(1)=1，f(2)=3，f(3)=0，f(4)=4，f(5)=1，f(6)=7，f(7)=0。可以觀察 4k 到 4k+3 這四個數，除了最低兩位以外的高位完全相同、出現偶數次互相抵銷，低兩位 0,1,2,3 的 XOR 為 0，所以每滿 4 個數的區塊 XOR 為 0，f(n) 只與 n mod 4 有關：n mod 4=0 得 n、=1 得 1、=2 得 n+1、=3 得 0。",
+   "區間 [L,R] 的 XOR 利用前綴性質（相同的數 XOR 兩次抵消）得到 f(R)^f(L-1)。範例 5..10：f(10)=11、f(4)=4，11^4=15。因為 n 可達 10^18，只要 O(1) 公式即可，C++ 用 64 位元整數。"
+  ],
+  "complexity": "每筆 O(1)。",
+  "pitfall": "是 f(L-1) 而不是 f(L)；f(n) 在 n mod 4=2 時為 n+1，不是 n；用 64 位元整數。",
+  "sampleInput": "3\n1 3\n4 4\n5 10\n",
+  "sampleOutput": "0\n4\n15\n",
+  "traceLabel": "範例一：1 3、4 4、5 10",
+  "trace": [
+   {
+    "title": "步驟 1：1..3",
+    "description": "f(3)=0，f(0)=0，答案 0。",
+    "cells": [
+     "f(3)=0",
+     "f(0)=0"
+    ],
+    "active": [
+     0,
+     1
+    ],
+    "variables": [
+     [
+      "答案",
+      "0"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 2：4..4",
+    "description": "f(4)=4，f(3)=0，答案 4。",
+    "cells": [
+     "f(4)=4",
+     "f(3)=0"
+    ],
+    "active": [
+     0
+    ],
+    "variables": [
+     [
+      "答案",
+      "4"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 3：5..10",
+    "description": "f(10)=11，f(4)=4，11^4=15。",
+    "cells": [
+     "f(10)=11",
+     "f(4)=4",
+     "15"
+    ],
+    "active": [
+     2
+    ],
+    "variables": [
+     [
+      "答案",
+      "15"
+     ]
+    ]
+   }
+  ],
+  "python": "import sys\n\ndef f(n):\n    r = n % 4\n    if r == 0:\n        return n\n    if r == 1:\n        return 1\n    if r == 2:\n        return n + 1\n    return 0\n\ndef main():\n    data = sys.stdin.read().split()\n    q = int(data[0])\n    out = []\n    for i in range(q):\n        l, r = int(data[1 + 2 * i]), int(data[2 + 2 * i])\n        out.append(str(f(r) ^ f(l - 1)))\n    print(\"\\n\".join(out))\n\nmain()\n",
+  "cpp": "#include <bits/stdc++.h>\nusing namespace std;\ntypedef unsigned long long ull;\null f(ull n) {\n    switch (n % 4) {\n        case 0: return n;\n        case 1: return 1;\n        case 2: return n + 1;\n        default: return 0;\n    }\n}\nint main() {\n    int q;\n    scanf(\"%d\", &q);\n    while (q--) {\n        ull l, r;\n        scanf(\"%llu %llu\", &l, &r);\n        printf(\"%llu\\n\", f(r) ^ f(l - 1));\n    }\n    return 0;\n}\n"
+ },
+ {
+  "code": "d843",
+  "title": "亮燈總帳",
+  "topic": "number-theory",
+  "level": "medium",
+  "concept": "逐位統計：每個位元在 0..N 中為 1 的次數有週期規律",
+  "goal": "對每個位元 b：每 2^(b+1) 個數中有 2^b 個是 1；把 N+1 拆成完整週期加上餘下的部分，各位元的貢獻相加。",
+  "explanation": [
+   "把 popcount 總和拆成「每一個位元位置各自貢獻多少個 1」。第 b 位在 0,1,2,… 中的樣子是 2^b 個 0 接著 2^b 個 1，週期為 2^(b+1)。在 [0,N] 共 N+1 個數中，完整週期有 (N+1)//2^(b+1) 個，每個貢獻 2^b 個 1；最後不足一個週期的餘數 r=(N+1)%2^(b+1) 裡，前 2^b 個是 0，所以多出 max(0, r-2^b) 個 1。",
+   "把所有位元 b（0..60）的貢獻加起來就是答案。範例 N=3：N+1=4，b=0 週期 2 → 2 個週期各 1 個 = 2；b=1 週期 4 → 1 個週期 2 個 = 2；總和 4。重要的是答案可達約 3×10^19，超過 unsigned long long 的最大值 1.8×10^19（第二範例的答案就是 29761222783429247000），C++ 必須使用 __int128 並自行輸出。"
+  ],
+  "complexity": "每筆 O(log N)。",
+  "pitfall": "答案會超過 64 位元，C++ 要用 unsigned __int128；0 的 popcount 為 0，所以算 0..N 與 1..N 相同；N+1 本身可能是 10^18+1，要用 64 位元。",
+  "sampleInput": "3\n1\n3\n10\n",
+  "sampleOutput": "1\n4\n17\n",
+  "traceLabel": "範例一：N = 1、3、10",
+  "trace": [
+   {
+    "title": "步驟 1：N=1",
+    "description": "只有 1，popcount 為 1，答案 1。",
+    "cells": [
+     "1"
+    ],
+    "active": [
+     0
+    ],
+    "variables": [
+     [
+      "答案",
+      "1"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 2：N=3",
+    "description": "b=0 貢獻 2，b=1 貢獻 2，總和 4。",
+    "cells": [
+     "b0:2",
+     "b1:2",
+     "總和 4"
+    ],
+    "active": [
+     2
+    ],
+    "variables": [
+     [
+      "答案",
+      "4"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 3：N=10",
+    "description": "N+1=11：b0 貢獻 5、b1 貢獻 5、b2 貢獻 4、b3 貢獻 3，相加得 17。",
+    "cells": [
+     "b0:5",
+     "b1:5",
+     "b2:4",
+     "b3:3→共17"
+    ],
+    "active": [
+     3
+    ],
+    "variables": [
+     [
+      "答案",
+      "17"
+     ]
+    ]
+   }
+  ],
+  "python": "import sys\n\ndef main():\n    data = sys.stdin.read().split()\n    q = int(data[0])\n    out = []\n    for s in data[1:1 + q]:\n        n = int(s) + 1\n        total = 0\n        for b in range(62):\n            p = 1 << (b + 1)\n            total += (n // p) * (1 << b) + max(0, n % p - (1 << b))\n        out.append(str(total))\n    print(\"\\n\".join(out))\n\nmain()\n",
+  "cpp": "#include <bits/stdc++.h>\nusing namespace std;\ntypedef unsigned __int128 u128;\nint main() {\n    int q;\n    scanf(\"%d\", &q);\n    while (q--) {\n        unsigned long long n;\n        scanf(\"%llu\", &n);\n        u128 m = (u128)n + 1, total = 0;\n        for (int b = 0; b < 62; b++) {\n            u128 p = (u128)1 << (b + 1), h = (u128)1 << b;\n            total += (m / p) * h;\n            u128 r = m % p;\n            if (r > h) total += r - h;\n        }\n        string s;\n        if (total == 0) s = \"0\";\n        while (total > 0) { s += char('0' + (int)(total % 10)); total /= 10; }\n        reverse(s.begin(), s.end());\n        printf(\"%s\\n\", s.c_str());\n    }\n    return 0;\n}\n"
+ },
+ {
+  "code": "d844",
+  "title": "異或值恰為 K 的連續段",
+  "topic": "data-structures",
+  "level": "medium",
+  "concept": "前綴 XOR + 計數表：p_r ^ p_l-1 = K 等價於 p_l-1 = p_r ^ K",
+  "goal": "令前綴 XOR p_0=0，p_i=a_1^…^a_i；對每個 r，答案加上 count[p_r ^ K]，再把 p_r 加入計數表。",
+  "explanation": [
+   "區間 [l,r] 的 XOR 等於 p_r ^ p_{l-1}，因為共同的前綴在 XOR 兩次後抵消。要求它等於 K，等價於 p_{l-1} = p_r ^ K。所以掃描 r 時，只要知道前面有多少個前綴值等於 p_r^K 即可。",
+   "用字典記錄每個前綴值出現的次數，初始放入 p_0=0。對每個 r：先把 count[p_r^K] 加到答案，再把 p_r 放進字典（順序不能反，因為 l-1 必須嚴格小於 r，即 l≤r）。範例 4 6 / 4 2 2 6：前綴為 0,4,6,4,2；r=2 時 6^6=0 出現 1 次；r=4 時 2^6=4 出現 2 次，總共 3 個區間。K=0 時要注意區間必須非空，這個順序恰好保證了。"
+  ],
+  "complexity": "O(n)（雜湊表）。",
+  "pitfall": "要先查詢再插入目前的前綴，否則會把空區間算進來（K=0 時尤其明顯）；p_0=0 必須先放進表；答案最多 n(n+1)/2，需用 64 位元。",
+  "sampleInput": "4 6\n4 2 2 6\n",
+  "sampleOutput": "3\n",
+  "traceLabel": "範例一：n=4，K=6，a = 4 2 2 6",
+  "trace": [
+   {
+    "title": "步驟 1：前綴",
+    "description": "p = 0,4,6,4,2。",
+    "cells": [
+     "0",
+     "4",
+     "6",
+     "4",
+     "2"
+    ],
+    "active": [
+     0
+    ],
+    "variables": [
+     [
+      "K",
+      "6"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 2：r=2 與 r=4",
+    "description": "r=2：p=6，6^6=0 已出現 1 次；r=4：p=2，2^6=4 已出現 2 次（p_1、p_3）。",
+    "cells": [
+     "+1",
+     "+2"
+    ],
+    "active": [
+     0,
+     1
+    ],
+    "variables": [
+     [
+      "ans",
+      "3"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 3：其他 r",
+    "description": "r=1：4^6=2 未出現；r=3：4^6=2 未出現；答案 3。",
+    "cells": [
+     "r=1:0",
+     "r=3:0",
+     "答案 3"
+    ],
+    "active": [
+     2
+    ],
+    "variables": [
+     [
+      "答案",
+      "3"
+     ]
+    ]
+   }
+  ],
+  "python": "import sys\nfrom collections import defaultdict\n\ndef main():\n    data = sys.stdin.read().split()\n    n, k = int(data[0]), int(data[1])\n    cnt = defaultdict(int)\n    cnt[0] = 1\n    p = ans = 0\n    for x in data[2:2 + n]:\n        p ^= int(x)\n        ans += cnt[p ^ k]\n        cnt[p] += 1\n    print(ans)\n\nmain()\n",
+  "cpp": "#include <bits/stdc++.h>\nusing namespace std;\nint main() {\n    int n, k;\n    scanf(\"%d %d\", &n, &k);\n    vector<int> cnt(1 << 20, 0);\n    cnt[0] = 1;\n    int p = 0;\n    long long ans = 0;\n    for (int i = 0; i < n; i++) {\n        int x;\n        scanf(\"%d\", &x);\n        p ^= x;\n        ans += cnt[p ^ k];\n        cnt[p]++;\n    }\n    printf(\"%lld\\n\", ans);\n    return 0;\n}\n"
+ },
+ {
+  "code": "d845",
+  "title": "任務指派最低成本",
+  "topic": "dp",
+  "level": "medium",
+  "concept": "指派問題的狀態壓縮 DP：dp[mask] 為前 popcount(mask) 位員工用掉任務集合 mask 的最小成本",
+  "goal": "dp[0]=0；對每個 mask，令 i=popcount(mask)（下一個要指派的員工），枚舉未使用的任務 j，更新 dp[mask|1<<j]。答案 dp[2^n-1]。",
+  "explanation": [
+   "暴力枚舉所有 n! 種指派在 n=12 時有 4.8 億種，太慢。觀察到：決定第 i 位員工的任務時，只需要知道「哪些任務已被前面的員工用掉」，不需要知道誰用了哪個。所以狀態只有一個集合，用 n 位元遮罩表示，共 2^n 種。",
+   "dp[mask] 代表前 popcount(mask) 位員工已經分配完、使用的任務集合為 mask 時的最小總成本。轉移：員工 i=popcount(mask) 選一個不在 mask 的任務 j，dp[mask|(1<<j)]=min(dp[mask]+c[i][j])。總狀態 2^12=4096，每個狀態最多 12 個轉移，約 5 萬次運算。範例一 n=3：最佳是員工 1→任務 2（2）、員工 2→任務 1（2）、員工 3→任務 3（1），共 5。"
+  ],
+  "complexity": "O(n·2^n)。",
+  "pitfall": "員工編號由 popcount(mask) 決定，不需要額外維度；初始 dp 要設為無限大，只有 dp[0]=0；答案是全滿遮罩，不是所有 mask 的最小值。",
+  "sampleInput": "3\n4 2 8\n2 3 7\n5 8 1\n",
+  "sampleOutput": "5\n",
+  "traceLabel": "範例一：n=3，成本矩陣 4 2 8 / 2 3 7 / 5 8 1",
+  "trace": [
+   {
+    "title": "步驟 1：員工 1",
+    "description": "mask=000，員工 1 可選任務 1、2、3：dp[001]=4、dp[010]=2、dp[100]=8。",
+    "cells": [
+     "dp[001]=4",
+     "dp[010]=2",
+     "dp[100]=8"
+    ],
+    "active": [
+     1
+    ],
+    "variables": [
+     [
+      "popcount",
+      "0"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 2：員工 2",
+    "description": "從 dp[010]=2 出發，員工 2 選任務 1 得 dp[011]=2+2=4；選任務 3 得 dp[110]=2+7=9。",
+    "cells": [
+     "dp[011]=4",
+     "dp[110]=9"
+    ],
+    "active": [
+     0
+    ],
+    "variables": [
+     [
+      "popcount",
+      "1"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 3：員工 3",
+    "description": "dp[011]=4 + c[3][3]=1 → dp[111]=5，這是最小值，答案 5。",
+    "cells": [
+     "dp[111]=5"
+    ],
+    "active": [
+     0
+    ],
+    "variables": [
+     [
+      "答案",
+      "5"
+     ]
+    ]
+   }
+  ],
+  "python": "import sys\n\ndef main():\n    data = sys.stdin.read().split()\n    n = int(data[0])\n    c = [[int(data[1 + i * n + j]) for j in range(n)] for i in range(n)]\n    INF = float(\"inf\")\n    dp = [INF] * (1 << n)\n    dp[0] = 0\n    for mask in range(1 << n):\n        if dp[mask] == INF:\n            continue\n        i = bin(mask).count(\"1\")\n        if i == n:\n            continue\n        for j in range(n):\n            if not mask >> j & 1:\n                nm = mask | (1 << j)\n                v = dp[mask] + c[i][j]\n                if v < dp[nm]:\n                    dp[nm] = v\n    print(dp[(1 << n) - 1])\n\nmain()\n",
+  "cpp": "#include <bits/stdc++.h>\nusing namespace std;\nint main() {\n    int n;\n    scanf(\"%d\", &n);\n    vector<vector<int>> c(n, vector<int>(n));\n    for (auto &r : c) for (auto &x : r) scanf(\"%d\", &x);\n    const int INF = 1e9;\n    vector<int> dp(1 << n, INF);\n    dp[0] = 0;\n    for (int mask = 0; mask < (1 << n); mask++) {\n        if (dp[mask] >= INF) continue;\n        int i = __builtin_popcount(mask);\n        if (i == n) continue;\n        for (int j = 0; j < n; j++)\n            if (!(mask >> j & 1))\n                dp[mask | (1 << j)] = min(dp[mask | (1 << j)], dp[mask] + c[i][j]);\n    }\n    printf(\"%d\\n\", dp[(1 << n) - 1]);\n    return 0;\n}\n"
+ },
+ {
+  "code": "d846",
+  "title": "平衡三進位天平",
+  "topic": "number-theory",
+  "level": "medium",
+  "concept": "平衡三進位轉換：餘數為 2 時寫成 T 並進位",
+  "goal": "反覆取 r=n mod 3（取 0..2）：r=0 寫 0；r=1 寫 1；r=2 寫 T 並把 n 加 1；然後 n=n//3，最後反轉輸出。",
+  "explanation": [
+   "一般三進位的數字是 0、1、2，平衡三進位把 2 改寫為 3-1，也就是「向上一位進 1，本位寫 -1」。所以每一步看 n mod 3：餘 0、1 與一般三進位相同；餘 2 時本位寫 T（-1），並讓剩下的商多加 1，即 n=(n+1)//3。",
+   "負數不需要特別處理：只要用「數學上的 mod」（結果恆為 0..2）就能產生同樣的結果，例如 -2：-2 mod 3=1 → 寫 1，n=(-2-1)/3=-1；-1 mod 3=2 → 寫 T，n=(-1+1)/3=0，反轉得 T1。注意 C++ 的 % 對負數會回傳負值，需自己轉成 0..2。範例 8：餘 2 → T，n=3；餘 0 → 0，n=1；餘 1 → 1，得 10T = 9-1=8。"
+  ],
+  "complexity": "每筆 O(log N)。",
+  "pitfall": "C++ 的負數取餘要轉換為 ((n%3)+3)%3；餘 2 時要先加 1 再除；N=0 輸出 0 不是空字串。",
+  "sampleInput": "5\n0\n1\n2\n-2\n8\n",
+  "sampleOutput": "0\n1\n1T\nT1\n10T\n",
+  "traceLabel": "範例一：N = 8",
+  "trace": [
+   {
+    "title": "步驟 1：8 mod 3 = 2",
+    "description": "寫 T，n=(8+1)/3=3。",
+    "cells": [
+     "T"
+    ],
+    "active": [
+     0
+    ],
+    "variables": [
+     [
+      "n",
+      "3"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 2：3 mod 3 = 0",
+    "description": "寫 0，n=1。",
+    "cells": [
+     "0",
+     "T"
+    ],
+    "active": [
+     0
+    ],
+    "variables": [
+     [
+      "n",
+      "1"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 3：1 mod 3 = 1",
+    "description": "寫 1，n=0，反轉得 10T。",
+    "cells": [
+     "1",
+     "0",
+     "T"
+    ],
+    "active": [
+     0,
+     1,
+     2
+    ],
+    "variables": [
+     [
+      "答案",
+      "10T"
+     ]
+    ]
+   }
+  ],
+  "python": "import sys\n\ndef conv(n):\n    if n == 0:\n        return \"0\"\n    out = []\n    while n != 0:\n        r = n % 3\n        if r == 0:\n            out.append(\"0\")\n        elif r == 1:\n            out.append(\"1\")\n            n -= 1\n        else:\n            out.append(\"T\")\n            n += 1\n        n //= 3\n    return \"\".join(reversed(out))\n\ndef main():\n    data = sys.stdin.read().split()\n    t = int(data[0])\n    print(\"\\n\".join(conv(int(x)) for x in data[1:1 + t]))\n\nmain()\n",
+  "cpp": "#include <bits/stdc++.h>\nusing namespace std;\nint main() {\n    int t;\n    scanf(\"%d\", &t);\n    while (t--) {\n        long long n;\n        scanf(\"%lld\", &n);\n        if (n == 0) { puts(\"0\"); continue; }\n        string s;\n        while (n != 0) {\n            int r = (int)(((n % 3) + 3) % 3);\n            if (r == 0) s += '0';\n            else if (r == 1) { s += '1'; n -= 1; }\n            else { s += 'T'; n += 1; }\n            n /= 3;\n        }\n        reverse(s.begin(), s.end());\n        printf(\"%s\\n\", s.c_str());\n    }\n    return 0;\n}\n"
+ },
+ {
+  "code": "d847",
+  "title": "負二進位螢幕",
+  "topic": "number-theory",
+  "level": "medium",
+  "concept": "負二進位轉換：每次取最低位，再除以 -2",
+  "goal": "反覆做 r=n&1，輸出 r，n=(n-r)/(-2)，直到 n=0；最後反轉。",
+  "explanation": [
+   "以 -2 為底，每位只有 0、1。與一般進位轉換相同：目前最低位只與 n 的奇偶有關（因為 (-2)^i 對 i≥1 都是偶數），所以奇偶決定該位是 1 或 0。去掉這一位後，剩下的 (n-r) 必須是 -2 的倍數，商 (n-r)/(-2) 就是更高位所代表的數字。",
+   "迴圈直到 n=0，然後把產生的位元反轉。負數也一樣可行，因為除以 -2 會讓正負交替，最終必會到 0。範例 -5：奇數 → 1，n=(-5-1)/(-2)=3；3 為奇 → 1，n=(3-1)/(-2)=-1；-1 為奇 → 1，n=(-1-1)/(-2)=1；1 → 1，n=0；位元反轉得 1111 = -8+4-2+1 = -5。N=0 要輸出 0。"
+  ],
+  "complexity": "每筆 O(log |N|)。",
+  "pitfall": "n 為負數時 n&1 在二補數下仍是奇偶（Python/C++ 皆是）；(n-r) 是 -2 的倍數，整除不會有餘；N=0 輸出 0。",
+  "sampleInput": "5\n0\n2\n-1\n3\n-5\n",
+  "sampleOutput": "0\n110\n11\n111\n1111\n",
+  "traceLabel": "範例一：N = -5",
+  "trace": [
+   {
+    "title": "步驟 1：-5",
+    "description": "-5 為奇數 → 寫 1，n=(-5-1)/(-2)=3。",
+    "cells": [
+     "1"
+    ],
+    "active": [
+     0
+    ],
+    "variables": [
+     [
+      "n",
+      "3"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 2：3 與 -1",
+    "description": "3 為奇 → 寫 1，n=(3-1)/(-2)=-1；-1 為奇 → 寫 1，n=(-1-1)/(-2)=1。",
+    "cells": [
+     "1",
+     "1",
+     "1"
+    ],
+    "active": [
+     0,
+     1,
+     2
+    ],
+    "variables": [
+     [
+      "n",
+      "1"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 3：1",
+    "description": "1 為奇 → 寫 1，n=0；四位皆為 1，結果 1111。",
+    "cells": [
+     "1",
+     "1",
+     "1",
+     "1"
+    ],
+    "active": [
+     0,
+     1,
+     2,
+     3
+    ],
+    "variables": [
+     [
+      "答案",
+      "1111"
+     ]
+    ]
+   }
+  ],
+  "python": "import sys\n\ndef conv(n):\n    if n == 0:\n        return \"0\"\n    out = []\n    while n != 0:\n        r = n & 1\n        out.append(str(r))\n        n = (n - r) // -2\n    return \"\".join(reversed(out))\n\ndef main():\n    data = sys.stdin.read().split()\n    t = int(data[0])\n    print(\"\\n\".join(conv(int(x)) for x in data[1:1 + t]))\n\nmain()\n",
+  "cpp": "#include <bits/stdc++.h>\nusing namespace std;\nint main() {\n    int t;\n    scanf(\"%d\", &t);\n    while (t--) {\n        long long n;\n        scanf(\"%lld\", &n);\n        if (n == 0) { puts(\"0\"); continue; }\n        string s;\n        while (n != 0) {\n            int r = (int)(n & 1);\n            s += char('0' + r);\n            n = (n - r) / (-2);\n        }\n        reverse(s.begin(), s.end());\n        printf(\"%s\\n\", s.c_str());\n    }\n    return 0;\n}\n"
+ },
+ {
+  "code": "d848",
+  "title": "第 K 小的子遮罩",
+  "topic": "basics",
+  "level": "medium",
+  "concept": "第 k 小子遮罩：把 k 的二進位依序填入 m 的 1 的位置（pdep）",
+  "goal": "令 m 的 1 位置由低到高為 p0<p1<…，答案是對 k 的每個為 1 的位元 j，把 2^{p_j} 加起來。",
+  "explanation": [
+   "m 的子遮罩只能在 m 的 1 位置上自由選擇 0/1，共 2^c 個。把這 c 個位置由低到高編號，當成一個 c 位元的整數 x，子遮罩的大小次序與 x 的大小次序完全一致（因為較高位置的權重 2^{p_j} 大於所有較低位置權重的總和）。",
+   "所以第 k 小就是 x=k：把 k 的第 j 位對應到 m 的第 j 個 1 位置，這個操作稱為 pdep（位元存放）。實作上掃描 m 的位元，維護目前是第幾個 1，若 k 的對應位元為 1 就把該位置加入答案。範例 m=10=1010₂，1 的位置是 1 與 3；k=3=11₂，兩個都選，答案 2+8=10；k=1 只選第一個位置，答案 2。"
+  ],
+  "complexity": "每筆 O(log m)。",
+  "pitfall": "子遮罩只在 m 的 1 位置上選擇，不能直接用 k 當答案；使用 64 位元整數；m=0 時唯一子遮罩是 0。",
+  "sampleInput": "4\n10 0\n10 1\n10 3\n0 0\n",
+  "sampleOutput": "0\n2\n10\n0\n",
+  "traceLabel": "範例一：m=10，k=0、1、3",
+  "trace": [
+   {
+    "title": "步驟 1：找位置",
+    "description": "10=1010₂，1 的位置是 1、3（由低到高）。",
+    "cells": [
+     "pos1",
+     "pos3"
+    ],
+    "active": [
+     0,
+     1
+    ],
+    "variables": [
+     [
+      "m",
+      "10"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 2：k=1",
+    "description": "k=01₂ 只選第一個位置（位元 1），答案 2。",
+    "cells": [
+     "01",
+     "→2"
+    ],
+    "active": [
+     1
+    ],
+    "variables": [
+     [
+      "答案",
+      "2"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 3：k=3",
+    "description": "k=11₂ 兩個位置都選，答案 2+8=10。",
+    "cells": [
+     "11",
+     "→10"
+    ],
+    "active": [
+     1
+    ],
+    "variables": [
+     [
+      "答案",
+      "10"
+     ]
+    ]
+   }
+  ],
+  "python": "import sys\n\ndef main():\n    data = sys.stdin.read().split()\n    q = int(data[0])\n    out = []\n    for i in range(q):\n        m, k = int(data[1 + 2 * i]), int(data[2 + 2 * i])\n        res = 0\n        j = 0\n        for pos in range(62):\n            if m >> pos & 1:\n                if k >> j & 1:\n                    res |= 1 << pos\n                j += 1\n        out.append(str(res))\n    print(\"\\n\".join(out))\n\nmain()\n",
+  "cpp": "#include <bits/stdc++.h>\nusing namespace std;\nint main() {\n    int q;\n    scanf(\"%d\", &q);\n    while (q--) {\n        unsigned long long m, k, res = 0;\n        scanf(\"%llu %llu\", &m, &k);\n        int j = 0;\n        for (int pos = 0; pos < 62; pos++) {\n            if (m >> pos & 1) {\n                if (k >> j & 1) res |= 1ULL << pos;\n                j++;\n            }\n        }\n        printf(\"%llu\\n\", res);\n    }\n    return 0;\n}\n"
+ },
+ {
+  "code": "d849",
+  "title": "有號整數的兩種右移",
+  "topic": "basics",
+  "level": "easy",
+  "concept": "算術右移與邏輯右移：同一個位元樣式，高位補符號位或補 0",
+  "goal": "u = a & 0xFFFFFFFF；算術右移用有號 64 位元整數的 >>（向負無限大取整）；邏輯右移用 u >> k。",
+  "explanation": [
+   "32 位元二補數中，負數的最高位是 1。把位元樣式當成無號數就是 u=a mod 2^32，例如 -8 對應 4294967288。邏輯右移是對 u 直接右移，高位補 0；算術右移則保留符號位，也就是 ⌊a/2^k⌋，所以對負數結果仍為負數（例如 -8>>2 = -2）。",
+   "實作上用 64 位元有號整數 long long 儲存 a，a>>k 在 gcc 上就是算術右移（Python 的 >> 同樣如此，等價於 floor division）；u 取 a & 0xFFFFFFFF 再右移就是邏輯右移。不要在 C++ 中用 32 位元 int 做 -2147483648 的運算，也不要讓 k=31 時發生未定義行為。範例 -1 右移 31：u=4294967295，算術得 -1，邏輯得 1。"
+  ],
+  "complexity": "每筆 O(1)。",
+  "pitfall": "u 要用 64 位元儲存，因為會超過 2^31-1；算術右移對負數向負無限大取整（-1>>31 = -1，不是 0）；C++ 在 32 位元 int 上移位 32 以上是未定義行為。",
+  "sampleInput": "3\n8 2\n-8 2\n-1 31\n",
+  "sampleOutput": "8 2 2\n4294967288 -2 1073741822\n4294967295 -1 1\n",
+  "traceLabel": "範例一：8 2、-8 2、-1 31",
+  "trace": [
+   {
+    "title": "步驟 1：8 >> 2",
+    "description": "8 的 u 就是 8，算術與邏輯都是 2。",
+    "cells": [
+     "u=8",
+     "算術 2",
+     "邏輯 2"
+    ],
+    "active": [
+     0
+    ],
+    "variables": [
+     [
+      "答案",
+      "8 2 2"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 2：-8 >> 2",
+    "description": "u=4294967288；算術右移得 -2（符號位補 1）；邏輯右移得 1073741822。",
+    "cells": [
+     "u=4294967288",
+     "算術 -2",
+     "邏輯 1073741822"
+    ],
+    "active": [
+     1,
+     2
+    ],
+    "variables": [
+     [
+      "答案",
+      "4294967288 -2 1073741822"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 3：-1 >> 31",
+    "description": "u=4294967295；算術右移 -1；邏輯右移 1。",
+    "cells": [
+     "4294967295",
+     "-1",
+     "1"
+    ],
+    "active": [
+     1,
+     2
+    ],
+    "variables": [
+     [
+      "答案",
+      "4294967295 -1 1"
+     ]
+    ]
+   }
+  ],
+  "python": "import sys\n\ndef main():\n    data = sys.stdin.read().split()\n    t = int(data[0])\n    out = []\n    for i in range(t):\n        a, k = int(data[1 + 2 * i]), int(data[2 + 2 * i])\n        u = a & 0xFFFFFFFF\n        out.append(f\"{u} {a >> k} {u >> k}\")\n    print(\"\\n\".join(out))\n\nmain()\n",
+  "cpp": "#include <bits/stdc++.h>\nusing namespace std;\nint main() {\n    int t;\n    scanf(\"%d\", &t);\n    while (t--) {\n        long long a;\n        int k;\n        scanf(\"%lld %d\", &a, &k);\n        long long u = a & 0xFFFFFFFFLL;\n        printf(\"%lld %lld %lld\\n\", u, a >> k, u >> k);\n    }\n    return 0;\n}\n"
+ },
+ {
+  "code": "d850",
+  "title": "第 K 小的子集異或值",
+  "topic": "number-theory",
+  "level": "hard",
+  "concept": "線性基：子集 XOR 的相異值恰有 2^r 個，且第 k 小可由簡化基底的二進位組合得到",
+  "goal": "建立線性基並化為簡化階梯形（每個樞軸位元只出現在自己的基底向量中）；把基底依樞軸遞增排序成 v_0<v_1<…；第 k 小（含 0）就是 k-1 的二進位選取對應 v_j 的 XOR。",
+  "explanation": [
+   "所有子集 XOR 組成的集合是向量空間，大小為 2^r，r 是線性基的秩。把基底做高斯消去到簡化形：樞軸位元由低到高排為 p_0<p_1<…，向量 v_j 在別的樞軸位元上全為 0。這樣任何組合 x=⊕_{j∈T} v_j 的大小次序由樞軸位元決定，而樞軸位元恰好就是 T 作為二進位數 Σ2^j 的樣子，所以由小到大第 idx 個（從 0 開始）值就是把 idx 的二進位位元 j 對應到 v_j 的 XOR。",
+   "題目的序列包含 0（空集合），第 k 個對應 idx=k-1；若 idx≥2^r 則相異值不足，輸出 -1。建基時對每個 a 由高位向低位做消去，插入到對應位元；再對每個基底向量，把比它樞軸更低且該位元為 1 的基底向量消去，得到簡化形。範例 6 5 3：基底（簡化後）為 {3,5}，可得值 0,3,5,6；k=4 → idx=3 → 3^5=6；k=5 超過 4 個，輸出 -1。"
+  ],
+  "complexity": "O(60·n + Q·60)。",
+  "pitfall": "k 從 1 開始，其中 k=1 對應 0；只有簡化階梯形的基底才能直接用 k-1 的位元組合；秩 r 可能是 60，判斷 idx>>r 而不是 idx<2^r（避免 1<<60 以上溢位）；值域到 2^60，要用 64 位元。",
+  "sampleInput": "2 5\n1 2\n1\n2\n3\n4\n5\n",
+  "sampleOutput": "0\n1\n2\n3\n-1\n",
+  "traceLabel": "範例二：6 5 3",
+  "trace": [
+   {
+    "title": "步驟 1：建基",
+    "description": "6=110 樞軸 2；5^6=3=011 樞軸 1；3^3=0 丟棄。基底 {6,3}。",
+    "cells": [
+     "6 (樞軸2)",
+     "3 (樞軸1)"
+    ],
+    "active": [
+     0,
+     1
+    ],
+    "variables": [
+     [
+      "r",
+      "2"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 2：簡化",
+    "description": "6 含樞軸 1 位元，6^3=5，簡化基底依樞軸遞增為 v0=3、v1=5，可得 0,3,5,6。",
+    "cells": [
+     "v0=3",
+     "v1=5"
+    ],
+    "active": [
+     0,
+     1
+    ],
+    "variables": [
+     [
+      "可得",
+      "0 3 5 6"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 3：查詢",
+    "description": "k=1 → 0；k=4 → idx=3 = 11₂ → 3^5=6；k=5 > 4 個 → -1。",
+    "cells": [
+     "0",
+     "6",
+     "-1"
+    ],
+    "active": [
+     1
+    ],
+    "variables": [
+     [
+      "答案",
+      "0 6 -1"
+     ]
+    ]
+   }
+  ],
+  "python": "import sys\n\ndef main():\n    data = sys.stdin.read().split()\n    n, q = int(data[0]), int(data[1])\n    basis = [0] * 60\n    for x in data[2:2 + n]:\n        v = int(x)\n        for b in range(59, -1, -1):\n            if not v >> b & 1:\n                continue\n            if basis[b]:\n                v ^= basis[b]\n            else:\n                basis[b] = v\n                break\n    # 簡化：低樞軸位元不出現在較高的基底向量中\n    for b in range(60):\n        if basis[b]:\n            for c in range(b + 1, 60):\n                if basis[c] >> b & 1:\n                    basis[c] ^= basis[b]\n    vecs = [basis[b] for b in range(60) if basis[b]]\n    r = len(vecs)\n    out = []\n    for i in range(q):\n        idx = int(data[2 + n + i]) - 1\n        if idx >> r:\n            out.append(\"-1\")\n            continue\n        v = 0\n        for j in range(r):\n            if idx >> j & 1:\n                v ^= vecs[j]\n        out.append(str(v))\n    print(\"\\n\".join(out))\n\nmain()\n",
+  "cpp": "#include <bits/stdc++.h>\nusing namespace std;\ntypedef unsigned long long ull;\nint main() {\n    int n, q;\n    scanf(\"%d %d\", &n, &q);\n    ull basis[60] = {0};\n    for (int i = 0; i < n; i++) {\n        ull v;\n        scanf(\"%llu\", &v);\n        for (int b = 59; b >= 0; b--) {\n            if (!(v >> b & 1)) continue;\n            if (basis[b]) v ^= basis[b];\n            else { basis[b] = v; break; }\n        }\n    }\n    for (int b = 0; b < 60; b++)\n        if (basis[b])\n            for (int c = b + 1; c < 60; c++)\n                if (basis[c] >> b & 1) basis[c] ^= basis[b];\n    vector<ull> vecs;\n    for (int b = 0; b < 60; b++) if (basis[b]) vecs.push_back(basis[b]);\n    int r = vecs.size();\n    while (q--) {\n        ull k;\n        scanf(\"%llu\", &k);\n        ull idx = k - 1;\n        if ((idx >> r) != 0) { puts(\"-1\"); continue; }\n        ull v = 0;\n        for (int j = 0; j < r; j++) if (idx >> j & 1) v ^= vecs[j];\n        printf(\"%llu\\n\", v);\n    }\n    return 0;\n}\n"
+ },
+ {
+  "code": "d851",
+  "title": "互補社團配對",
+  "topic": "dp",
+  "level": "medium",
+  "concept": "子集和（SOS）DP：f[mask] = 值為 mask 子集的社團數，配對只需查補集",
+  "goal": "cnt[a] 統計每個值的個數；SOS 得 f[mask]=Σ_{s⊆mask}cnt[s]；對每個 a_i，與它 AND 為 0 的社團數就是 f[全集^a_i]；總和扣掉自己配自己（a_i=0）後除以 2。",
+  "explanation": [
+   "a_i&a_j=0 等價於 a_j 是 a_i 補集的子集。若能快速回答「補集的所有子集中有多少個社團」就可 O(1) 統計每個 i。這就是 SOS（Sum Over Subsets）DP：先把 cnt[v] 放進陣列，再對每個位元 b，對所有含該位元的 mask 做 f[mask]+=f[mask^(1<<b)]，16 位元共 16×65536 次運算。",
+   "加總 Σ_i f[全集^a_i] 時，每個無序配對 (i,j) 被計兩次（i 計入 j、j 計入 i）；另外若 a_i=0，它會把自己也算進去（0&0=0），要扣除 a=0 的個數。因此答案是 (Σ − zeros)/2。範例二 0 0 5：Σ=3+3+2=8，zeros=2，答案 (8-2)/2=3；範例一 1 2 3 4 答案 4。n 只有 2000，直接雙迴圈也可，但 SOS 的想法才是這題的目的。"
+  ],
+  "complexity": "O(16·2^16 + n)。",
+  "pitfall": "i=j 的自配對只會在 a_i=0 時出現，要扣除；每個無序對被數了兩次要除 2；SOS 迴圈的位元在外層、mask 在內層。",
+  "sampleInput": "4\n1 2 3 4\n",
+  "sampleOutput": "4\n",
+  "traceLabel": "範例二：3 個社團 0 0 5",
+  "trace": [
+   {
+    "title": "步驟 1：統計與 SOS",
+    "description": "cnt[0]=2、cnt[5]=1；SOS 後 f[mask] 是 mask 的子集中社團數。",
+    "cells": [
+     "cnt0=2",
+     "cnt5=1"
+    ],
+    "active": [
+     0,
+     1
+    ],
+    "variables": [
+     [
+      "n",
+      "3"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 2：查補集",
+    "description": "a=0：f[全集]=3；a=0：3；a=5：f[全集^5]=2（兩個 0），總和 8。",
+    "cells": [
+     "3",
+     "3",
+     "2",
+     "Σ=8"
+    ],
+    "active": [
+     3
+    ],
+    "variables": [
+     [
+      "Σ",
+      "8"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 3：修正",
+    "description": "扣掉自配對 zeros=2 得 6，除以 2 得 3。",
+    "cells": [
+     "8-2=6",
+     "6/2=3"
+    ],
+    "active": [
+     1
+    ],
+    "variables": [
+     [
+      "答案",
+      "3"
+     ]
+    ]
+   }
+  ],
+  "python": "import sys\n\ndef main():\n    data = sys.stdin.read().split()\n    n = int(data[0])\n    a = [int(x) for x in data[1:1 + n]]\n    full = (1 << 16) - 1\n    f = [0] * (1 << 16)\n    for x in a:\n        f[x] += 1\n    for b in range(16):\n        bit = 1 << b\n        for m in range(1 << 16):\n            if m & bit:\n                f[m] += f[m ^ bit]\n    total = sum(f[full ^ x] for x in a)\n    zeros = a.count(0)\n    print((total - zeros) // 2)\n\nmain()\n",
+  "cpp": "#include <bits/stdc++.h>\nusing namespace std;\nint main() {\n    int n;\n    scanf(\"%d\", &n);\n    vector<int> a(n);\n    vector<long long> f(1 << 16, 0);\n    for (auto &x : a) { scanf(\"%d\", &x); f[x]++; }\n    for (int b = 0; b < 16; b++)\n        for (int m = 0; m < (1 << 16); m++)\n            if (m >> b & 1) f[m] += f[m ^ (1 << b)];\n    long long total = 0, zeros = 0;\n    for (int x : a) { total += f[65535 ^ x]; if (x == 0) zeros++; }\n    printf(\"%lld\\n\", (total - zeros) / 2);\n    return 0;\n}\n"
+ },
+ {
+  "code": "d852",
+  "title": "恰有 K 個亮燈的編號",
+  "topic": "number-theory",
+  "level": "medium",
+  "concept": "數位計數：N 的每個為 1 的位元，貢獻「該位放 0、低位自由」的組合數",
+  "goal": "由高位到低位掃描 N；遇到第 i 位為 1 且已用 ones 個 1 時，加上 C(i, K-ones)，然後 ones++；最後若 N 本身恰有 K 個 1 再加 1。",
+  "explanation": [
+   "要數 [0,N] 中恰有 K 個 1 的數。把數字依高位到低位與 N 比較：第一次比 N 小的位置只可能是「N 在該位是 1、而這個數放 0」，之後的低位 i 個位元可以隨意放。若前面已經與 N 相同的位元中有 ones 個 1，則還需要 K-ones 個 1 放在這 i 個自由位元，方法數是 C(i, K-ones)（K-ones<0 或 >i 時為 0）。",
+   "對 N 每個為 1 的位元做一次累加，再把 N 本身（若 popcount(N)=K）算進去，就得到答案。範例 N=5=101₂、K=1：最高位 i=2：加 C(2,1)=2（對應 1 與 2），ones=1；i=0：加 C(0,0)=1（對應 4），ones=2；N 本身有 2 個 1 ≠ 1，所以總共 3。N=0、K=0 答案為 1（x=0）。C(60,30) 約 1.2×10^17，64 位元足夠。"
+  ],
+  "complexity": "每筆 O(60)（預先建帕斯卡三角形）。",
+  "pitfall": "K-ones 為負或大於 i 時組合數為 0；別忘了最後檢查 N 本身；N=0、K=0 答案為 1；組合數用 64 位元（C(60,30)<2^63）。",
+  "sampleInput": "4\n5 1\n5 2\n0 0\n15 4\n",
+  "sampleOutput": "3\n2\n1\n1\n",
+  "traceLabel": "範例一：N=5，K=1 與 K=2",
+  "trace": [
+   {
+    "title": "步驟 1：N=5=101₂, K=1",
+    "description": "i=2 位為 1：加 C(2,1)=2，ones=1；i=0 位為 1：加 C(0,0)=1，ones=2。",
+    "cells": [
+     "C(2,1)=2",
+     "C(0,0)=1"
+    ],
+    "active": [
+     0,
+     1
+    ],
+    "variables": [
+     [
+      "ones",
+      "2"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 2：檢查 N 本身",
+    "description": "popcount(5)=2≠1，不加。答案 3（1,2,4）。",
+    "cells": [
+     "+0",
+     "答案 3"
+    ],
+    "active": [
+     1
+    ],
+    "variables": [
+     [
+      "答案",
+      "3"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 3：K=2",
+    "description": "i=2：加 C(2,2)=1，ones=1；i=0：加 C(0,1)=0；popcount(5)=2=K，+1；答案 2（3 與 5）。",
+    "cells": [
+     "1",
+     "0",
+     "+1",
+     "答案 2"
+    ],
+    "active": [
+     3
+    ],
+    "variables": [
+     [
+      "答案",
+      "2"
+     ]
+    ]
+   }
+  ],
+  "python": "import sys\n\ndef main():\n    data = sys.stdin.read().split()\n    q = int(data[0])\n    C = [[0] * 62 for _ in range(62)]\n    for i in range(62):\n        C[i][0] = 1\n        for j in range(1, i + 1):\n            C[i][j] = C[i - 1][j - 1] + C[i - 1][j]\n    out = []\n    for t in range(q):\n        n, k = int(data[1 + 2 * t]), int(data[2 + 2 * t])\n        ans = 0\n        ones = 0\n        for i in range(61, -1, -1):\n            if n >> i & 1:\n                need = k - ones\n                if 0 <= need <= i:\n                    ans += C[i][need]\n                ones += 1\n        if ones == k:\n            ans += 1\n        out.append(str(ans))\n    print(\"\\n\".join(out))\n\nmain()\n",
+  "cpp": "#include <bits/stdc++.h>\nusing namespace std;\ntypedef unsigned long long ull;\nint main() {\n    static ull C[62][62];\n    for (int i = 0; i < 62; i++) {\n        C[i][0] = 1;\n        for (int j = 1; j <= i; j++) C[i][j] = C[i - 1][j - 1] + (j <= i - 1 ? C[i - 1][j] : 0);\n    }\n    int q;\n    scanf(\"%d\", &q);\n    while (q--) {\n        ull n;\n        int k;\n        scanf(\"%llu %d\", &n, &k);\n        ull ans = 0;\n        int ones = 0;\n        for (int i = 61; i >= 0; i--) {\n            if (n >> i & 1) {\n                int need = k - ones;\n                if (need >= 0 && need <= i) ans += C[i][need];\n                ones++;\n            }\n        }\n        if (ones == k) ans++;\n        printf(\"%llu\\n\", ans);\n    }\n    return 0;\n}\n"
+ },
+ {
+  "code": "d853",
+  "title": "搬家打包箱數",
+  "topic": "dp",
+  "level": "hard",
+  "concept": "裝箱問題的位元遮罩 DP：dp[mask] = (箱數, 最後一箱載重) 的字典序最小值",
+  "goal": "dp[0]=(1,0)；對每個 mask 與每個未放入的物品 i：若載重+w_i ≤ C 則 (箱數, 載重+w_i)，否則 (箱數+1, w_i)；取字典序最小。答案 dp[全集] 的箱數。",
+  "explanation": [
+   "n≤16 但物品順序有 16! 種，不能枚舉排列。關鍵是：決定要不要開新箱子，只與「已經放進去的集合」以及「最後一箱目前載重」有關。我們希望的最佳狀態是：先讓箱數最少，在箱數相同下讓最後一箱載重最小（留給後面的物品最大空間），這是一個全序，所以可以只保留每個 mask 的最佳 (箱數, 載重)。",
+   "轉移時嘗試把物品 i 放進最後一箱（若放得下），否則開新箱把它放在新箱第一個。dp[0] 取 (1,0)（已有一個空箱）。2^16×16 約 100 萬次轉移，C++ 輕鬆，Python 需要把 (箱數, 載重) 編成單一整數（箱數×(C+1)+載重）來比大小，才能在時限內完成。範例一 5 5 6 4、C=10：先放 5、5 填滿第一箱，6、4 填滿第二箱，答案 2。"
+  ],
+  "complexity": "O(n·2^n)；Python 約 0.5 秒左右。",
+  "pitfall": "字典序最小要的是（箱數優先，載重次之）；初始就有一個空箱，所以 dp[0] 的箱數是 1 而不是 0；每件物品重量不超過 C，所以開新箱一定放得下。",
+  "sampleInput": "4 10\n5 5 6 4\n",
+  "sampleOutput": "2\n",
+  "traceLabel": "範例一：n=4，C=10，物品 5 5 6 4",
+  "trace": [
+   {
+    "title": "步驟 1：放 5、5",
+    "description": "(1,0)→放 5 得 (1,5)→再放 5 得 (1,10)。",
+    "cells": [
+     "(1,0)",
+     "(1,5)",
+     "(1,10)"
+    ],
+    "active": [
+     2
+    ],
+    "variables": [
+     [
+      "mask",
+      "兩個5"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 2：放 6",
+    "description": "最後一箱 10+6>10，開新箱，得 (2,6)。",
+    "cells": [
+     "(1,10)",
+     "6 放不下",
+     "(2,6)"
+    ],
+    "active": [
+     2
+    ],
+    "variables": [
+     [
+      "箱數",
+      "2"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 3：放 4",
+    "description": "6+4=10≤10，得 (2,10)，所有物品完成，答案 2。",
+    "cells": [
+     "(2,10)",
+     "答案 2"
+    ],
+    "active": [
+     0,
+     1
+    ],
+    "variables": [
+     [
+      "答案",
+      "2"
+     ]
+    ]
+   }
+  ],
+  "python": "import sys\n\ndef main():\n    data = sys.stdin.read().split()\n    n, c = int(data[0]), int(data[1])\n    w = [int(x) for x in data[2:2 + n]]\n    base = c + 1\n    INF = 10 ** 9\n    dp = [INF] * (1 << n)\n    dp[0] = 1 * base + 0                     # 編碼：箱數 * base + 最後一箱載重\n    for mask in range(1 << n):\n        cur = dp[mask]\n        if cur >= INF:\n            continue\n        boxes, load = divmod(cur, base)\n        for i in range(n):\n            if mask >> i & 1:\n                continue\n            if load + w[i] <= c:\n                nv = cur + w[i]\n            else:\n                nv = (boxes + 1) * base + w[i]\n            nm = mask | (1 << i)\n            if nv < dp[nm]:\n                dp[nm] = nv\n    print(dp[(1 << n) - 1] // base)\n\nmain()\n",
+  "cpp": "#include <bits/stdc++.h>\nusing namespace std;\nint main() {\n    int n, c;\n    scanf(\"%d %d\", &n, &c);\n    vector<int> w(n);\n    for (auto &x : w) scanf(\"%d\", &x);\n    int base = c + 1;\n    const int INF = 1e9;\n    vector<int> dp(1 << n, INF);\n    dp[0] = base;\n    for (int mask = 0; mask < (1 << n); mask++) {\n        int cur = dp[mask];\n        if (cur >= INF) continue;\n        int boxes = cur / base, load = cur % base;\n        for (int i = 0; i < n; i++) {\n            if (mask >> i & 1) continue;\n            int nv = (load + w[i] <= c) ? cur + w[i] : (boxes + 1) * base + w[i];\n            int nm = mask | (1 << i);\n            dp[nm] = min(dp[nm], nv);\n        }\n    }\n    printf(\"%d\\n\", dp[(1 << n) - 1] / base);\n    return 0;\n}\n"
+ },
+ {
+  "code": "d854",
+  "title": "不相鄰的亮燈",
+  "topic": "dp",
+  "level": "medium",
+  "concept": "數位 DP：長度 i 的無相鄰 1 字串數為斐波那契，沿著 N 的位元計數",
+  "goal": "令 f[0]=1、f[1]=2、f[i]=f[i-1]+f[i-2]（i 位無相鄰 1 的字串數）；由高位掃描 N：遇到 1 就加上 f[i]（該位放 0、低位自由），若前一位也是 1 則停止；若完整掃完則答案再 +1。",
+  "explanation": [
+   "長度 i 的 0/1 字串中沒有相鄰 1 的個數 f[i]：最高位若放 0，剩下 i-1 位任意合法（f[i-1] 種）；若放 1，下一位必須是 0，剩下 i-2 位任意合法（f[i-2] 種），所以 f[i]=f[i-1]+f[i-2]，f[0]=1、f[1]=2。",
+   "計數 [0,N]：由高位到低位掃描 N，遇到 N 的第 i 位為 1 時，把「這個數在此位放 0、與 N 前綴相同，後面 i 位自由」的方案加上去——因為前一位若為 1，這一位是 0 不會產生相鄰 1，後面 i 位任意合法，共 f[i] 種。接著若 N 前一位已經是 1，則 N 的這個 1 與前一位相鄰，N 本身及其下的所有「與 N 前綴相同」的數都不合法，立刻停止；否則繼續。完整掃完且 N 本身合法再加 1。範例 N=5=101₂：i=2 加 f[2]=3，i=0 加 f[0]=1，再加 N 本身，共 5（0,1,2,4,5）。"
+  ],
+  "complexity": "每筆 O(log N)。",
+  "pitfall": "遇到相鄰 1 要停止且不能再加 1（N 本身不合法）；f 的索引是「該位以下的位元個數」；0 也算合法，所以答案至少為 1。",
+  "sampleInput": "4\n0\n1\n5\n8\n",
+  "sampleOutput": "1\n2\n5\n6\n",
+  "traceLabel": "範例一：N = 0、1、5、8",
+  "trace": [
+   {
+    "title": "步驟 1：N=5=101₂",
+    "description": "i=2 位為 1：加 f[2]=3（000,001,010），i=0 位為 1：加 f[0]=1（100）。",
+    "cells": [
+     "f[2]=3",
+     "f[0]=1"
+    ],
+    "active": [
+     0,
+     1
+    ],
+    "variables": [
+     [
+      "累計",
+      "4"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 2：N 本身",
+    "description": "101₂ 沒有相鄰 1，合法，+1，答案 5。",
+    "cells": [
+     "+1",
+     "答案 5"
+    ],
+    "active": [
+     0
+    ],
+    "variables": [
+     [
+      "答案",
+      "5"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 3：N=8=1000₂",
+    "description": "i=3 位為 1：加 f[3]=5，N 本身合法 +1，答案 6。",
+    "cells": [
+     "f[3]=5",
+     "+1",
+     "答案 6"
+    ],
+    "active": [
+     2
+    ],
+    "variables": [
+     [
+      "答案",
+      "6"
+     ]
+    ]
+   }
+  ],
+  "python": "import sys\n\ndef main():\n    data = sys.stdin.read().split()\n    q = int(data[0])\n    f = [1, 2]\n    for _ in range(70):\n        f.append(f[-1] + f[-2])\n    out = []\n    for s in data[1:1 + q]:\n        n = int(s)\n        ans = 0\n        prev = 0\n        ok = True\n        for i in range(61, -1, -1):\n            if n >> i & 1:\n                ans += f[i]\n                if prev:\n                    ok = False\n                    break\n                prev = 1\n            else:\n                prev = 0\n        if ok:\n            ans += 1\n        out.append(str(ans))\n    print(\"\\n\".join(out))\n\nmain()\n",
+  "cpp": "#include <bits/stdc++.h>\nusing namespace std;\ntypedef unsigned long long ull;\nint main() {\n    ull f[70];\n    f[0] = 1; f[1] = 2;\n    for (int i = 2; i < 70; i++) f[i] = f[i - 1] + f[i - 2];\n    int q;\n    scanf(\"%d\", &q);\n    while (q--) {\n        ull n;\n        scanf(\"%llu\", &n);\n        ull ans = 0;\n        int prev = 0;\n        bool ok = true;\n        for (int i = 61; i >= 0; i--) {\n            if (n >> i & 1) {\n                ans += f[i];\n                if (prev) { ok = false; break; }\n                prev = 1;\n            } else prev = 0;\n        }\n        if (ok) ans++;\n        printf(\"%llu\\n\", ans);\n    }\n    return 0;\n}\n"
+ },
+ {
+  "code": "d855",
+  "title": "預算剛好的點心拼盤",
+  "topic": "dp",
+  "level": "easy",
+  "concept": "計數型背包：ways[s] 表示湊出總價 s 的子集數，每個點心更新一次（由大到小）",
+  "goal": "ways[0]=1；對每個價格 a，s 從 S 往下到 a 做 ways[s]+=ways[s-a]；答案 ways[S]（S≥1，所以不含空集合）。",
+  "explanation": [
+   "n≤20 看起來可以枚舉 2^20 個子集（約 100 萬個），但用 DP 更簡潔且複雜度只有 O(n·S)。令 ways[s] 是「用目前看過的點心湊出總價剛好 s 的子集數」。加入新點心 a 後，新的子集要麼不含它（原本的 ways[s]），要麼含它（ways[s-a]），所以 ways[s]+=ways[s-a]。",
+   "必須由大到小更新 s，否則同一個點心會在同一輪被重複使用多次（變成完全背包）。初始 ways[0]=1 表示空集合；因為 S≥1，答案 ways[S] 自然不包含空集合。範例 1 2 3 4 5、S=7：{2,5}、{3,4}、{1,2,4} 共 3 種；範例二四個價格 1 湊 3，C(4,3)=4 種。不同種類即使價格相同也算不同，所以每個點心都獨立處理。"
+  ],
+  "complexity": "O(n·S)。",
+  "pitfall": "更新方向要由大到小（0/1 背包）；價格相同的點心要分開算；答案最多 2^20，不會溢位 32 位元，但用 64 位元更保險。",
+  "sampleInput": "5 7\n1 2 3 4 5\n",
+  "sampleOutput": "3\n",
+  "traceLabel": "範例一：n=5，S=7，價格 1 2 3 4 5",
+  "trace": [
+   {
+    "title": "步驟 1：初始",
+    "description": "ways[0]=1，其餘為 0。",
+    "cells": [
+     "ways[0]=1"
+    ],
+    "active": [
+     0
+    ],
+    "variables": [
+     [
+      "S",
+      "7"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 2：逐一加入",
+    "description": "加入 1、2、3、4、5 後，ways[7] 的來源依序為 {2,5}、{3,4}、{1,2,4}。",
+    "cells": [
+     "{2,5}",
+     "{3,4}",
+     "{1,2,4}"
+    ],
+    "active": [
+     0,
+     1,
+     2
+    ],
+    "variables": [
+     [
+      "ways[7]",
+      "3"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 3：輸出",
+    "description": "答案 ways[7]=3。",
+    "cells": [
+     "答案 3"
+    ],
+    "active": [
+     0
+    ],
+    "variables": [
+     [
+      "答案",
+      "3"
+     ]
+    ]
+   }
+  ],
+  "python": "import sys\n\ndef main():\n    data = sys.stdin.read().split()\n    n, s = int(data[0]), int(data[1])\n    ways = [0] * (s + 1)\n    ways[0] = 1\n    for x in data[2:2 + n]:\n        a = int(x)\n        for t in range(s, a - 1, -1):\n            ways[t] += ways[t - a]\n    print(ways[s])\n\nmain()\n",
+  "cpp": "#include <bits/stdc++.h>\nusing namespace std;\nint main() {\n    int n, s;\n    scanf(\"%d %d\", &n, &s);\n    vector<long long> ways(s + 1, 0);\n    ways[0] = 1;\n    for (int i = 0; i < n; i++) {\n        int a;\n        scanf(\"%d\", &a);\n        for (int t = s; t >= a; t--) ways[t] += ways[t - a];\n    }\n    printf(\"%lld\\n\", ways[s]);\n    return 0;\n}\n"
+ },
+ {
+  "code": "d856",
+  "title": "名次籤的第 K 個排序",
+  "topic": "number-theory",
+  "level": "medium",
+  "concept": "階乘進位（康托展開）：用 (n-1-i)! 逐位決定該取剩餘數字中的第幾小",
+  "goal": "令 k-=1；對位置 i=0..n-1，商 q=k//(n-1-i)!，取剩餘數字中第 q 小者放入答案，k%=(n-1-i)!。",
+  "explanation": [
+   "字典序下，第一個數字相同的排列共有 (n-1)! 個連續成一段，所以第一個數字應該取剩餘數字中的第 ⌊(k-1)/(n-1)!⌋ 小（從 0 算起）；選定後在這個區段內的名次變成 (k-1) mod (n-1)!，問題縮小成 n-1 個數字，重複下去。",
+   "這就是階乘進位制（康托展開的逆運算）。實作時 k 先減 1 轉成從 0 開始的名次，維護一個剩餘數字的有序串列，每步取出第 q 個。n≤9，9!=362880，不需要大數。範例 n=3、k=4：k-1=3；第一位 q=3//2=1 → 取 [1,2,3] 的第 1 個＝2，k=1；第二位 q=1//1=1 → 取 [1,3] 的第 1 個＝3，剩下 1；答案 2 3 1。"
+  ],
+  "complexity": "O(n²)。",
+  "pitfall": "k 是從 1 起算，要先減 1；每選一個數就從串列移除；輸出格式為數字之間一個空格，行尾不要多餘空格。",
+  "sampleInput": "3 4\n",
+  "sampleOutput": "2 3 1\n",
+  "traceLabel": "範例一：n=3，k=4",
+  "trace": [
+   {
+    "title": "步驟 1：轉成 0 起算",
+    "description": "k=4 → k-1=3，剩餘數字 [1,2,3]。",
+    "cells": [
+     "[1,2,3]",
+     "k=3"
+    ],
+    "active": [
+     1
+    ],
+    "variables": [
+     [
+      "k",
+      "3"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 2：第一位",
+    "description": "3//2!=1，取剩餘的第 1 小（從 0 算）= 2，k=3%2=1，剩餘 [1,3]。",
+    "cells": [
+     "取 2",
+     "[1,3]",
+     "k=1"
+    ],
+    "active": [
+     0
+    ],
+    "variables": [
+     [
+      "結果",
+      "2"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 3：第二位",
+    "description": "1//1!=1，取 [1,3] 的第 1 個 = 3；最後剩 1，答案 2 3 1。",
+    "cells": [
+     "取 3",
+     "取 1",
+     "2 3 1"
+    ],
+    "active": [
+     2
+    ],
+    "variables": [
+     [
+      "答案",
+      "2 3 1"
+     ]
+    ]
+   }
+  ],
+  "python": "import sys\nfrom math import factorial\n\ndef main():\n    n, k = (int(x) for x in sys.stdin.read().split()[:2])\n    k -= 1\n    nums = list(range(1, n + 1))\n    out = []\n    for i in range(n):\n        f = factorial(n - 1 - i)\n        q, k = divmod(k, f)\n        out.append(str(nums.pop(q)))\n    print(\" \".join(out))\n\nmain()\n",
+  "cpp": "#include <bits/stdc++.h>\nusing namespace std;\nint main() {\n    int n;\n    long long k;\n    scanf(\"%d %lld\", &n, &k);\n    k--;\n    vector<int> nums;\n    for (int i = 1; i <= n; i++) nums.push_back(i);\n    vector<long long> fact(n + 1, 1);\n    for (int i = 1; i <= n; i++) fact[i] = fact[i - 1] * i;\n    for (int i = 0; i < n; i++) {\n        long long f = fact[n - 1 - i];\n        int q = (int)(k / f);\n        k %= f;\n        printf(i ? \" %d\" : \"%d\", nums[q]);\n        nums.erase(nums.begin() + q);\n    }\n    printf(\"\\n\");\n    return 0;\n}\n"
+ }
+]

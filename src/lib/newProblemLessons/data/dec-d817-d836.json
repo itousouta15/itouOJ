@@ -1,0 +1,1572 @@
+[
+ {
+  "code": "d817",
+  "title": "最少線段鋪滿步道",
+  "topic": "greedy",
+  "level": "medium",
+  "concept": "區間覆蓋貪心：永遠選「起點不超過目前覆蓋終點、且延伸最遠」的線段",
+  "goal": "把線段依左端點排序，維護目前已鋪到的位置 cur；每輪在所有 l≤cur 的線段中挑 r 最大的，若無法超過 cur 就輸出 -1。",
+  "explanation": [
+   "要用最少線段覆蓋 [0,L]，關鍵觀察是：目前已經連續鋪到 cur，下一條線段一定要從 l≤cur 的線段中選（相接視為連續），而在這些候選裡選右端點最大的最划算，因為它保留的選擇範圍是其他候選的超集。這是標準的交換論證：任何最佳解中蓋住 cur 之後那一點的線段，都能換成「延伸最遠」的那條而不變差。",
+   "實作上先依 l 排序，用指標 i 掃描所有 l≤cur 的線段並更新 best＝max r。若掃完後 best 仍等於 cur，代表 cur 之後沒有任何線段能接上，輸出 -1；否則 cur＝best、答案加一，直到 cur≥L。每條線段只會被掃描一次，所以排序後整體是 O(n)。以範例一（L=10）為例：cur=0 時可選 [0,4]，cur=4 時 [3,7] 與 [2,5] 中取 7，cur=7 時 [6,10] 把 10 蓋滿，共 3 條。"
+  ],
+  "complexity": "排序 O(n log n)，掃描 O(n)。",
+  "pitfall": "相接視為連續，所以條件是 l≤cur 而不是 l<cur；退化成單點的線段不會延伸任何東西，不能把它算進答案；若 L 已被蓋到就要馬上停止，避免多算一條。",
+  "sampleInput": "10 4\n0 4\n3 7\n6 10\n2 5\n",
+  "sampleOutput": "3\n",
+  "traceLabel": "範例一：L=10，線段 [0,4] [3,7] [6,10] [2,5]",
+  "trace": [
+   {
+    "title": "步驟 1：從 0 出發",
+    "description": "cur=0，可用 l≤0 的線段只有 [0,4]，延伸到 4，答案 1。",
+    "cells": [
+     "cur=0",
+     "[0,4]",
+     "cur=4"
+    ],
+    "active": [
+     1
+    ],
+    "variables": [
+     [
+      "cur",
+      "4"
+     ],
+     [
+      "cnt",
+      "1"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 2：第二條",
+    "description": "cur=4，l≤4 的線段有 [3,7]、[2,5]，取 r 最大的 7，答案 2。",
+    "cells": [
+     "[2,5]",
+     "[3,7]",
+     "cur=7"
+    ],
+    "active": [
+     1,
+     2
+    ],
+    "variables": [
+     [
+      "cur",
+      "7"
+     ],
+     [
+      "cnt",
+      "2"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 3：蓋到終點",
+    "description": "cur=7，l≤7 的線段多了 [6,10]，延伸到 10≥L，答案 3。",
+    "cells": [
+     "[6,10]",
+     "cur=10"
+    ],
+    "active": [
+     0,
+     1
+    ],
+    "variables": [
+     [
+      "cur",
+      "10"
+     ],
+     [
+      "cnt",
+      "3"
+     ]
+    ]
+   }
+  ],
+  "python": "import sys\n\ndef main():\n    data = sys.stdin.read().split()\n    L, n = int(data[0]), int(data[1])\n    seg = sorted((int(data[2 + 2 * i]), int(data[3 + 2 * i])) for i in range(n))\n    cur = cnt = i = 0\n    while cur < L:\n        best = cur\n        while i < n and seg[i][0] <= cur:\n            best = max(best, seg[i][1])\n            i += 1\n        if best == cur:\n            print(-1)\n            return\n        cur = best\n        cnt += 1\n    print(cnt)\n\nmain()\n",
+  "cpp": "#include <bits/stdc++.h>\nusing namespace std;\nint main() {\n    int L, n;\n    scanf(\"%d %d\", &L, &n);\n    vector<pair<int, int>> s(n);\n    for (auto &p : s) scanf(\"%d %d\", &p.first, &p.second);\n    sort(s.begin(), s.end());\n    int cur = 0, cnt = 0;\n    size_t i = 0;\n    while (cur < L) {\n        int best = cur;\n        while (i < s.size() && s[i].first <= cur) { best = max(best, s[i].second); i++; }\n        if (best == cur) { puts(\"-1\"); return 0; }\n        cur = best;\n        cnt++;\n    }\n    printf(\"%d\\n\", cnt);\n    return 0;\n}\n"
+ },
+ {
+  "code": "d818",
+  "title": "左右腳鞋碼配對",
+  "topic": "sorting",
+  "level": "easy",
+  "concept": "瓶頸配對：兩邊各自排序後依序配對，使最大差最小",
+  "goal": "把左腳與右腳尺寸各自由小到大排序，第 i 小對第 i 小，輸出所有配對差的最大值。",
+  "explanation": [
+   "要最小化最大差，直覺是讓尺寸相近的互相配對。可以用交換論證證明：假設最佳配對中出現交叉（a1<a2 但配到 b1>b2），把它們換成 (a1,b2)、(a2,b1)，兩個差的最大值不會變大，因為 |a1-b2| 與 |a2-b1| 都不會超過原本的 max(|a1-b1|,|a2-b2|)。反覆消除交叉後，就得到「排序後逐位配對」的結構。",
+   "因此只要兩個陣列排序、逐位計算 |a_i-b_i| 取最大即可。範例一 a=1 5 9、b=2 4 10，三對差都是 1，答案 1；範例二兩邊排序後都是 1 10，差為 0。排序是主要成本，n≤1000 非常輕鬆。"
+  ],
+  "complexity": "O(n log n)。",
+  "pitfall": "不能只排序其中一邊；差要取絕對值；答案是最大值而不是總和。",
+  "sampleInput": "3\n1 5 9\n2 4 10\n",
+  "sampleOutput": "1\n",
+  "traceLabel": "範例一：左腳 1 5 9、右腳 2 4 10",
+  "trace": [
+   {
+    "title": "步驟 1：排序",
+    "description": "兩邊都已由小到大。",
+    "cells": [
+     "a=1,5,9",
+     "b=2,4,10"
+    ],
+    "active": [
+     0,
+     1
+    ],
+    "variables": [
+     [
+      "n",
+      "3"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 2：逐位配對",
+    "description": "(1,2)、(5,4)、(9,10) 的差分別是 1、1、1。",
+    "cells": [
+     "|1-2|=1",
+     "|5-4|=1",
+     "|9-10|=1"
+    ],
+    "active": [
+     0,
+     1,
+     2
+    ],
+    "variables": [
+     [
+      "max",
+      "1"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 3：取最大",
+    "description": "三個差的最大值是 1。",
+    "cells": [
+     "答案 1"
+    ],
+    "active": [
+     0
+    ],
+    "variables": [
+     [
+      "答案",
+      "1"
+     ]
+    ]
+   }
+  ],
+  "python": "import sys\n\ndef main():\n    data = sys.stdin.read().split()\n    n = int(data[0])\n    a = sorted(int(x) for x in data[1:1 + n])\n    b = sorted(int(x) for x in data[1 + n:1 + 2 * n])\n    print(max(abs(x - y) for x, y in zip(a, b)))\n\nmain()\n",
+  "cpp": "#include <bits/stdc++.h>\nusing namespace std;\nint main() {\n    int n;\n    scanf(\"%d\", &n);\n    vector<int> a(n), b(n);\n    for (auto &x : a) scanf(\"%d\", &x);\n    for (auto &x : b) scanf(\"%d\", &x);\n    sort(a.begin(), a.end());\n    sort(b.begin(), b.end());\n    int ans = 0;\n    for (int i = 0; i < n; i++) ans = max(ans, abs(a[i] - b[i]));\n    printf(\"%d\\n\", ans);\n    return 0;\n}\n"
+ },
+ {
+  "code": "d819",
+  "title": "任務冷卻排程",
+  "topic": "greedy",
+  "level": "medium",
+  "concept": "任務冷卻：由出現最多的任務決定框架長度，其餘任務填入空檔",
+  "goal": "令最多次數為 m、達到該次數的字母有 x 種，答案為 max(N, (m-1)(C+1)+x)。",
+  "explanation": [
+   "出現最多次的任務（次數 m）一定是瓶頸：它的相鄰兩次執行至少相隔 C+1 個時間槽，所以前 m-1 次各自帶出一個長度 C+1 的「框架」，最後一次只需要一格。若有 x 種字母同樣出現 m 次，最後一列會有 x 格。這給出下界 (m-1)(C+1)+x。",
+   "另一方面，若任務很多、框架內的空格被其他任務填滿還有剩，就不需要閒置，總時間就是任務數 N。因此答案是 max(N, (m-1)(C+1)+x)；可以構造性地證明這個值總能達成（把次數較少的任務依序輪流填入各框架的空格即可）。範例一 AAABBB、C=2：m=3、x=2，(3-1)·3+2=8，大於 N=6，所以是 8，排法 AB_AB_AB。"
+  ],
+  "complexity": "O(N)。",
+  "pitfall": "x 是「次數等於最大值」的字母種類數，不是最大次數本身；C=0 時公式退化成 N，仍要取 max；別漏掉與 N 取最大值。",
+  "sampleInput": "AAABBB\n2\n",
+  "sampleOutput": "8\n",
+  "traceLabel": "範例一：AAABBB，C=2",
+  "trace": [
+   {
+    "title": "步驟 1：統計",
+    "description": "A、B 各出現 3 次，所以 m=3、x=2。",
+    "cells": [
+     "A:3",
+     "B:3"
+    ],
+    "active": [
+     0,
+     1
+    ],
+    "variables": [
+     [
+      "m",
+      "3"
+     ],
+     [
+      "x",
+      "2"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 2：框架下界",
+    "description": "(m-1)(C+1)+x = 2×3+2 = 8。",
+    "cells": [
+     "A B _",
+     "A B _",
+     "A B"
+    ],
+    "active": [
+     0,
+     1,
+     2
+    ],
+    "variables": [
+     [
+      "下界",
+      "8"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 3：與 N 比較",
+    "description": "N=6 小於 8，取較大者 8。",
+    "cells": [
+     "N=6",
+     "下界=8",
+     "答案 8"
+    ],
+    "active": [
+     2
+    ],
+    "variables": [
+     [
+      "答案",
+      "8"
+     ]
+    ]
+   }
+  ],
+  "python": "import sys\nfrom collections import Counter\n\ndef main():\n    data = sys.stdin.read().split()\n    s, c = data[0], int(data[1])\n    cnt = Counter(s)\n    m = max(cnt.values())\n    x = sum(1 for v in cnt.values() if v == m)\n    print(max(len(s), (m - 1) * (c + 1) + x))\n\nmain()\n",
+  "cpp": "#include <bits/stdc++.h>\nusing namespace std;\nint main() {\n    string s;\n    int c;\n    cin >> s >> c;\n    int cnt[26] = {0};\n    for (char ch : s) cnt[ch - 'A']++;\n    int m = *max_element(cnt, cnt + 26), x = 0;\n    for (int i = 0; i < 26; i++) if (cnt[i] == m) x++;\n    printf(\"%d\\n\", max((int)s.size(), (m - 1) * (c + 1) + x));\n    return 0;\n}\n"
+ },
+ {
+  "code": "d820",
+  "title": "最多準時交件數",
+  "topic": "greedy",
+  "level": "medium",
+  "concept": "Moore–Hodgson：依交期排序，超時就丟掉目前最耗時的稿件",
+  "goal": "稿件依 d 由小到大處理，把 p 放進最大堆並累加總時間；若總時間超過目前交期，就彈出堆中最大的 p。最後堆大小即答案。",
+  "explanation": [
+   "已選定要做的稿件，按交期由早到晚做最划算（交期排序可行就是可行）。所以先依 d 排序，依序嘗試加入每份稿件。若加入後總耗時超過它的交期，就必須捨棄一份：捨棄已選稿件中耗時最長的那份（可能是剛加入的這份），總時間降最多，且已選數量與「超時前」相同。",
+   "這個貪心的正確性來自：每次維持「前綴中能準時完成的最多份數」，在份數相同下總耗時最小。用最大堆維護 p，每份稿件進出堆最多一次，O(n log n)。範例一依 d 排序後為 (1,2)(2,3)(4,5)(3,6)：累計 1、3 皆準時；加入 (4,5) 變 7>5，丟掉最大的 4 回到 3；加入 (3,6) 變 6≤6，最後堆內 3 份。"
+  ],
+  "complexity": "O(n log n)。",
+  "pitfall": "排序鍵是交期 d，不是耗時 p；超時時要丟的是堆裡 p 最大的（可能不是剛加入的）；稿件要在 d 時刻前「含」完成，所以條件是 total>d 才超時。",
+  "sampleInput": "4\n2 3\n1 2\n3 6\n4 5\n",
+  "sampleOutput": "3\n",
+  "traceLabel": "範例一：稿件 (p,d) 依 d 排序",
+  "trace": [
+   {
+    "title": "步驟 1：前兩份",
+    "description": "(1,2) 後總時間 1；(2,3) 後總時間 3≤3，皆準時。",
+    "cells": [
+     "(1,2)",
+     "(2,3)",
+     "total=3"
+    ],
+    "active": [
+     0,
+     1
+    ],
+    "variables": [
+     [
+      "堆大小",
+      "2"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 2：超時",
+    "description": "加入 (4,5) 總時間 7>5，彈出最大 p=4，回到 3。",
+    "cells": [
+     "(4,5)",
+     "彈出 4",
+     "total=3"
+    ],
+    "active": [
+     1
+    ],
+    "variables": [
+     [
+      "堆大小",
+      "2"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 3：最後一份",
+    "description": "加入 (3,6) 總時間 6≤6，堆大小 3。",
+    "cells": [
+     "(3,6)",
+     "total=6",
+     "答案 3"
+    ],
+    "active": [
+     2
+    ],
+    "variables": [
+     [
+      "答案",
+      "3"
+     ]
+    ]
+   }
+  ],
+  "python": "import sys, heapq\n\ndef main():\n    data = sys.stdin.read().split()\n    n = int(data[0])\n    jobs = sorted((int(data[2 + 2 * i]), int(data[1 + 2 * i])) for i in range(n))  # (d, p)\n    heap = []\n    total = 0\n    for d, p in jobs:\n        heapq.heappush(heap, -p)\n        total += p\n        if total > d:\n            total += heapq.heappop(heap)  # 彈出的是 -p_max\n    print(len(heap))\n\nmain()\n",
+  "cpp": "#include <bits/stdc++.h>\nusing namespace std;\nint main() {\n    int n;\n    scanf(\"%d\", &n);\n    vector<pair<int, int>> j(n);  // (d, p)\n    for (auto &x : j) scanf(\"%d %d\", &x.second, &x.first);\n    sort(j.begin(), j.end());\n    priority_queue<int> pq;\n    long long total = 0;\n    for (auto &x : j) {\n        pq.push(x.second);\n        total += x.second;\n        if (total > x.first) { total -= pq.top(); pq.pop(); }\n    }\n    printf(\"%d\\n\", (int)pq.size());\n    return 0;\n}\n"
+ },
+ {
+  "code": "d821",
+  "title": "班級糖果最少發放",
+  "topic": "greedy",
+  "level": "easy",
+  "concept": "兩趟掃描：左到右處理「比左鄰高」，右到左處理「比右鄰高」",
+  "goal": "先令每人 1 顆；左到右若 r[i]>r[i-1] 則 c[i]=c[i-1]+1；右到左若 r[i]>r[i+1] 則 c[i]=max(c[i],c[i+1]+1)；加總。",
+  "explanation": [
+   "兩個方向的限制彼此獨立：只看左鄰時，連續上升的一段糖果數遞增；只看右鄰時，連續下降的一段從右邊看也遞增。先做一趟左到右，保證所有「比左邊高」的條件成立，且每個值都是滿足左側條件的最小值。",
+   "再做一趟右到左，對「比右邊高」的位置取 max(目前值, 右鄰+1)，既補足右側條件，又不破壞左側條件（只會變大）。每個位置最終的值是兩個方向下界的最大值，所以總和最小。分數相同彼此沒有限制，不要因此遞增。範例二 1 2 2 3 1：左趟得 1 2 1 2 1，右趟只有第 4 位（3>1）需 ≥2，已滿足，總和 7。"
+  ],
+  "complexity": "O(n)。",
+  "pitfall": "分數相等時不需要遞增（c 可以為 1）；右趟必須取 max 而不是直接覆蓋；初始值是 1 而不是 0。",
+  "sampleInput": "3\n1 0 2\n",
+  "sampleOutput": "5\n",
+  "traceLabel": "範例二：r = 1 2 2 3 1",
+  "trace": [
+   {
+    "title": "步驟 1：初始",
+    "description": "每人先 1 顆。",
+    "cells": [
+     "1",
+     "1",
+     "1",
+     "1",
+     "1"
+    ],
+    "active": [
+     0
+    ],
+    "variables": [
+     [
+      "總和",
+      "5"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 2：左到右",
+    "description": "第 2 位 2>1 → 2；第 3 位等於前一位 → 保持 1；第 4 位 3>2 → 2；第 5 位 1<3 → 1。",
+    "cells": [
+     "1",
+     "2",
+     "1",
+     "2",
+     "1"
+    ],
+    "active": [
+     1,
+     3
+    ],
+    "variables": [
+     [
+      "方向",
+      "左到右"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 3：右到左",
+    "description": "第 4 位 3>1，需 ≥ 1+1=2，已滿足；其餘位置都不高於右鄰。總和 7。",
+    "cells": [
+     "1",
+     "2",
+     "1",
+     "2",
+     "1"
+    ],
+    "active": [
+     3
+    ],
+    "variables": [
+     [
+      "答案",
+      "7"
+     ]
+    ]
+   }
+  ],
+  "python": "import sys\n\ndef main():\n    data = sys.stdin.read().split()\n    n = int(data[0])\n    r = [int(x) for x in data[1:1 + n]]\n    c = [1] * n\n    for i in range(1, n):\n        if r[i] > r[i - 1]:\n            c[i] = c[i - 1] + 1\n    for i in range(n - 2, -1, -1):\n        if r[i] > r[i + 1]:\n            c[i] = max(c[i], c[i + 1] + 1)\n    print(sum(c))\n\nmain()\n",
+  "cpp": "#include <bits/stdc++.h>\nusing namespace std;\nint main() {\n    int n;\n    scanf(\"%d\", &n);\n    vector<int> r(n), c(n, 1);\n    for (auto &x : r) scanf(\"%d\", &x);\n    for (int i = 1; i < n; i++) if (r[i] > r[i - 1]) c[i] = c[i - 1] + 1;\n    for (int i = n - 2; i >= 0; i--) if (r[i] > r[i + 1]) c[i] = max(c[i], c[i + 1] + 1);\n    long long s = 0;\n    for (int x : c) s += x;\n    printf(\"%lld\\n\", s);\n    return 0;\n}\n"
+ },
+ {
+  "code": "d822",
+  "title": "拼合字串字典序最小",
+  "topic": "strings",
+  "level": "medium",
+  "concept": "字典序最小合併：比較兩個剩餘後綴（加哨兵）決定取哪一邊",
+  "goal": "每步比較 S[i:]+'{' 與 T[j:]+'{'，取較小那邊的首字元；其中 '{' 大於所有小寫字母，用來處理一者是另一者前綴的情況。",
+  "explanation": [
+   "每步只能取 S 或 T 的首字元，如果首字元不同，取較小的顯然最佳；難點是首字元相同時要看後面。正確做法是直接比較兩個剩餘字串：誰的後綴字典序較小就從誰那邊取。比較時需在尾端接上一個比所有字母都大的哨兵（例如 '{'），因為若 S 剩下 \"ab\"、T 剩下 \"abc\"，應該先吃較長的 T（abc{ < ab{），這樣短的那條的結尾 '{' 會被視為「很大」。",
+   "當某一邊用完後，剩下的另一邊整段接上即可。每一步比較最多花 O(|S|+|T|)，共 |S|+|T| 步，總計 O(n²)≈ 800×800，Python 切片比較也夠快。範例二 abc、abd：abc{<abd{ 取 a；再比較 bc{ 與 abd{ 取 T 的 a；之後依序得到 b、b、c，最後接上 d，結果 aabbcd。"
+  ],
+  "complexity": "O((|S|+|T|)²)，字串比較為常數很小的 C 級操作。",
+  "pitfall": "哨兵必須比 'z' 大；只比較首字元會在相等時出錯；一邊用完後要把另一邊剩餘全部接上。",
+  "sampleInput": "cabaa\nbcaaa\n",
+  "sampleOutput": "bcaaacabaa\n",
+  "traceLabel": "範例二：S=abc、T=abd",
+  "trace": [
+   {
+    "title": "步驟 1：取 S 的 a",
+    "description": "abc{ < abd{，從 S 取 a，結果 a。",
+    "cells": [
+     "S=abc{",
+     "T=abd{",
+     "取 S"
+    ],
+    "active": [
+     2
+    ],
+    "variables": [
+     [
+      "結果",
+      "a"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 2：取 T 的 a",
+    "description": "剩 bc{ 與 abd{，後者較小，取 T 的 a。",
+    "cells": [
+     "S=bc{",
+     "T=abd{",
+     "取 T"
+    ],
+    "active": [
+     2
+    ],
+    "variables": [
+     [
+      "結果",
+      "aa"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 3：b、b、c",
+    "description": "bc{ vs bd{ 取 S 的 b；c{ vs bd{ 取 T 的 b；c{ vs d{ 取 S 的 c，再接 d。",
+    "cells": [
+     "aabbc",
+     "+d",
+     "aabbcd"
+    ],
+    "active": [
+     2
+    ],
+    "variables": [
+     [
+      "答案",
+      "aabbcd"
+     ]
+    ]
+   }
+  ],
+  "python": "import sys\n\ndef main():\n    s, t = sys.stdin.read().split()[:2]\n    i = j = 0\n    out = []\n    while i < len(s) or j < len(t):\n        if i == len(s):\n            out.append(t[j:])\n            break\n        if j == len(t):\n            out.append(s[i:])\n            break\n        if s[i:] + \"{\" < t[j:] + \"{\":\n            out.append(s[i])\n            i += 1\n        else:\n            out.append(t[j])\n            j += 1\n    print(\"\".join(out))\n\nmain()\n",
+  "cpp": "#include <bits/stdc++.h>\nusing namespace std;\nint main() {\n    string s, t;\n    cin >> s >> t;\n    s += '{';\n    t += '{';\n    size_t i = 0, j = 0;\n    string out;\n    while (i + 1 < s.size() || j + 1 < t.size()) {\n        if (i + 1 == s.size()) { out += t.substr(j, t.size() - 1 - j); break; }\n        if (j + 1 == t.size()) { out += s.substr(i, s.size() - 1 - i); break; }\n        if (s.compare(i, string::npos, t, j, string::npos) < 0) out += s[i++];\n        else out += t[j++];\n    }\n    printf(\"%s\\n\", out.c_str());\n    return 0;\n}\n"
+ },
+ {
+  "code": "d823",
+  "title": "最小化最大遲交量",
+  "topic": "greedy",
+  "level": "easy",
+  "concept": "EDD 規則：依交期由早到晚排，使最大遲交量最小",
+  "goal": "依 d 由小到大排序，依序累加 p 得到完成時間 C，答案為 max(0, max(C-d))。",
+  "explanation": [
+   "對最大遲交量，最早交期優先（EDD）是最佳排法。交換論證：若相鄰兩工作 x 在 y 前面但 d_x>d_y，交換後 y 提早完成，x 完成時間變成原本 y 的完成時間（也就是這兩件的總完成時間不變）；新的 x 遲交量 C-d_x 比原本 y 的 C-d_y 小，所以最大遲交量不會變差。",
+   "因此排序後模擬一次即可。注意答案要與 0 取 max（全部準時時為 0）。範例一依 d 排序 (3,4)(2,4)(4,5)：完成時間 3、5、9，遲交量 0、1、4，最大為 4；範例二兩件工作交期都很寬鬆，答案 0。"
+  ],
+  "complexity": "O(n log n)。",
+  "pitfall": "遲交量不為負，結果要與 0 取最大；相同交期的順序不影響答案；排序鍵是 d。",
+  "sampleInput": "3\n3 4\n2 4\n4 5\n",
+  "sampleOutput": "4\n",
+  "traceLabel": "範例一：(p,d) = (3,4)(2,4)(4,5)",
+  "trace": [
+   {
+    "title": "步驟 1：排序",
+    "description": "依 d 排序為 (3,4)、(2,4)、(4,5)。",
+    "cells": [
+     "(3,4)",
+     "(2,4)",
+     "(4,5)"
+    ],
+    "active": [
+     0,
+     1,
+     2
+    ],
+    "variables": [
+     [
+      "order",
+      "EDD"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 2：完成時間",
+    "description": "完成時間為 3、5、9。",
+    "cells": [
+     "C=3",
+     "C=5",
+     "C=9"
+    ],
+    "active": [
+     0,
+     1,
+     2
+    ],
+    "variables": [
+     [
+      "t",
+      "9"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 3：遲交量",
+    "description": "遲交量 max(0,3-4)=0、1、4，最大 4。",
+    "cells": [
+     "0",
+     "1",
+     "4"
+    ],
+    "active": [
+     2
+    ],
+    "variables": [
+     [
+      "答案",
+      "4"
+     ]
+    ]
+   }
+  ],
+  "python": "import sys\n\ndef main():\n    data = sys.stdin.read().split()\n    n = int(data[0])\n    jobs = sorted((int(data[2 + 2 * i]), int(data[1 + 2 * i])) for i in range(n))  # (d, p)\n    t = 0\n    ans = 0\n    for d, p in jobs:\n        t += p\n        ans = max(ans, t - d)\n    print(ans)\n\nmain()\n",
+  "cpp": "#include <bits/stdc++.h>\nusing namespace std;\nint main() {\n    int n;\n    scanf(\"%d\", &n);\n    vector<pair<int, int>> j(n);  // (d, p)\n    for (auto &x : j) scanf(\"%d %d\", &x.second, &x.first);\n    sort(j.begin(), j.end());\n    long long t = 0, ans = 0;\n    for (auto &x : j) { t += x.second; ans = max(ans, t - x.first); }\n    printf(\"%lld\\n\", ans);\n    return 0;\n}\n"
+ },
+ {
+  "code": "d824",
+  "title": "去重後最小字典序",
+  "topic": "strings",
+  "level": "medium",
+  "concept": "單調堆疊去重：若後面還會再出現，就能把較大的字元彈掉",
+  "goal": "預先記錄每個字母最後出現位置；掃描時已在堆疊的字母跳過，否則當堆頂字母大於目前字母且堆頂之後還會出現，就彈出。",
+  "explanation": [
+   "每種字母必須剛好出現一次，要讓字典序最小，就希望較小的字母盡量往前放。掃描到字母 c 時，若堆疊頂端 x>c，而且 x 在後面還會再出現（最後出現位置 > 目前位置），那麼放棄目前的 x 並稍後重新放進來不會失去任何字母，卻讓位置更小，所以彈出 x；一直重複到不能彈為止。",
+   "已經在堆疊中的字母不需要再放（因為堆疊維持單調，且此時放在較前面的位置必然不會更差），直接跳過。最後堆疊內容即答案。範例二 cbacdcbc：c 入；b<c 且 c 之後還有 → 彈 c 放 b；a<b 且 b 之後還有 → 彈 b 放 a；再依序放 c、d；最後的 b 因為 d 之後沒有 d 無法彈 d，直接接上，得 acdb。"
+  ],
+  "complexity": "O(|S|)（每個字元最多進出堆疊一次）。",
+  "pitfall": "彈出條件一定要確認「後面還會出現」；已在堆疊內的字母要跳過；最後出現位置要在掃描前先預處理。",
+  "sampleInput": "bcabc\n",
+  "sampleOutput": "abc\n",
+  "traceLabel": "範例二：S = cbacdcbc",
+  "trace": [
+   {
+    "title": "步驟 1：預處理",
+    "description": "最後出現位置 a:2、b:6、c:7、d:4。",
+    "cells": [
+     "a:2",
+     "b:6",
+     "c:7",
+     "d:4"
+    ],
+    "active": [
+     0,
+     1,
+     2,
+     3
+    ],
+    "variables": [
+     [
+      "last",
+      "如上"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 2：彈出較大字母",
+    "description": "c 入堆疊；遇 b，c 後面還有，彈 c 放 b；遇 a，b 後面還有，彈 b 放 a。",
+    "cells": [
+     "c",
+     "b",
+     "a"
+    ],
+    "active": [
+     2
+    ],
+    "variables": [
+     [
+      "stack",
+      "a"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 3：完成",
+    "description": "再放 c、d；遇 c 已在堆疊跳過；末尾 b 不能彈 d（d 不再出現）直接放入，得 acdb。",
+    "cells": [
+     "a",
+     "c",
+     "d",
+     "b"
+    ],
+    "active": [
+     3
+    ],
+    "variables": [
+     [
+      "答案",
+      "acdb"
+     ]
+    ]
+   }
+  ],
+  "python": "import sys\n\ndef main():\n    s = sys.stdin.read().split()[0]\n    last = {ch: i for i, ch in enumerate(s)}\n    stack = []\n    used = set()\n    for i, ch in enumerate(s):\n        if ch in used:\n            continue\n        while stack and stack[-1] > ch and last[stack[-1]] > i:\n            used.discard(stack.pop())\n        stack.append(ch)\n        used.add(ch)\n    print(\"\".join(stack))\n\nmain()\n",
+  "cpp": "#include <bits/stdc++.h>\nusing namespace std;\nint main() {\n    string s;\n    cin >> s;\n    int last[26];\n    for (int i = 0; i < (int)s.size(); i++) last[s[i] - 'a'] = i;\n    string st;\n    bool used[26] = {false};\n    for (int i = 0; i < (int)s.size(); i++) {\n        int c = s[i] - 'a';\n        if (used[c]) continue;\n        while (!st.empty() && st.back() > s[i] && last[st.back() - 'a'] > i) {\n            used[st.back() - 'a'] = false;\n            st.pop_back();\n        }\n        st += s[i];\n        used[c] = true;\n    }\n    printf(\"%s\\n\", st.c_str());\n    return 0;\n}\n"
+ },
+ {
+  "code": "d825",
+  "title": "工人與增強藥水",
+  "topic": "greedy",
+  "level": "hard",
+  "concept": "二分答案 + 檢查：取最簡單的 k 項任務與最強的 k 位工人，用藥水補不足",
+  "goal": "二分 k；檢查時任務由難到易，若最強工人不用藥水就能做，就用他，否則用藥水並選「力量 ≥ t−s 的最弱工人」。",
+  "explanation": [
+   "如果能完成 k 項任務，一定也能完成 k-1 項，所以答案可二分。給定 k，最佳策略必然是挑最簡單的 k 項任務、最強的 k 位工人。檢查時由最難的任務開始：如果目前最強的工人不需藥水就能勝任，就派他（對剩下較容易的任務，最強者反而不是必要的）；否則這項任務必須有人吃藥水，這時用掉的是「力量 ≥ t−s 的最弱工人」，既能完成任務又浪費最少。",
+   "若找不到這樣的工人或藥水用完，則 k 不可行。工人數與任務數只有 1000，用排序陣列／multiset 的 lower_bound 找工人，每次檢查 O(k log k)，二分 log n 次。範例一：k=2 時任務 10、15，工人 10、10；15 需要藥水（需 ≥10），10 則直接由另一位完成，可行；k=3 時 30 需要 ≥25 的工人，不存在，所以答案 2。"
+  ],
+  "complexity": "O(n log² n)（二分 × 檢查）。",
+  "pitfall": "必須用「最弱而可行」的工人吃藥水；不吃藥能勝任時改用最強工人；k 不可超過 min(n,m)；藥水數受 p 限制。",
+  "sampleInput": "3 3 1 5\n10 15 30\n0 10 10\n",
+  "sampleOutput": "2\n",
+  "traceLabel": "範例一：任務 10 15 30、工人 0 10 10，p=1、s=5",
+  "trace": [
+   {
+    "title": "步驟 1：二分",
+    "description": "k 的範圍 0..3，先測 k=2。",
+    "cells": [
+     "k=2",
+     "任務 10,15",
+     "工人 10,10"
+    ],
+    "active": [
+     0
+    ],
+    "variables": [
+     [
+      "lo",
+      "0"
+     ],
+     [
+      "hi",
+      "3"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 2：k=2 可行",
+    "description": "任務 15：最強工人 10<15，吃藥水，需力量 ≥10，選一位 10；任務 10：剩下的 10 直接完成。",
+    "cells": [
+     "15←10+5",
+     "10←10",
+     "可行"
+    ],
+    "active": [
+     2
+    ],
+    "variables": [
+     [
+      "pills",
+      "0"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 3：k=3 不可行",
+    "description": "任務 30 需要力量 ≥25 的工人，不存在，所以最大 k=2。",
+    "cells": [
+     "30 需 ≥25",
+     "不可行",
+     "答案 2"
+    ],
+    "active": [
+     1,
+     2
+    ],
+    "variables": [
+     [
+      "答案",
+      "2"
+     ]
+    ]
+   }
+  ],
+  "python": "import sys\nfrom bisect import bisect_left\n\ndef main():\n    data = sys.stdin.read().split()\n    n, m, p, s = (int(x) for x in data[:4])\n    t = sorted(int(x) for x in data[4:4 + n])\n    w = sorted(int(x) for x in data[4 + n:4 + n + m])\n\n    def ok(k):\n        ws = w[m - k:]  # 最強的 k 位，升序\n        pills = p\n        for i in range(k - 1, -1, -1):\n            if ws[-1] >= t[i]:\n                ws.pop()\n            else:\n                if pills == 0:\n                    return False\n                idx = bisect_left(ws, t[i] - s)\n                if idx == len(ws):\n                    return False\n                ws.pop(idx)\n                pills -= 1\n        return True\n\n    lo, hi = 0, min(n, m)\n    while lo < hi:\n        mid = (lo + hi + 1) // 2\n        if ok(mid):\n            lo = mid\n        else:\n            hi = mid - 1\n    print(lo)\n\nmain()\n",
+  "cpp": "#include <bits/stdc++.h>\nusing namespace std;\nint n, m, p;\nlong long s;\nvector<long long> t, w;\nbool ok(int k) {\n    multiset<long long> ws(w.end() - k, w.end());\n    int pills = p;\n    for (int i = k - 1; i >= 0; i--) {\n        auto last = prev(ws.end());\n        if (*last >= t[i]) { ws.erase(last); continue; }\n        if (pills == 0) return false;\n        auto it = ws.lower_bound(t[i] - s);\n        if (it == ws.end()) return false;\n        ws.erase(it);\n        pills--;\n    }\n    return true;\n}\nint main() {\n    scanf(\"%d %d %d %lld\", &n, &m, &p, &s);\n    t.resize(n); w.resize(m);\n    for (auto &x : t) scanf(\"%lld\", &x);\n    for (auto &x : w) scanf(\"%lld\", &x);\n    sort(t.begin(), t.end());\n    sort(w.begin(), w.end());\n    int lo = 0, hi = min(n, m);\n    while (lo < hi) {\n        int mid = (lo + hi + 1) / 2;\n        if (ok(mid)) lo = mid; else hi = mid - 1;\n    }\n    printf(\"%d\\n\", lo);\n    return 0;\n}\n"
+ },
+ {
+  "code": "d826",
+  "title": "多堆合併的最小代價",
+  "topic": "greedy",
+  "level": "medium",
+  "concept": "K 元霍夫曼合併：補 0 讓堆數可被完整合併，每次合併最小的 K 堆",
+  "goal": "若 (n-1) mod (K-1) ≠ 0，先補若干個重量 0 的堆；之後重複從最小堆取出 K 個合併，累計花費。",
+  "explanation": [
+   "兩堆合併時就是霍夫曼編碼。推廣到每次合併 2..K 堆，最佳策略仍是每次合併最小的堆，且盡量一次合併滿 K 堆（因為越晚被合併的重量被重複計算的次數越少）。但若堆數不能剛好被 K 元合併樹吃完——也就是 (n-1) 不是 K-1 的倍數——最底層會有「空位」，這些空位要補上重量 0 的虛擬堆，讓每次都能湊滿 K 個。",
+   "補 0 後的實作與標準霍夫曼相同：最小堆每次取出 K 個、相加成新堆放回並累計花費，直到只剩一堆。n=1 花費為 0。範例一 n=4、K=3：(4-1) mod 2 = 1，補一個 0 變成 0 1 2 3 4；合併 0+1+2=3（花費 3），堆為 3 3 4，再合併得 10（花費 10），共 13。"
+  ],
+  "complexity": "O(n log n)（補的 0 最多 K-2 個）。",
+  "pitfall": "補 0 的個數是 (K-1 - (n-1) mod (K-1)) mod (K-1)；n=1 要輸出 0；總花費可達約 10^10，要用 64 位元整數。",
+  "sampleInput": "4 3\n1 2 3 4\n",
+  "sampleOutput": "13\n",
+  "traceLabel": "範例一：n=4、K=3，重量 1 2 3 4",
+  "trace": [
+   {
+    "title": "步驟 1：補 0",
+    "description": "(4-1) mod 2 = 1，補一個重量 0，堆為 0 1 2 3 4。",
+    "cells": [
+     "0",
+     "1",
+     "2",
+     "3",
+     "4"
+    ],
+    "active": [
+     0
+    ],
+    "variables": [
+     [
+      "補 0",
+      "1"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 2：第一次合併",
+    "description": "合併最小三堆 0、1、2 得 3，花費 3。",
+    "cells": [
+     "3",
+     "3",
+     "4"
+    ],
+    "active": [
+     0
+    ],
+    "variables": [
+     [
+      "cost",
+      "3"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 3：第二次合併",
+    "description": "合併 3、3、4 得 10，花費 10，總計 13。",
+    "cells": [
+     "10"
+    ],
+    "active": [
+     0
+    ],
+    "variables": [
+     [
+      "答案",
+      "13"
+     ]
+    ]
+   }
+  ],
+  "python": "import sys, heapq\n\ndef main():\n    data = sys.stdin.read().split()\n    n, k = int(data[0]), int(data[1])\n    heap = [int(x) for x in data[2:2 + n]]\n    while (len(heap) - 1) % (k - 1) != 0:\n        heap.append(0)\n    heapq.heapify(heap)\n    cost = 0\n    while len(heap) > 1:\n        s = 0\n        for _ in range(k):\n            s += heapq.heappop(heap)\n        cost += s\n        heapq.heappush(heap, s)\n    print(cost)\n\nmain()\n",
+  "cpp": "#include <bits/stdc++.h>\nusing namespace std;\nint main() {\n    int n, K;\n    scanf(\"%d %d\", &n, &K);\n    priority_queue<long long, vector<long long>, greater<long long>> pq;\n    for (int i = 0; i < n; i++) { long long x; scanf(\"%lld\", &x); pq.push(x); }\n    int cnt = n;\n    while ((cnt - 1) % (K - 1) != 0) { pq.push(0); cnt++; }\n    long long cost = 0;\n    while (pq.size() > 1) {\n        long long s = 0;\n        for (int i = 0; i < K; i++) { s += pq.top(); pq.pop(); }\n        cost += s;\n        pq.push(s);\n    }\n    printf(\"%lld\\n\", cost);\n    return 0;\n}\n"
+ },
+ {
+  "code": "d827",
+  "title": "連續花圃灑水最低高度",
+  "topic": "search",
+  "level": "medium",
+  "concept": "二分最矮高度 + 差分陣列貪心：從左到右在最左可行處補水",
+  "goal": "二分答案 H；檢查時由左到右，若 h[i] 加上已灑的量還不足 H，就以 i 為起點灑 need 次，用差分陣列維護，總次數超過 D 則失敗。",
+  "explanation": [
+   "問題要「最大化最矮高度」，答案可二分：若最矮高度能達到 H，則也能達到 H-1。檢查 H 能否達成：從左到右，第 i 株若還不夠高，就必須用「最右緣剛好延伸得最遠」的窗口補它，也就是從 i 開始（靠近右邊界時貼齊右邊界）的窗口；更左邊的窗口只會浪費在已經滿足的花上。",
+   "實作用差分陣列記錄「目前位置被已灑的窗口加了多少」，need=H-h[i]-add，若 need>0 就加到 add 並在 i+W 處扣掉；靠近右邊界時窗口貼齊最右邊（效果是在 min(i+W, n) 處扣掉），所以不會因邊界而失敗；只有累計灑水次數超過 D 才不可行。因為每天必須灑一次，多出的天數可以隨便灑，不會讓最矮變矮，所以只要 ≤D 即可。範例一 H=3 時最後一株需要 +2，累計次數會到 4 > D=3，只能 H=2。上界取 min(h)+D。"
+  ],
+  "complexity": "O(n log D)。",
+  "pitfall": "每天恰好灑一次，但多餘的次數可隨意灑所以只需 used≤D；窗口靠近右邊界時要貼齊邊界（差分在 min(i+W,n) 扣掉）；高度與次數到 10^9，累計需用 64 位元整數。",
+  "sampleInput": "4 2 3\n2 1 3 1\n",
+  "sampleOutput": "2\n",
+  "traceLabel": "範例一：h=2 1 3 1，W=2，D=3，先測 H=3（失敗），再測 H=2",
+  "trace": [
+   {
+    "title": "步驟 1：H=3 前兩株",
+    "description": "第 1 株需 +1（窗口 1..2），第 2 株已被加成 2、仍需 +1（窗口 2..3），共 2 次。",
+    "cells": [
+     "2",
+     "1",
+     "3",
+     "1"
+    ],
+    "active": [
+     0,
+     1
+    ],
+    "variables": [
+     [
+      "used",
+      "2"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 2：H=3 失敗",
+    "description": "第 4 株高度只有 1，需 +2，累計灑水 4 次 > D=3，不可行。",
+    "cells": [
+     "第4株",
+     "需+2",
+     "共4次>3"
+    ],
+    "active": [
+     0,
+     1,
+     2
+    ],
+    "variables": [
+     [
+      "H=3",
+      "失敗"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 3：H=2 成功",
+    "description": "只有第 2 株需 +1，用 1 次 ≤ D，成功，答案 2。",
+    "cells": [
+     "H=2",
+     "used=1",
+     "答案 2"
+    ],
+    "active": [
+     2
+    ],
+    "variables": [
+     [
+      "答案",
+      "2"
+     ]
+    ]
+   }
+  ],
+  "python": "import sys\n\ndef main():\n    data = sys.stdin.read().split()\n    n, w, d = int(data[0]), int(data[1]), int(data[2])\n    h = [int(x) for x in data[3:3 + n]]\n\n    def ok(target):\n        diff = [0] * (n + w + 1)\n        add = used = 0\n        for i in range(n):\n            add += diff[i]\n            need = target - h[i] - add\n            if need > 0:\n                used += need\n                if used > d:\n                    return False\n                add += need\n                diff[min(i + w, n)] -= need\n        return True\n\n    lo, hi = min(h), min(h) + d\n    while lo < hi:\n        mid = (lo + hi + 1) // 2\n        if ok(mid):\n            lo = mid\n        else:\n            hi = mid - 1\n    print(lo)\n\nmain()\n",
+  "cpp": "#include <bits/stdc++.h>\nusing namespace std;\nint n, W;\nlong long D;\nvector<long long> h;\nbool ok(long long target) {\n    vector<long long> diff(n + W + 2, 0);\n    long long add = 0, used = 0;\n    for (int i = 0; i < n; i++) {\n        add += diff[i];\n        long long need = target - h[i] - add;\n        if (need > 0) {\n            used += need;\n            if (used > D) return false;\n            add += need;\n            diff[min(i + W, n)] -= need;\n        }\n    }\n    return true;\n}\nint main() {\n    scanf(\"%d %d %lld\", &n, &W, &D);\n    h.resize(n);\n    for (auto &x : h) scanf(\"%lld\", &x);\n    long long mn = *min_element(h.begin(), h.end());\n    long long lo = mn, hi = mn + D;\n    while (lo < hi) {\n        long long mid = (lo + hi + 1) / 2;\n        if (ok(mid)) lo = mid; else hi = mid - 1;\n    }\n    printf(\"%lld\\n\", lo);\n    return 0;\n}\n"
+ },
+ {
+  "code": "d828",
+  "title": "限時單位工作最多件",
+  "topic": "greedy",
+  "level": "medium",
+  "concept": "單位工作排程：掃描時間，在可用工作中永遠先做交期最早的",
+  "goal": "依釋放時間排序；以 t 為目前時刻，把 r≤t 的工作丟進以 d 為鍵的最小堆，取出最小 d：若 d<t 就放棄，否則執行並 t+1。",
+  "explanation": [
+   "每項工作長度都是 1，時間離散，這是經典的 EDF（最早截止優先）問題。在時刻 t，所有已釋放的工作中，交期最早的最急迫，先處理它不會讓其他工作更差：交換論證可證明若最佳解在 t 做了別的工作 y，而最早交期的 x 之後才被做（或根本沒做），把 y 與 x 對調（或用 x 取代 y）不會讓可行性變差。",
+   "實作用最小堆存 d。若堆空，時間直接跳到下一個釋放時間；每步彈出最小 d，若 d<t，這項工作已經錯過，丟棄；否則在 t 執行、計數、t+1。ri、di 到 10^9，所以不能逐時刻模擬，要靠跳躍。範例一 (1,1)(1,1)(2,3)(3,3)：t=1 做一個 d=1，另一個 d=1 在 t=2 已逾期丟棄；t=2 做 (2,3)；t=3 做 (3,3)，共 3 項。"
+  ],
+  "complexity": "O(n log n)。",
+  "pitfall": "彈出後必須檢查 d≥t，逾期的要丟掉而不是計數；堆空時要跳到下一個 r，不能逐步 +1；時間值到 10^9。",
+  "sampleInput": "4\n1 1\n1 1\n2 3\n3 3\n",
+  "sampleOutput": "3\n",
+  "traceLabel": "範例一：(r,d) = (1,1)(1,1)(2,3)(3,3)",
+  "trace": [
+   {
+    "title": "步驟 1：t=1",
+    "description": "兩項 d=1 入堆，執行其中一項，t=2，計數 1。",
+    "cells": [
+     "(1,1)",
+     "(1,1)",
+     "做1項"
+    ],
+    "active": [
+     2
+    ],
+    "variables": [
+     [
+      "t",
+      "2"
+     ],
+     [
+      "cnt",
+      "1"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 2：丟棄逾期",
+    "description": "t=2 時堆裡剩 d=1 的工作已逾期，丟棄；加入 (2,3)，執行，t=3，計數 2。",
+    "cells": [
+     "丟 d=1",
+     "(2,3)",
+     "做"
+    ],
+    "active": [
+     0,
+     1,
+     2
+    ],
+    "variables": [
+     [
+      "t",
+      "3"
+     ],
+     [
+      "cnt",
+      "2"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 3：t=3",
+    "description": "加入 (3,3)，d=3≥3，執行，計數 3。",
+    "cells": [
+     "(3,3)",
+     "cnt=3"
+    ],
+    "active": [
+     0,
+     1
+    ],
+    "variables": [
+     [
+      "答案",
+      "3"
+     ]
+    ]
+   }
+  ],
+  "python": "import sys, heapq\n\ndef main():\n    data = sys.stdin.read().split()\n    n = int(data[0])\n    jobs = sorted((int(data[1 + 2 * i]), int(data[2 + 2 * i])) for i in range(n))\n    heap = []\n    i = cnt = 0\n    t = 0\n    while i < n or heap:\n        if not heap:\n            t = max(t, jobs[i][0])\n        while i < n and jobs[i][0] <= t:\n            heapq.heappush(heap, jobs[i][1])\n            i += 1\n        d = heapq.heappop(heap)\n        if d >= t:\n            cnt += 1\n            t += 1\n    print(cnt)\n\nmain()\n",
+  "cpp": "#include <bits/stdc++.h>\nusing namespace std;\nint main() {\n    int n;\n    scanf(\"%d\", &n);\n    vector<pair<long long, long long>> j(n);\n    for (auto &x : j) scanf(\"%lld %lld\", &x.first, &x.second);\n    sort(j.begin(), j.end());\n    priority_queue<long long, vector<long long>, greater<long long>> pq;\n    size_t i = 0;\n    long long t = 0;\n    int cnt = 0;\n    while (i < j.size() || !pq.empty()) {\n        if (pq.empty()) t = max(t, j[i].first);\n        while (i < j.size() && j[i].first <= t) pq.push(j[i++].second);\n        long long d = pq.top();\n        pq.pop();\n        if (d >= t) { cnt++; t++; }\n    }\n    printf(\"%d\\n\", cnt);\n    return 0;\n}\n"
+ },
+ {
+  "code": "d829",
+  "title": "洗烘兩段流水線",
+  "topic": "greedy",
+  "level": "medium",
+  "concept": "Johnson 規則：a≤b 的批次依 a 遞增在前，其餘依 b 遞減在後",
+  "goal": "把批次分成 a≤b 與 a>b 兩組，前者按 a 升序，後者按 b 降序，串起來後模擬洗衣完成時間與烘乾完成時間。",
+  "explanation": [
+   "兩台機器、相同順序的流水線，最小化完工時間，就是 Johnson 規則：想讓第二台機器盡早開始工作，就把「第一站短」的批次放前面；想讓第一台機器完成後第二站尾端不要太長，就把「第二站短」的批次放後面。具體做法：a≤b 的批次放前半、依 a 遞增；a>b 的批次放後半、依 b 遞減。",
+   "排好順序後只要模擬：洗衣完成時間累加 x+=a；烘乾完成時間 y=max(y,x)+b，答案是最後的 y。範例一 (3,2)(2,5)(4,1)：a≤b 組只有 (2,5)，其餘依 b 遞減為 (3,2)(4,1)，順序為 (2,5)(3,2)(4,1)；洗完時間 2、5、9；烘完時間 7、9、10，答案 10。"
+  ],
+  "complexity": "O(n log n)。",
+  "pitfall": "兩個群組的排序鍵不同（a 升序、b 降序）；a=b 的批次可放任一組；烘乾的開始時間是 max(洗完時間, 上一批烘完時間)。",
+  "sampleInput": "3\n3 2\n2 5\n4 1\n",
+  "sampleOutput": "10\n",
+  "traceLabel": "範例一：(a,b)=(3,2)(2,5)(4,1)",
+  "trace": [
+   {
+    "title": "步驟 1：分組",
+    "description": "a≤b 的只有 (2,5)；a>b 的是 (3,2)(4,1)。",
+    "cells": [
+     "(2,5)",
+     "(3,2)",
+     "(4,1)"
+    ],
+    "active": [
+     0
+    ],
+    "variables": [
+     [
+      "前組",
+      "(2,5)"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 2：排序",
+    "description": "後組依 b 遞減：(3,2) 在 (4,1) 前，順序 (2,5)(3,2)(4,1)。",
+    "cells": [
+     "(2,5)",
+     "(3,2)",
+     "(4,1)"
+    ],
+    "active": [
+     0,
+     1,
+     2
+    ],
+    "variables": [
+     [
+      "order",
+      "如上"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 3：模擬",
+    "description": "洗完 2、5、9；烘完 7、9、10，答案 10。",
+    "cells": [
+     "烘完 7",
+     "烘完 9",
+     "烘完 10"
+    ],
+    "active": [
+     2
+    ],
+    "variables": [
+     [
+      "答案",
+      "10"
+     ]
+    ]
+   }
+  ],
+  "python": "import sys\n\ndef main():\n    data = sys.stdin.read().split()\n    n = int(data[0])\n    jobs = [(int(data[1 + 2 * i]), int(data[2 + 2 * i])) for i in range(n)]\n    first = sorted([j for j in jobs if j[0] <= j[1]], key=lambda j: j[0])\n    second = sorted([j for j in jobs if j[0] > j[1]], key=lambda j: -j[1])\n    x = y = 0\n    for a, b in first + second:\n        x += a\n        y = max(y, x) + b\n    print(y)\n\nmain()\n",
+  "cpp": "#include <bits/stdc++.h>\nusing namespace std;\nint main() {\n    int n;\n    scanf(\"%d\", &n);\n    vector<pair<int, int>> f, s;\n    for (int i = 0; i < n; i++) {\n        int a, b;\n        scanf(\"%d %d\", &a, &b);\n        if (a <= b) f.push_back({a, b}); else s.push_back({a, b});\n    }\n    sort(f.begin(), f.end(), [](const pair<int,int> &p, const pair<int,int> &q) { return p.first < q.first; });\n    sort(s.begin(), s.end(), [](const pair<int,int> &p, const pair<int,int> &q) { return p.second > q.second; });\n    long long x = 0, y = 0;\n    for (auto *v : {&f, &s})\n        for (auto &p : *v) { x += p.first; y = max(y, x) + p.second; }\n    printf(\"%lld\\n\", y);\n    return 0;\n}\n"
+ },
+ {
+  "code": "d830",
+  "title": "開關面板亮燈數",
+  "topic": "basics",
+  "level": "easy",
+  "concept": "位元計數：反覆去掉最低位的 1，或直接使用內建 popcount",
+  "goal": "對每個 N 數出二進位中 1 的個數；Python 用 bin(n).count('1')，C++ 用 __builtin_popcountll。",
+  "explanation": [
+   "十進位數字 N 的二進位表示中 1 的個數稱為 popcount（漢明重量）。最直接的做法是把 N 一路除以 2 並累加餘數；也可以用 Brian Kernighan 技巧：n &= n-1 每次恰好消去最低位的 1，迴圈次數等於 1 的個數。",
+   "N 最大 10^18 約 60 個位元，T 最多 500，任何做法都立刻完成。C++ 要使用 64 位元型別（unsigned long long），因為 10^18 超過 32 位元。範例中 10 = 1010₂ 有 2 個 1；7 = 111₂ 有 3 個；0 沒有任何 1，答案 0。"
+  ],
+  "complexity": "每個數 O(log N)。",
+  "pitfall": "N=0 時答案為 0；C++ 不能用 int，也要使用 __builtin_popcountll 而不是 __builtin_popcount（後者只看 32 位元）。",
+  "sampleInput": "3\n0\n7\n10\n",
+  "sampleOutput": "0\n3\n2\n",
+  "traceLabel": "範例一：N = 0、7、10",
+  "trace": [
+   {
+    "title": "步驟 1：N=0",
+    "description": "二進位為 0，沒有 1，答案 0。",
+    "cells": [
+     "0"
+    ],
+    "active": [
+     0
+    ],
+    "variables": [
+     [
+      "答案",
+      "0"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 2：N=7",
+    "description": "7 = 111，三個 1。",
+    "cells": [
+     "1",
+     "1",
+     "1"
+    ],
+    "active": [
+     0,
+     1,
+     2
+    ],
+    "variables": [
+     [
+      "答案",
+      "3"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 3：N=10",
+    "description": "10 = 1010，兩個 1。",
+    "cells": [
+     "1",
+     "0",
+     "1",
+     "0"
+    ],
+    "active": [
+     0,
+     2
+    ],
+    "variables": [
+     [
+      "答案",
+      "2"
+     ]
+    ]
+   }
+  ],
+  "python": "import sys\n\ndef main():\n    data = sys.stdin.read().split()\n    t = int(data[0])\n    print(\"\\n\".join(str(bin(int(x)).count(\"1\")) for x in data[1:1 + t]))\n\nmain()\n",
+  "cpp": "#include <bits/stdc++.h>\nusing namespace std;\nint main() {\n    int t;\n    scanf(\"%d\", &t);\n    while (t--) {\n        unsigned long long n;\n        scanf(\"%llu\", &n);\n        printf(\"%d\\n\", __builtin_popcountll(n));\n    }\n    return 0;\n}\n"
+ },
+ {
+  "code": "d831",
+  "title": "落單的訪客",
+  "topic": "basics",
+  "level": "easy",
+  "concept": "XOR 消去：a^a=0，所有數字 XOR 起來只剩落單的那個",
+  "goal": "把所有編號做 XOR，成對的互相抵銷，結果就是只出現一次的編號。",
+  "explanation": [
+   "XOR 有兩個關鍵性質：a^a=0、a^0=a，而且滿足交換律與結合律。把所有編號全部 XOR 起來，順序無關，每個成對出現的數字會互相抵銷為 0，最後只剩下落單的那一個。",
+   "這個做法只需要 O(n) 時間與 O(1) 額外空間；也可以用字典統計次數，n 只有 1001，兩種做法都沒問題。範例 4 7 4 9 7：4^7^4^9^7 = (4^4)^(7^7)^9 = 9。n=1 時答案就是該數本身。"
+  ],
+  "complexity": "O(n)。",
+  "pitfall": "不用排序也不用雜湊；n=1 時直接輸出該數；編號到 10^9，C++ 用 long long 讀取較保險。",
+  "sampleInput": "5\n4 7 4 9 7\n",
+  "sampleOutput": "9\n",
+  "traceLabel": "範例一：4 7 4 9 7",
+  "trace": [
+   {
+    "title": "步驟 1：先 XOR 4、7",
+    "description": "4^7 = 3。",
+    "cells": [
+     "4",
+     "7",
+     "3"
+    ],
+    "active": [
+     2
+    ],
+    "variables": [
+     [
+      "x",
+      "3"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 2：再 XOR 4",
+    "description": "3^4 = 7（4 被抵銷後只剩 7）。",
+    "cells": [
+     "3",
+     "4",
+     "7"
+    ],
+    "active": [
+     2
+    ],
+    "variables": [
+     [
+      "x",
+      "7"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 3：XOR 9、7",
+    "description": "7^9 = 14，14^7 = 9，答案 9。",
+    "cells": [
+     "7",
+     "9",
+     "7",
+     "9"
+    ],
+    "active": [
+     3
+    ],
+    "variables": [
+     [
+      "答案",
+      "9"
+     ]
+    ]
+   }
+  ],
+  "python": "import sys\n\ndef main():\n    data = sys.stdin.read().split()\n    n = int(data[0])\n    x = 0\n    for v in data[1:1 + n]:\n        x ^= int(v)\n    print(x)\n\nmain()\n",
+  "cpp": "#include <bits/stdc++.h>\nusing namespace std;\nint main() {\n    int n;\n    scanf(\"%d\", &n);\n    long long x = 0;\n    for (int i = 0; i < n; i++) { long long v; scanf(\"%lld\", &v); x ^= v; }\n    printf(\"%lld\\n\", x);\n    return 0;\n}\n"
+ },
+ {
+  "code": "d832",
+  "title": "能否對半切到底",
+  "topic": "basics",
+  "level": "easy",
+  "concept": "2 的冪判斷：n & (n-1) == 0",
+  "goal": "N 是 2 的冪，當且僅當二進位恰好只有一個 1，等價於 N & (N-1) == 0（N≥1）。",
+  "explanation": [
+   "2 的冪的二進位只有單一個 1，例如 64 = 1000000₂。N-1 會把這個 1 變成 0，並把右邊所有 0 變成 1，所以 N & (N-1) = 0；反之若 N 有兩個以上的 1，N-1 只會改變最低位的 1 及其右邊，高位的 1 仍保留，結果不為 0。",
+   "因此每筆詢問 O(1) 即可，也可以反覆除以 2 直到奇數再判斷是否為 1。N 最大 10^18 需 64 位元整數。範例 1、64 是 YES；6=110₂、100=1100100₂ 都不是；2^59=576460752303423488 是 YES，而 2^59-1 全是 1，是 NO。"
+  ],
+  "complexity": "每筆 O(1)。",
+  "pitfall": "N≥1 才能套用 n&(n-1) 判斷（N=0 會被誤判）；C++ 要用 long long；N=1 是 2^0，答案 YES。",
+  "sampleInput": "4\n1\n6\n64\n100\n",
+  "sampleOutput": "YES\nNO\nYES\nNO\n",
+  "traceLabel": "範例一：N = 1、6、64、100",
+  "trace": [
+   {
+    "title": "步驟 1：N=1",
+    "description": "1 & 0 = 0，YES。",
+    "cells": [
+     "1",
+     "0",
+     "與=0"
+    ],
+    "active": [
+     2
+    ],
+    "variables": [
+     [
+      "答案",
+      "YES"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 2：N=6",
+    "description": "6 & 5 = 4 ≠ 0，NO。",
+    "cells": [
+     "110",
+     "101",
+     "100"
+    ],
+    "active": [
+     2
+    ],
+    "variables": [
+     [
+      "答案",
+      "NO"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 3：N=64、100",
+    "description": "64 & 63 = 0 → YES；100 & 99 = 96 → NO。",
+    "cells": [
+     "64:YES",
+     "100:NO"
+    ],
+    "active": [
+     0,
+     1
+    ],
+    "variables": [
+     [
+      "答案",
+      "YES NO"
+     ]
+    ]
+   }
+  ],
+  "python": "import sys\n\ndef main():\n    data = sys.stdin.read().split()\n    q = int(data[0])\n    out = []\n    for s in data[1:1 + q]:\n        n = int(s)\n        out.append(\"YES\" if n > 0 and n & (n - 1) == 0 else \"NO\")\n    print(\"\\n\".join(out))\n\nmain()\n",
+  "cpp": "#include <bits/stdc++.h>\nusing namespace std;\nint main() {\n    int q;\n    scanf(\"%d\", &q);\n    while (q--) {\n        long long n;\n        scanf(\"%lld\", &n);\n        puts(n > 0 && (n & (n - 1)) == 0 ? \"YES\" : \"NO\");\n    }\n    return 0;\n}\n"
+ },
+ {
+  "code": "d833",
+  "title": "鏡像面板的反相",
+  "topic": "basics",
+  "level": "easy",
+  "concept": "w 位元補數：N XOR (2^w − 1)",
+  "goal": "反相等於與全 1 遮罩做 XOR：ans = N ^ ((1<<w) - 1)。",
+  "explanation": [
+   "w 位元下，每個位元翻轉 0↔1，等價於與 w 個 1 組成的遮罩 (2^w - 1) 做 XOR（x^1 翻轉，x^0 不變）。也可以寫成 (2^w - 1) - N，因為 N 的所有位元都在遮罩範圍內，減法不會借位。",
+   "w 最大 62，所以 2^w 最大 2^62 仍在 64 位元整數範圍內。注意要先把位元補到恰好 w 位再反相，所以高位的 0 會變成 1，例如 w=8、N=0 反相後是 255。範例 w=4、N=5=0101₂ 反相為 1010₂ = 10；w=1、N=1 反相為 0。"
+  ],
+  "complexity": "每筆 O(1)。",
+  "pitfall": "遮罩是 (1<<w)-1，C++ 要寫 1LL<<w；不要用 ~N（會把高位無用的 1 也帶進來）；w=62 時仍在 long long 範圍內。",
+  "sampleInput": "3\n4 5\n8 0\n1 1\n",
+  "sampleOutput": "10\n255\n0\n",
+  "traceLabel": "範例一：(w,N) = (4,5)、(8,0)、(1,1)",
+  "trace": [
+   {
+    "title": "步驟 1：w=4,N=5",
+    "description": "5 = 0101，反相 1010 = 10。",
+    "cells": [
+     "0101",
+     "1010",
+     "10"
+    ],
+    "active": [
+     1,
+     2
+    ],
+    "variables": [
+     [
+      "答案",
+      "10"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 2：w=8,N=0",
+    "description": "00000000 反相為 11111111 = 255。",
+    "cells": [
+     "00000000",
+     "11111111",
+     "255"
+    ],
+    "active": [
+     2
+    ],
+    "variables": [
+     [
+      "答案",
+      "255"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 3：w=1,N=1",
+    "description": "1 反相為 0。",
+    "cells": [
+     "1",
+     "0"
+    ],
+    "active": [
+     1
+    ],
+    "variables": [
+     [
+      "答案",
+      "0"
+     ]
+    ]
+   }
+  ],
+  "python": "import sys\n\ndef main():\n    data = sys.stdin.read().split()\n    t = int(data[0])\n    out = []\n    for i in range(t):\n        w, n = int(data[1 + 2 * i]), int(data[2 + 2 * i])\n        out.append(str(n ^ ((1 << w) - 1)))\n    print(\"\\n\".join(out))\n\nmain()\n",
+  "cpp": "#include <bits/stdc++.h>\nusing namespace std;\nint main() {\n    int t;\n    scanf(\"%d\", &t);\n    while (t--) {\n        int w;\n        long long n;\n        scanf(\"%d %lld\", &w, &n);\n        printf(\"%lld\\n\", n ^ ((1LL << w) - 1));\n    }\n    return 0;\n}\n"
+ },
+ {
+  "code": "d834",
+  "title": "倉庫編號換算機",
+  "topic": "number-theory",
+  "level": "medium",
+  "concept": "進位轉換：先轉成大整數再反覆除以 B 取餘數",
+  "goal": "把 A 進位字串逐位累乘累加成整數，再反覆 divmod B 取餘數、反向輸出；值為 0 時輸出 0。",
+  "explanation": [
+   "A 進位轉 B 進位的標準做法是經過十進位（或任何中介表示）：用 Horner 法 v=v·A+digit 把字串讀成整數，再反覆除以 B，餘數由低位到高位產生，最後反轉。數字最長 60 位、進位最大 36，值可達 36^60 ≈ 2^310，超過 64 位元，所以 Python 直接用大整數，C++ 則必須自己處理。",
+   "C++ 可以不建大整數型別：把數字存成 A 進位的陣列，每次對整個陣列做「除以 B」的長除法，得到的餘數就是 B 進位的下一位，商繼續當被除數，直到全為 0。複雜度約 O(len²)，len≤60 極小。字母與數值的對應是 A=10…Z=35。範例 FF（16進位）= 255 = 7×36+3，所以 36 進位為 73。"
+  ],
+  "complexity": "O(|S|²)（長除法，|S|≤60）。",
+  "pitfall": "值為 0 要輸出 0，不能輸出空字串；超過 64 位元，C++ 不能直接用 long long；字母要用大寫並正確對應 10~35。",
+  "sampleInput": "10 2\n37\n",
+  "sampleOutput": "100101\n",
+  "traceLabel": "範例二：16 進位 FF 轉 36 進位",
+  "trace": [
+   {
+    "title": "步驟 1：讀成整數",
+    "description": "F=15：15×16+15 = 255。",
+    "cells": [
+     "F",
+     "F",
+     "255"
+    ],
+    "active": [
+     2
+    ],
+    "variables": [
+     [
+      "v",
+      "255"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 2：除以 36",
+    "description": "255 = 7×36 + 3，餘數 3 是最低位。",
+    "cells": [
+     "255÷36",
+     "商 7",
+     "餘 3"
+    ],
+    "active": [
+     2
+    ],
+    "variables": [
+     [
+      "餘數",
+      "3"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 3：再除一次",
+    "description": "7 = 0×36 + 7，餘數 7 是高位，結果 73。",
+    "cells": [
+     "商 0",
+     "餘 7",
+     "73"
+    ],
+    "active": [
+     2
+    ],
+    "variables": [
+     [
+      "答案",
+      "73"
+     ]
+    ]
+   }
+  ],
+  "python": "import sys\n\nDIG = \"0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ\"\n\ndef main():\n    a, b, s = sys.stdin.read().split()[:3]\n    a, b = int(a), int(b)\n    v = 0\n    for ch in s:\n        v = v * a + DIG.index(ch)\n    if v == 0:\n        print(\"0\")\n        return\n    out = []\n    while v:\n        v, r = divmod(v, b)\n        out.append(DIG[r])\n    print(\"\".join(reversed(out)))\n\nmain()\n",
+  "cpp": "#include <bits/stdc++.h>\nusing namespace std;\nint main() {\n    int A, B;\n    string s;\n    cin >> A >> B >> s;\n    const string DIG = \"0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ\";\n    vector<int> d;\n    for (char c : s) d.push_back((int)DIG.find(c));\n    string out;\n    auto zero = [&]() { for (int x : d) if (x) return false; return true; };\n    if (zero()) { puts(\"0\"); return 0; }\n    while (!zero()) {\n        int rem = 0;\n        for (auto &x : d) {\n            int cur = rem * A + x;\n            x = cur / B;\n            rem = cur % B;\n        }\n        out += DIG[rem];\n    }\n    reverse(out.begin(), out.end());\n    printf(\"%s\\n\", out.c_str());\n    return 0;\n}\n"
+ },
+ {
+  "code": "d835",
+  "title": "最輕砝碼總重",
+  "topic": "basics",
+  "level": "easy",
+  "concept": "lowbit：a & -a 取出最低位的 1，總和可能超過 64 位元",
+  "goal": "每個數的答案是 a & (-a)（最低位 1 所代表的值），全部加總；C++ 的總和要用 128 位元整數。",
+  "explanation": [
+   "正整數 a 的最低位 1 所代表的值叫 lowbit(a)，可用二補數性質一行算出：-a 是 a 取反加一，所以 a 與 -a 只在最低位的 1 及其右側的 0 相同，其餘位元互為相反，a & -a 只剩下最低位的 1。例如 12=1100₂，lowbit=4。",
+   "陷阱在總和：lowbit 最大可達 2^59≈5.76×10^17，n 最多 500 個，總和可達約 2.9×10^20，超過 unsigned long long 的 1.8×10^19。因此 C++ 必須用 unsigned __int128（或手動進位）累加並自行輸出；Python 的整數無此問題。範例 12、7、8 的 lowbit 是 4、1、8，總和 13。"
+  ],
+  "complexity": "O(n)。",
+  "pitfall": "總和會超過 64 位元，C++ 要用 __int128 並自己寫輸出；a & -a 需用 64 位元型別。",
+  "sampleInput": "3\n12 7 8\n",
+  "sampleOutput": "13\n",
+  "traceLabel": "範例一：12 7 8",
+  "trace": [
+   {
+    "title": "步驟 1：12",
+    "description": "12 = 1100₂，lowbit = 4。",
+    "cells": [
+     "1100",
+     "lowbit 4"
+    ],
+    "active": [
+     1
+    ],
+    "variables": [
+     [
+      "sum",
+      "4"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 2：7",
+    "description": "7 = 111₂，lowbit = 1。",
+    "cells": [
+     "111",
+     "lowbit 1"
+    ],
+    "active": [
+     1
+    ],
+    "variables": [
+     [
+      "sum",
+      "5"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 3：8",
+    "description": "8 = 1000₂，lowbit = 8，總和 13。",
+    "cells": [
+     "1000",
+     "lowbit 8",
+     "13"
+    ],
+    "active": [
+     2
+    ],
+    "variables": [
+     [
+      "答案",
+      "13"
+     ]
+    ]
+   }
+  ],
+  "python": "import sys\n\ndef main():\n    data = sys.stdin.read().split()\n    n = int(data[0])\n    print(sum(int(x) & -int(x) for x in data[1:1 + n]))\n\nmain()\n",
+  "cpp": "#include <bits/stdc++.h>\nusing namespace std;\nint main() {\n    int n;\n    scanf(\"%d\", &n);\n    unsigned __int128 sum = 0;\n    for (int i = 0; i < n; i++) {\n        long long a;\n        scanf(\"%lld\", &a);\n        sum += (unsigned long long)(a & -a);\n    }\n    if (sum == 0) { puts(\"0\"); return 0; }\n    string s;\n    while (sum > 0) { s += char('0' + (int)(sum % 10)); sum /= 10; }\n    reverse(s.begin(), s.end());\n    printf(\"%s\\n\", s.c_str());\n    return 0;\n}\n"
+ },
+ {
+  "code": "d836",
+  "title": "社團成員遮罩",
+  "topic": "basics",
+  "level": "easy",
+  "concept": "集合的位元遮罩：聯集 |、交集 &、差集 & ~、對稱差 ^",
+  "goal": "把成員 i 轉成 1<<i 疊成遮罩 a、b，再依序輸出 a|b、a&b、a&~b、a^b。",
+  "explanation": [
+   "30 個學生可以用 30 位元的整數當集合：第 i 位為 1 代表學生 i 在社團。這樣集合運算全部變成位元運算：聯集 a|b，交集 a&b，差集 A\\B＝a & ~b（在 A 但不在 B），對稱差 a^b（恰在其中一邊）。",
+   "輸入每行先給成員數再給成員，若是 0 則整行只有 0，所以讀法要依成員數讀取，而不是假設每行有固定個數。因為最多 30 位元，32 位元整數就夠，但用 64 位元更保險。範例 A={0,1,2}→7，B={1,5}→34；聯集 39、交集 2、差集 5、對稱差 37。"
+  ],
+  "complexity": "O(a+b)。",
+  "pitfall": "差集要用 a & ~b，而不是 a-b；成員數為 0 時該行只有一個 0；位移用 1<<i，i 最大 29 在 int 內，但建議用 long long。",
+  "sampleInput": "3 0 1 2\n2 1 5\n",
+  "sampleOutput": "39\n2\n5\n37\n",
+  "traceLabel": "範例一：A={0,1,2}，B={1,5}",
+  "trace": [
+   {
+    "title": "步驟 1：建遮罩",
+    "description": "a = 1+2+4 = 7；b = 2+32 = 34。",
+    "cells": [
+     "a=7",
+     "b=34"
+    ],
+    "active": [
+     0,
+     1
+    ],
+    "variables": [
+     [
+      "a",
+      "7"
+     ],
+     [
+      "b",
+      "34"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 2：聯集與交集",
+    "description": "7|34 = 39；7&34 = 2。",
+    "cells": [
+     "39",
+     "2"
+    ],
+    "active": [
+     0,
+     1
+    ],
+    "variables": [
+     [
+      "union",
+      "39"
+     ],
+     [
+      "inter",
+      "2"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 3：差集與對稱差",
+    "description": "7&~34 = 5；7^34 = 37。",
+    "cells": [
+     "5",
+     "37"
+    ],
+    "active": [
+     0,
+     1
+    ],
+    "variables": [
+     [
+      "diff",
+      "5"
+     ],
+     [
+      "xor",
+      "37"
+     ]
+    ]
+   }
+  ],
+  "python": "import sys\n\ndef main():\n    data = sys.stdin.read().split()\n    pos = 0\n    masks = []\n    for _ in range(2):\n        c = int(data[pos])\n        m = 0\n        for x in data[pos + 1:pos + 1 + c]:\n            m |= 1 << int(x)\n        pos += 1 + c\n        masks.append(m)\n    a, b = masks\n    print(a | b)\n    print(a & b)\n    print(a & ~b)\n    print(a ^ b)\n\nmain()\n",
+  "cpp": "#include <bits/stdc++.h>\nusing namespace std;\nint main() {\n    long long m[2] = {0, 0};\n    for (int k = 0; k < 2; k++) {\n        int c;\n        scanf(\"%d\", &c);\n        while (c--) { int x; scanf(\"%d\", &x); m[k] |= 1LL << x; }\n    }\n    long long a = m[0], b = m[1];\n    printf(\"%lld\\n%lld\\n%lld\\n%lld\\n\", a | b, a & b, a & ~b, a ^ b);\n    return 0;\n}\n"
+ }
+]

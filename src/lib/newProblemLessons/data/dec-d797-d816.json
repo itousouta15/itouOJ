@@ -1,0 +1,1925 @@
+[
+ {
+  "code": "d797",
+  "title": "提款機鈔票配發",
+  "topic": "greedy",
+  "level": "easy",
+  "concept": "提款機模擬：固定順序貪心與失敗時不改庫存",
+  "goal": "先檢查金額是否合法，再依 1000、500、100 的順序各取 min(庫存, ⌊剩餘/面額⌋) 張；剩餘為 0 才成功並扣庫存，否則失敗且庫存不變。",
+  "explanation": [
+   "題目的規則是固定的貪心，不需要找最佳組合：金額必須介於 100 與 20000 之間且是 100 的倍數，否則直接 FAIL。接著剩餘金額 rem = 金額，依序對 1000、500、100 取 t = min(庫存, rem / 面額)，rem −= t×面額。三種都處理完後 rem == 0 就成功，輸出三個 t；否則 FAIL。先把各面額的使用量暫存在陣列，確定成功之後才真正扣庫存，失敗時庫存要保持原樣。",
+   "題目特別說明「貪心不回頭，即使存在其他可行組合也不嘗試」，所以例如範例第二筆 2000 元：1000 元只剩 1 張，取 1 張後剩 1000，500 元已用完，100 元只剩 1 張，最後剩 900，輸出 FAIL（雖然若保留 1000 元以外的組合也湊不出，但規則本身就禁止回頭）。R 指令只是把三種張數加上去並輸出 OK。"
+  ],
+  "complexity": "每筆操作 O(1)。",
+  "pitfall": "成功前不可扣庫存；金額 > 20000 或不是 100 的倍數要先判 FAIL；用 min(庫存, 可用張數)，不是只用整除；補鈔輸出 OK。",
+  "sampleInput": "2 1 3 5\nW 1700\nW 2000\nW 600\nR 0 3 0\nW 1000\n",
+  "sampleOutput": "1 1 2\nFAIL\nFAIL\nOK\n1 0 0\n",
+  "traceLabel": "以範例追蹤庫存 (2,1,3)",
+  "trace": [
+   {
+    "title": "步驟 1：W 1700",
+    "description": "1000 取 1 張（剩 700），500 取 1 張（剩 200），100 取 2 張（剩 0），成功輸出 1 1 2，庫存變 (1,0,1)。",
+    "cells": [
+     "1",
+     "1",
+     "2"
+    ],
+    "active": [
+     0,
+     1,
+     2
+    ],
+    "variables": [
+     [
+      "庫存",
+      "(1,0,1)"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 2：W 2000、W 600",
+    "description": "2000：1000 取 1 張剩 1000，500 無，100 取 1 張剩 900，失敗；600：100 只有 1 張，剩 500，失敗，庫存不變。",
+    "cells": [
+     "FAIL",
+     "FAIL"
+    ],
+    "active": [
+     0,
+     1
+    ],
+    "variables": [
+     [
+      "庫存",
+      "(1,0,1)"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 3：R 0 3 0",
+    "description": "500 元補 3 張，輸出 OK，庫存 (1,3,1)。",
+    "cells": [
+     "OK"
+    ],
+    "active": [
+     0
+    ],
+    "variables": [
+     [
+      "庫存",
+      "(1,3,1)"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 4：W 1000",
+    "description": "1000 取 1 張剩 0，輸出 1 0 0。",
+    "cells": [
+     "1",
+     "0",
+     "0"
+    ],
+    "active": [
+     0
+    ],
+    "variables": [
+     [
+      "輸出",
+      "1 0 0"
+     ]
+    ]
+   }
+  ],
+  "python": "import sys\n\n\ndef main():\n    lines = sys.stdin.read().split(\"\\n\")\n    c1, c2, c3, q = (int(x) for x in lines[0].split())\n    st = [c1, c2, c3]\n    out = []\n    for i in range(1, q + 1):\n        p = lines[i].split()\n        if p[0] == \"R\":\n            for k in range(3):\n                st[k] += int(p[1 + k])\n            out.append(\"OK\")\n            continue\n        amt = int(p[1])\n        if amt < 100 or amt > 20000 or amt % 100:\n            out.append(\"FAIL\")\n            continue\n        rem = amt\n        use = []\n        for k, den in enumerate((1000, 500, 100)):\n            t = min(st[k], rem // den)\n            use.append(t)\n            rem -= t * den\n        if rem == 0:\n            for k in range(3):\n                st[k] -= use[k]\n            out.append(\" \".join(map(str, use)))\n        else:\n            out.append(\"FAIL\")\n    print(\"\\n\".join(out))\n\n\nmain()\n",
+  "cpp": "#include <bits/stdc++.h>\nusing namespace std;\nint main() {\n    long long st[3];\n    int q;\n    scanf(\"%lld %lld %lld %d\", &st[0], &st[1], &st[2], &q);\n    while (q--) {\n        char op[4];\n        scanf(\"%s\", op);\n        if (op[0] == 'R') {\n            for (int k = 0; k < 3; k++) { long long x; scanf(\"%lld\", &x); st[k] += x; }\n            puts(\"OK\");\n            continue;\n        }\n        long long amt;\n        scanf(\"%lld\", &amt);\n        if (amt < 100 || amt > 20000 || amt % 100) { puts(\"FAIL\"); continue; }\n        long long rem = amt, use[3], dens[3] = {1000, 500, 100};\n        for (int k = 0; k < 3; k++) {\n            use[k] = min(st[k], rem / dens[k]);\n            rem -= use[k] * dens[k];\n        }\n        if (rem == 0) {\n            for (int k = 0; k < 3; k++) st[k] -= use[k];\n            printf(\"%lld %lld %lld\\n\", use[0], use[1], use[2]);\n        } else puts(\"FAIL\");\n    }\n    return 0;\n}\n"
+ },
+ {
+  "code": "d798",
+  "title": "成績排名報表",
+  "topic": "sorting",
+  "level": "easy",
+  "concept": "自訂排序與競賽排名：嚴格高於自己的人數加一",
+  "goal": "以（分數降冪、姓名升冪）排序，名次 = 分數嚴格高於自己的人數 + 1，並用固定欄寬格式化輸出，最後統計總分、及格人數與等第分布。",
+  "explanation": [
+   "排序鍵是 (−分數, 姓名)，這樣分數高者在前，同分依姓名字典序。名次採「競賽排名」：名次等於分數嚴格高於自己的人數加 1，所以 85、85 並列第 2、下一位 40 分是第 4 名（1、2、2、4）。只有 N ≤ 25，直接對每位學生數一次比自己高分的人即可，不需要複雜的累計。",
+   "等第用分數區間判斷：90 以上 A、80–89 B、70–79 C、60–69 D，其餘 F。輸出每行格式為名次靠右占 3 格、空白、姓名靠左占 8 格（不足補空白）、空白、分數靠右占 3 格、空白、等第，Python 可用 \"%3d %-8s %3d %s\"，C++ 用相同的 printf 格式。最後三行為總分、及格人數（60 分以上）、與 A 到 F 的人數分布，注意分布一律列出五種等第，沒有人的寫 0。"
+  ],
+  "complexity": "排序 O(N log N)，名次計算 O(N²)。",
+  "pitfall": "名次是「嚴格高於的人數 + 1」，並列後下一名會跳號；姓名欄是靠左 8 格且保留填充空白；分布要列出全部五個等第；及格是 60 分以上（含 60）。",
+  "sampleInput": "4\nzed 85\namy 92\nbob 85\ncat 40\n",
+  "sampleOutput": "  1 amy       92 A\n  2 bob       85 B\n  2 zed       85 B\n  4 cat       40 F\n總分 302\n及格 3\n分布 A:1 B:2 C:0 D:0 F:1\n",
+  "traceLabel": "以範例追蹤",
+  "trace": [
+   {
+    "title": "步驟 1：排序",
+    "description": "依（分數降冪、姓名升冪）：amy 92、bob 85、zed 85、cat 40。",
+    "cells": [
+     "amy 92",
+     "bob 85",
+     "zed 85",
+     "cat 40"
+    ],
+    "active": [
+     0
+    ],
+    "variables": [
+     [
+      "N",
+      "4"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 2：名次",
+    "description": "amy 高於自己的人數 0 → 1；bob、zed 都只有 amy 更高 → 2；cat 前面有 3 人 → 4。",
+    "cells": [
+     "1",
+     "2",
+     "2",
+     "4"
+    ],
+    "active": [
+     0,
+     1,
+     2,
+     3
+    ],
+    "variables": [
+     [
+      "名次",
+      "1 2 2 4"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 3：等第",
+    "description": "92 → A，85 → B，85 → B，40 → F。",
+    "cells": [
+     "A",
+     "B",
+     "B",
+     "F"
+    ],
+    "active": [
+     0,
+     1,
+     2,
+     3
+    ],
+    "variables": [
+     [
+      "等第",
+      "A B B F"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 4：統計",
+    "description": "總分 92+85+85+40 = 302；及格 3 人；分布 A:1 B:2 C:0 D:0 F:1。",
+    "cells": [
+     "總分 302",
+     "及格 3",
+     "分布 A:1 B:2 C:0 D:0 F:1"
+    ],
+    "active": [
+     0,
+     1,
+     2
+    ],
+    "variables": [
+     [
+      "輸出",
+      "3 行統計"
+     ]
+    ]
+   }
+  ],
+  "python": "import sys\n\n\ndef grade(s):\n    return \"A\" if s >= 90 else \"B\" if s >= 80 else \"C\" if s >= 70 else \"D\" if s >= 60 else \"F\"\n\n\ndef main():\n    t = sys.stdin.read().split()\n    n = int(t[0])\n    st = [(t[1 + 2 * i], int(t[2 + 2 * i])) for i in range(n)]\n    st.sort(key=lambda x: (-x[1], x[0]))\n    out = []\n    cnt = {g: 0 for g in \"ABCDF\"}\n    for name, s in st:\n        rank = sum(1 for _, u in st if u > s) + 1\n        out.append(\"%3d %-8s %3d %s\" % (rank, name, s, grade(s)))\n        cnt[grade(s)] += 1\n    out.append(\"總分 %d\" % sum(s for _, s in st))\n    out.append(\"及格 %d\" % sum(1 for _, s in st if s >= 60))\n    out.append(\"分布 \" + \" \".join(\"%s:%d\" % (g, cnt[g]) for g in \"ABCDF\"))\n    print(\"\\n\".join(out))\n\n\nmain()\n",
+  "cpp": "#include <bits/stdc++.h>\nusing namespace std;\nchar grade(int s) { return s >= 90 ? 'A' : s >= 80 ? 'B' : s >= 70 ? 'C' : s >= 60 ? 'D' : 'F'; }\nint main() {\n    int n;\n    scanf(\"%d\", &n);\n    vector<pair<int, string>> st;\n    for (int i = 0; i < n; i++) {\n        char nm[16];\n        int s;\n        scanf(\"%s %d\", nm, &s);\n        st.push_back({-s, nm});\n    }\n    sort(st.begin(), st.end());\n    int total = 0, pass = 0;\n    map<char, int> cnt;\n    for (auto &p : st) {\n        int s = -p.first;\n        int rank = 1;\n        for (auto &q : st) if (-q.first > s) rank++;\n        printf(\"%3d %-8s %3d %c\\n\", rank, p.second.c_str(), s, grade(s));\n        total += s;\n        if (s >= 60) pass++;\n        cnt[grade(s)]++;\n    }\n    printf(\"總分 %d\\n及格 %d\\n\", total, pass);\n    printf(\"分布 A:%d B:%d C:%d D:%d F:%d\\n\", cnt['A'], cnt['B'], cnt['C'], cnt['D'], cnt['F']);\n    return 0;\n}\n"
+ },
+ {
+  "code": "d799",
+  "title": "橋牌合約得分",
+  "topic": "simulation",
+  "level": "medium",
+  "concept": "規則表實作：橋牌合約得分的分項計算",
+  "goal": "依題目把得分拆成合約分、超墩分、成局獎分、加倍獎分、滿貫獎分五項（成功），或依倒墩數逐墩累計罰分（失敗），逐項套公式相加。",
+  "explanation": [
+   "先算「合約分」：每階基本分是 C、D 為 20，H、S 為 30，無王為第一階 40、之後每階 30；加倍乘 2、再加倍乘 4。成功時（W ≥ 6+L）再加：超墩分（無加倍時每墩 20 或 30；加倍時無身價 100、有身價 200；再加倍則 200、400）；成局或部分合約獎（合約分小於 100 得 50，否則無身價 300、有身價 500）；加倍成功獎（X 加 50、XX 加 100）；滿貫獎（L=6 加 500 或 750，L=7 加 1000 或 1500）。例：3 N - 0 9 的合約分 40+30+30 = 100，不小於 100，所以成局獎 300，總計 400。",
+   "失敗時倒墩數 u = (6+L) − W：無加倍每墩 50（有身價 100）；加倍且無身價第 1 墩 100、第 2、3 墩各 200、第 4 墩起各 300；加倍且有身價第 1 墩 200、之後每墩 300；再加倍就把加倍的罰分乘 2。用迴圈逐墩累加最不容易出錯，u 最多 7。這題沒有演算法難度，重點在把每條規則逐字翻成程式並用範例逐項驗算，例如 4 S X 0 6：倒 4 墩罰 100+200+200+300 = 800，答案 −800。"
+  ],
+  "complexity": "每筆 O(1)（倒墩最多 7 次迴圈）。",
+  "pitfall": "無王的合約分是 40+30(L−1) 而不是 30L；成局獎看的是「乘上加倍倍率後」的合約分是否小於 100；加倍與再加倍的超墩分表不同，且受身價影響；失敗時答案為負數，再加倍的罰分是加倍罰分的兩倍。",
+  "sampleInput": "5\n3 N - 0 9\n4 S X 0 10\n6 H - 1 12\n4 S X 0 6\n2 D XX 1 7\n",
+  "sampleOutput": "400\n590\n1430\n-800\n-400\n",
+  "traceLabel": "以範例逐筆驗算",
+  "trace": [
+   {
+    "title": "步驟 1：3 N - 0 9",
+    "description": "合約分 40+30+30 = 100，剛好不小於 100，成局獎 300，超墩 0，得 400。",
+    "cells": [
+     "100",
+     "+300",
+     "=400"
+    ],
+    "active": [
+     2
+    ],
+    "variables": [
+     [
+      "輸出",
+      "400"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 2：4 S X 0 10",
+    "description": "合約分 4×30×2 = 240，成局獎 300，加倍成功 50，得 590。",
+    "cells": [
+     "240",
+     "+300",
+     "+50",
+     "=590"
+    ],
+    "active": [
+     3
+    ],
+    "variables": [
+     [
+      "輸出",
+      "590"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 3：6 H - 1 12",
+    "description": "合約分 180，成局獎（有身價）500，小滿貫 750，總計 1430。",
+    "cells": [
+     "180",
+     "+500",
+     "+750",
+     "=1430"
+    ],
+    "active": [
+     3
+    ],
+    "variables": [
+     [
+      "輸出",
+      "1430"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 4：失敗的兩筆",
+    "description": "4 S X 0 6：倒 4 墩，100+200+200+300 = 800 → −800；2 D XX 1 7：倒 1 墩，加倍有身價 200，再加倍乘 2 → −400。",
+    "cells": [
+     "-800",
+     "-400"
+    ],
+    "active": [
+     0,
+     1
+    ],
+    "variables": [
+     [
+      "輸出",
+      "-800, -400"
+     ]
+    ]
+   }
+  ],
+  "python": "import sys\n\n\ndef main():\n    t = sys.stdin.read().split()\n    T = int(t[0])\n    out = []\n    for i in range(T):\n        lv, suit, dbl, vul, w = int(t[1 + 5 * i]), t[2 + 5 * i], t[3 + 5 * i], int(t[4 + 5 * i]), int(t[5 + 5 * i])\n        need = 6 + lv\n        mult = {\"-\": 1, \"X\": 2, \"XX\": 4}[dbl]\n        per = 20 if suit in \"CD\" else 30\n        base = 40 + 30 * (lv - 1) if suit == \"N\" else per * lv\n        cs = base * mult\n        if w >= need:\n            o = w - need\n            if dbl == \"-\":\n                over = o * per\n            elif dbl == \"X\":\n                over = o * (200 if vul else 100)\n            else:\n                over = o * (400 if vul else 200)\n            score = cs + over\n            score += 50 if cs < 100 else (500 if vul else 300)\n            score += {\"-\": 0, \"X\": 50, \"XX\": 100}[dbl]\n            if lv == 6:\n                score += 750 if vul else 500\n            elif lv == 7:\n                score += 1500 if vul else 1000\n        else:\n            u = need - w\n            if dbl == \"-\":\n                pen = u * (100 if vul else 50)\n            else:\n                pen = 0\n                for k in range(1, u + 1):\n                    if vul:\n                        pen += 200 if k == 1 else 300\n                    else:\n                        pen += 100 if k == 1 else (200 if k <= 3 else 300)\n                if dbl == \"XX\":\n                    pen *= 2\n            score = -pen\n        out.append(str(score))\n    print(\"\\n\".join(out))\n\n\nmain()\n",
+  "cpp": "#include <bits/stdc++.h>\nusing namespace std;\nint main() {\n    int T;\n    scanf(\"%d\", &T);\n    while (T--) {\n        int lv, vul, w;\n        char suit[4], dbl[4];\n        scanf(\"%d %s %s %d %d\", &lv, suit, dbl, &vul, &w);\n        int need = 6 + lv;\n        int mult = dbl[0] == '-' ? 1 : (dbl[1] == 'X' ? 4 : 2);\n        bool minor = suit[0] == 'C' || suit[0] == 'D';\n        int per = minor ? 20 : 30;\n        int base = suit[0] == 'N' ? 40 + 30 * (lv - 1) : per * lv;\n        int cs = base * mult, score;\n        if (w >= need) {\n            int o = w - need, over;\n            if (mult == 1) over = o * per;\n            else if (mult == 2) over = o * (vul ? 200 : 100);\n            else over = o * (vul ? 400 : 200);\n            score = cs + over;\n            score += cs < 100 ? 50 : (vul ? 500 : 300);\n            score += mult == 1 ? 0 : (mult == 2 ? 50 : 100);\n            if (lv == 6) score += vul ? 750 : 500;\n            else if (lv == 7) score += vul ? 1500 : 1000;\n        } else {\n            int u = need - w, pen = 0;\n            if (mult == 1) pen = u * (vul ? 100 : 50);\n            else {\n                for (int k = 1; k <= u; k++) {\n                    if (vul) pen += k == 1 ? 200 : 300;\n                    else pen += k == 1 ? 100 : (k <= 3 ? 200 : 300);\n                }\n                if (mult == 4) pen *= 2;\n            }\n            score = -pen;\n        }\n        printf(\"%d\\n\", score);\n    }\n    return 0;\n}\n"
+ },
+ {
+  "code": "d800",
+  "title": "堆疊式虛擬機",
+  "topic": "simulation",
+  "level": "hard",
+  "concept": "堆疊式虛擬機：兩個堆疊、錯誤檢查與步數上限",
+  "goal": "維護資料堆疊、呼叫堆疊、程式計數器與步數；每步依序檢查「正常結束 → 逾時 → 執行並檢查錯誤」，任何錯誤立即輸出 ERROR 行號。",
+  "explanation": [
+   "主迴圈每回合先判斷 pc > n（正常結束 OK），再判斷已執行 5000 條（TIMEOUT），否則取出第 pc 行並執行，步數加 1。為了在出錯時回報「出錯那一行」，先把目前行號存在 here，再把 pc 預設設成 here+1。算術指令先彈出 y 再彈出 x（元素不足即錯誤），計算 x+y、x−y、x×y 或 ⌊x/y⌋（Python 的 // 就是向負無限大取整；C++ 要自己修正商），除數為 0 或結果絕對值超過 10^9 都是錯誤。DUP、SWAP、OVER 分別需要至少 1、2、2 個元素；JZ、JNZ、PRINT、POP 需要至少 1 個元素。",
+   "CALL 把「下一行的行號」推入呼叫堆疊，若深度超過 1000 為錯誤，再跳到 k；RET 從呼叫堆疊彈出行號，若為空為錯誤。每條指令執行後若資料堆疊大小超過 1000 也算錯誤，例如無窮的 PUSH 迴圈會在第 1001 次 PUSH 時回報 ERROR 1。HALT 立即結束輸出 OK。最後輸出所有 PRINT 的值，加上最後一行 OK、ERROR k 或 TIMEOUT。範例二：PUSH 7、CALL 4 跳到 DUP、MUL 得 49，pc 超過 n=5，正常結束 OK。"
+  ],
+  "complexity": "最多執行 5000 條指令，O(5000)。",
+  "pitfall": "判斷順序：先 pc > n、再步數上限；錯誤要回報出錯指令本身的行號；DIV 要向負無限大取整；執行後資料堆疊超過 1000 也要檢查（包括 PUSH、DUP、OVER）；CALL 推入的是「下一行」。",
+  "sampleInput": "8\nPUSH 3\nDUP\nPRINT\nPUSH 1\nSUB\nDUP\nJNZ 2\nPOP\n",
+  "sampleOutput": "3\n2\n1\nOK\n",
+  "traceLabel": "以範例一（倒數 3、2、1）追蹤",
+  "trace": [
+   {
+    "title": "步驟 1：PUSH 3、DUP、PRINT",
+    "description": "堆疊 [3]→[3,3]，PRINT 輸出 3，堆疊 [3]。",
+    "cells": [
+     "[3]",
+     "輸出 3"
+    ],
+    "active": [
+     0
+    ],
+    "variables": [
+     [
+      "pc",
+      "4"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 2：PUSH 1、SUB、DUP",
+    "description": "[3,1]→SUB 得 [2]，DUP 得 [2,2]；JNZ 2 彈出 2（非 0）跳回第 2 行，堆疊 [2]。",
+    "cells": [
+     "[2]"
+    ],
+    "active": [
+     0
+    ],
+    "variables": [
+     [
+      "pc",
+      "2"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 3：再兩輪",
+    "description": "輸出 2，再得 [1]，輸出 1，得 [0,0]；JNZ 彈出 0 不跳，堆疊 [0]，往第 8 行。",
+    "cells": [
+     "輸出 2",
+     "輸出 1",
+     "[0]"
+    ],
+    "active": [
+     2
+    ],
+    "variables": [
+     [
+      "pc",
+      "8"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 4：POP 與結束",
+    "description": "POP 後堆疊空，pc=9 > n=8，輸出 OK。整體輸出 3 2 1 OK。",
+    "cells": [
+     "3",
+     "2",
+     "1",
+     "OK"
+    ],
+    "active": [
+     3
+    ],
+    "variables": [
+     [
+      "輸出",
+      "3, 2, 1, OK"
+     ]
+    ]
+   }
+  ],
+  "python": "import sys\n\n\nclass Err(Exception):\n    pass\n\n\ndef main():\n    lines = sys.stdin.read().split(\"\\n\")\n    n = int(lines[0])\n    prog = [lines[1 + i].split() for i in range(n)]\n    st = []\n    cs = []\n    out = []\n    pc = 1\n    steps = 0\n    LIM = 10 ** 9\n\n    def pop():\n        if not st:\n            raise Err()\n        return st.pop()\n\n    def chk(x):\n        if abs(x) > LIM:\n            raise Err()\n        return x\n\n    result = None\n    while result is None:\n        if pc > n:\n            result = \"OK\"\n            break\n        if steps == 5000:\n            result = \"TIMEOUT\"\n            break\n        steps += 1\n        ins = prog[pc - 1]\n        op = ins[0]\n        here = pc\n        pc += 1\n        try:\n            if op == \"PUSH\":\n                st.append(int(ins[1]))\n            elif op == \"POP\":\n                pop()\n            elif op in (\"ADD\", \"SUB\", \"MUL\", \"DIV\"):\n                y = pop()\n                x = pop()\n                if op == \"ADD\":\n                    st.append(chk(x + y))\n                elif op == \"SUB\":\n                    st.append(chk(x - y))\n                elif op == \"MUL\":\n                    st.append(chk(x * y))\n                else:\n                    if y == 0:\n                        raise Err()\n                    st.append(chk(x // y))\n            elif op == \"DUP\":\n                x = pop()\n                st.extend([x, x])\n            elif op == \"SWAP\":\n                y = pop()\n                x = pop()\n                st.extend([y, x])\n            elif op == \"OVER\":\n                y = pop()\n                x = pop()\n                st.extend([x, y, x])\n            elif op == \"JMP\":\n                pc = int(ins[1])\n            elif op == \"JZ\":\n                if pop() == 0:\n                    pc = int(ins[1])\n            elif op == \"JNZ\":\n                if pop() != 0:\n                    pc = int(ins[1])\n            elif op == \"CALL\":\n                cs.append(pc)\n                if len(cs) > 1000:\n                    raise Err()\n                pc = int(ins[1])\n            elif op == \"RET\":\n                if not cs:\n                    raise Err()\n                pc = cs.pop()\n            elif op == \"PRINT\":\n                out.append(str(pop()))\n            elif op == \"HALT\":\n                result = \"OK\"\n                break\n            if len(st) > 1000:\n                raise Err()\n        except Err:\n            result = \"ERROR %d\" % here\n    out.append(result)\n    print(\"\\n\".join(out))\n\n\nmain()\n",
+  "cpp": "#include <bits/stdc++.h>\nusing namespace std;\ntypedef long long ll;\nstruct Err {};\nvector<ll> st;\nll popv() {\n    if (st.empty()) throw Err();\n    ll x = st.back();\n    st.pop_back();\n    return x;\n}\nll chk(ll x) {\n    if (llabs(x) > 1000000000LL) throw Err();\n    return x;\n}\nint main() {\n    string line;\n    getline(cin, line);\n    int n = stoi(line);\n    vector<vector<string>> prog(n);\n    for (int i = 0; i < n; i++) {\n        getline(cin, line);\n        istringstream ss(line);\n        string w;\n        while (ss >> w) prog[i].push_back(w);\n    }\n    vector<int> cs;\n    vector<string> out;\n    int pc = 1, steps = 0;\n    string result;\n    while (true) {\n        if (pc > n) { result = \"OK\"; break; }\n        if (steps == 5000) { result = \"TIMEOUT\"; break; }\n        steps++;\n        auto &ins = prog[pc - 1];\n        const string &op = ins[0];\n        int here = pc;\n        pc++;\n        try {\n            if (op == \"PUSH\") st.push_back(stoll(ins[1]));\n            else if (op == \"POP\") popv();\n            else if (op == \"ADD\" || op == \"SUB\" || op == \"MUL\" || op == \"DIV\") {\n                ll y = popv(), x = popv(), r;\n                if (op == \"ADD\") r = x + y;\n                else if (op == \"SUB\") r = x - y;\n                else if (op == \"MUL\") r = x * y;\n                else {\n                    if (y == 0) throw Err();\n                    r = x / y;\n                    if (x % y != 0 && ((x < 0) != (y < 0))) r--;\n                }\n                st.push_back(chk(r));\n            } else if (op == \"DUP\") { ll x = popv(); st.push_back(x); st.push_back(x); }\n            else if (op == \"SWAP\") { ll y = popv(), x = popv(); st.push_back(y); st.push_back(x); }\n            else if (op == \"OVER\") { ll y = popv(), x = popv(); st.push_back(x); st.push_back(y); st.push_back(x); }\n            else if (op == \"JMP\") pc = stoi(ins[1]);\n            else if (op == \"JZ\") { if (popv() == 0) pc = stoi(ins[1]); }\n            else if (op == \"JNZ\") { if (popv() != 0) pc = stoi(ins[1]); }\n            else if (op == \"CALL\") {\n                cs.push_back(pc);\n                if (cs.size() > 1000) throw Err();\n                pc = stoi(ins[1]);\n            } else if (op == \"RET\") {\n                if (cs.empty()) throw Err();\n                pc = cs.back();\n                cs.pop_back();\n            } else if (op == \"PRINT\") out.push_back(to_string(popv()));\n            else if (op == \"HALT\") { result = \"OK\"; break; }\n            if (st.size() > 1000) throw Err();\n        } catch (Err &) {\n            result = \"ERROR \" + to_string(here);\n            break;\n        }\n    }\n    out.push_back(result);\n    for (auto &s : out) puts(s.c_str());\n    return 0;\n}\n"
+ },
+ {
+  "code": "d801",
+  "title": "餐廳候位叫號",
+  "topic": "simulation",
+  "level": "medium",
+  "concept": "事件時間模擬：候位隊伍、最合適的桌位與可插隊的入座",
+  "goal": "以「所有抵達與用餐結束時間」為事件時間逐個處理：先釋放桌子、再加入新抵達，然後從隊首掃到隊尾，替每組挑容量最小且夠坐的空桌。",
+  "explanation": [
+   "狀態是每張桌子的「忙到何時」（空桌記為 −1 或 None）與一條候位隊伍。每個事件時間 T 依序做三件事：(1) 結束時間恰為 T 的桌子變空桌；(2) 抵達時間為 T 的客人依輸入順序排到隊伍尾端；(3) 從隊首到隊尾掃描一遍，對每組客人找「容量 ≥ 人數」的空桌，若有就選（容量最小、同容量取編號最小）者入座，把該桌忙碌至 T + d，並將該組移出隊伍；找不到就留在隊伍，繼續看後面的組（後面較小的組可以插隊）。",
+   "下一個事件時間是「尚未抵達的客人的最早抵達時間」與「所有忙碌桌子的結束時間」兩者的最小值，由於入座後會產生新的結束時間，所以要動態取最小，而不是預先排好。因為 s ≤ 最大桌容量，所以每組客人最後都能入座，程式必定終止。範例：T=0 兩組分別坐容量 2 與 4 的桌；T=1 兩組新客等候；T=3 桌 2 空出，隊首（2 人）入座；T=4 桌 2 再空出，輪到 1 人那組。"
+  ],
+  "complexity": "事件數 O(N·K)，每次掃描隊伍 O(N·K)。",
+  "pitfall": "同一事件時間要先釋放桌子再收客人；掃描隊伍是「一遍」，入座後的桌子在本輪不再可用；選桌是容量最小再編號最小；下一事件時間要包含新產生的用餐結束時間。",
+  "sampleInput": "2 4\n2 4\n0 2 5\n0 3 3\n1 2 1\n1 1 2\n",
+  "sampleOutput": "0 1\n0 2\n3 2\n4 2\n",
+  "traceLabel": "以範例追蹤",
+  "trace": [
+   {
+    "title": "步驟 1：T=0",
+    "description": "兩組同時抵達：(2 人) 選容量最小且夠坐的桌 1（容量 2），忙到 5；(3 人) 只能坐桌 2（容量 4），忙到 3。",
+    "cells": [
+     "桌1忙到5",
+     "桌2忙到3"
+    ],
+    "active": [
+     0,
+     1
+    ],
+    "variables": [
+     [
+      "輸出",
+      "0 1, 0 2"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 2：T=1",
+    "description": "兩組新客 (2 人)、(1 人) 抵達，沒有空桌，留在隊伍。",
+    "cells": [
+     "隊伍：G3,G4"
+    ],
+    "active": [
+     0
+    ],
+    "variables": [
+     [
+      "隊伍",
+      "G3(2),G4(1)"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 3：T=3",
+    "description": "桌 2 空出；隊首 G3 (2 人) 坐桌 2，忙到 4，入座時間 3；G4 沒有空桌。",
+    "cells": [
+     "G3→桌2 @3"
+    ],
+    "active": [
+     0
+    ],
+    "variables": [
+     [
+      "輸出",
+      "3 2"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 4：T=4",
+    "description": "桌 2 再次空出，G4 入座，輸出 4 2。完整輸出 0 1 / 0 2 / 3 2 / 4 2。",
+    "cells": [
+     "G4→桌2 @4"
+    ],
+    "active": [
+     0
+    ],
+    "variables": [
+     [
+      "輸出",
+      "4 2"
+     ]
+    ]
+   }
+  ],
+  "python": "import sys\n\n\ndef main():\n    t = sys.stdin.read().split()\n    k, n = int(t[0]), int(t[1])\n    cap = [int(x) for x in t[2:2 + k]]\n    g = [(int(t[2 + k + 3 * i]), int(t[3 + k + 3 * i]), int(t[4 + k + 3 * i])) for i in range(n)]\n    busy = [-1] * k  # 忙到的時間，-1 表示空桌\n    arrived = [False] * n\n    res = [None] * n\n    queue = []\n    done = 0\n    while done < n:\n        cands = [g[i][0] for i in range(n) if not arrived[i]]\n        cands += [b for b in busy if b >= 0]\n        now = min(cands)\n        for j in range(k):\n            if busy[j] == now:\n                busy[j] = -1\n        for i in range(n):\n            if not arrived[i] and g[i][0] == now:\n                arrived[i] = True\n                queue.append(i)\n        rest = []\n        for i in queue:\n            best = -1\n            for j in range(k):\n                if busy[j] < 0 and cap[j] >= g[i][1]:\n                    if best < 0 or (cap[j], j) < (cap[best], best):\n                        best = j\n            if best >= 0:\n                busy[best] = now + g[i][2]\n                res[i] = (now, best + 1)\n                done += 1\n            else:\n                rest.append(i)\n        queue = rest\n    print(\"\\n\".join(\"%d %d\" % r for r in res))\n\n\nmain()\n",
+  "cpp": "#include <bits/stdc++.h>\nusing namespace std;\nint main() {\n    int k, n;\n    scanf(\"%d %d\", &k, &n);\n    vector<int> cap(k), busy(k, -1), a(n), s(n), d(n), rt(n), rj(n);\n    for (auto &c : cap) scanf(\"%d\", &c);\n    for (int i = 0; i < n; i++) scanf(\"%d %d %d\", &a[i], &s[i], &d[i]);\n    vector<bool> arrived(n, false);\n    vector<int> queue;\n    int done = 0;\n    while (done < n) {\n        int now = INT_MAX;\n        for (int i = 0; i < n; i++) if (!arrived[i]) now = min(now, a[i]);\n        for (int b : busy) if (b >= 0) now = min(now, b);\n        for (int j = 0; j < k; j++) if (busy[j] == now) busy[j] = -1;\n        for (int i = 0; i < n; i++)\n            if (!arrived[i] && a[i] == now) { arrived[i] = true; queue.push_back(i); }\n        vector<int> rest;\n        for (int i : queue) {\n            int best = -1;\n            for (int j = 0; j < k; j++)\n                if (busy[j] < 0 && cap[j] >= s[i])\n                    if (best < 0 || make_pair(cap[j], j) < make_pair(cap[best], best)) best = j;\n            if (best >= 0) {\n                busy[best] = now + d[i];\n                rt[i] = now; rj[i] = best + 1;\n                done++;\n            } else rest.push_back(i);\n        }\n        queue = rest;\n    }\n    for (int i = 0; i < n; i++) printf(\"%d %d\\n\", rt[i], rj[i]);\n    return 0;\n}\n"
+ },
+ {
+  "code": "d802",
+  "title": "德州撲克攤牌",
+  "topic": "simulation",
+  "level": "hard",
+  "concept": "七選五的牌型評分：用（牌型等級，點數序列）元組比大小",
+  "goal": "對每位玩家枚舉 7 張牌中所有 21 組 5 張牌，為每組計算元組（牌型等級, 依規定排序的點數序列），取最大者；兩位玩家的元組直接比較。",
+  "explanation": [
+   "一手 5 張牌的評分分兩層：先判牌型等級（同花順 8、四條 7、葫蘆 6、同花 5、順子 4、三條 3、兩對 2、一對 1、高牌 0），再列出決勝的點數序列。把點數換成 2..14（A=14），統計每個點數的次數，依「次數多到少、同次數點數大到小」排序得到序列，次數型態就決定了牌型：[4,1] 四條、[3,2] 葫蘆、[3,1,1] 三條、[2,2,1] 兩對、[2,1,1,1] 一對。五張都不同時看是否同花（花色集合大小為 1）、是否順子（最大減最小為 4，或恰為 A,5,4,3,2 這個「小順」，此時最大牌視為 5）。",
+   "同花順與順子的決勝序列只有「最大牌」一個值（小順為 5，所以比 6 為最大的順子小）；其他牌型直接用排序好的點數序列，同花與高牌自然是五張由大到小逐一比較。Python 的元組與列表可以直接用 >、< 比較。對每位玩家的 21 組取 max，比較兩個元組即得勝負，輸出勝者最佳 5 張牌的牌型名稱；完全相同則輸出「平手」與牌型。範例三的 P1 有 5C 4C 加公共牌 A、2、3 組成小順（A-2-3-4-5），P2 沒有更大的牌型。"
+  ],
+  "complexity": "每筆 2×21 組評分，每組 O(1)。",
+  "pitfall": "小順的最大牌是 5 而不是 A；葫蘆比較先看三條點數再看對子；兩對比較依序為大對、小對、單張；牌型相同才比序列，序列要用「次數優先、點數次之」排序；同花順是同花且順子（皇家同花順也是同花順）。",
+  "sampleInput": "3\nAS KS 2D 2H QS JS TS 3C 4D\nAH AD KC KD 2S 2C 7H 8D 9S\n5C 4C 9D 9H AS 2D 3H 8S TC\n",
+  "sampleOutput": "P1 獲勝 同花順\nP1 獲勝 兩對\nP1 獲勝 順子\n",
+  "traceLabel": "以範例一、二追蹤",
+  "trace": [
+   {
+    "title": "步驟 1：P1 的 7 張牌",
+    "description": "AS KS + QS JS TS 3C 4D：取 AS KS QS JS TS，同花且連續，同花順（最大牌 A）。",
+    "cells": [
+     "AS KS QS JS TS"
+    ],
+    "active": [
+     0
+    ],
+    "variables": [
+     [
+      "牌型",
+      "同花順"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 2：P2 的 7 張牌",
+    "description": "2D 2H + 公共牌 QS JS TS 3C 4D：只有一對 2，牌型一對，比 P1 小。",
+    "cells": [
+     "2D 2H"
+    ],
+    "active": [
+     0
+    ],
+    "variables": [
+     [
+      "牌型",
+      "一對"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 3：第二筆兩對",
+    "description": "P1 AH AD 與公共牌 2S 2C 7H 8D 9S 組成兩對（A、2）；P2 KC KD 只組成兩對（K、2）；比大對 A > K，P1 勝。",
+    "cells": [
+     "A A 2 2 9",
+     "K K 2 2 9"
+    ],
+    "active": [
+     0
+    ],
+    "variables": [
+     [
+      "輸出",
+      "P1 獲勝 兩對"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 4：第三筆順子",
+    "description": "P1 5C 4C + AS 2D 3H：A-2-3-4-5 的小順，最大牌 5；P2 沒有順子，P1 獲勝。",
+    "cells": [
+     "A 2 3 4 5"
+    ],
+    "active": [
+     0
+    ],
+    "variables": [
+     [
+      "輸出",
+      "P1 獲勝 順子"
+     ]
+    ]
+   }
+  ],
+  "python": "import sys\nfrom itertools import combinations\n\nNAMES = [\"高牌\", \"一對\", \"兩對\", \"三條\", \"順子\", \"同花\", \"葫蘆\", \"四條\", \"同花順\"]\nVAL = {c: i for i, c in enumerate(\"23456789TJQKA\", 2)}\n\n\ndef score5(cards):\n    vs = sorted((VAL[c[0]] for c in cards), reverse=True)\n    cnt = {}\n    for v in vs:\n        cnt[v] = cnt.get(v, 0) + 1\n    order = sorted(cnt, key=lambda v: (-cnt[v], -v))\n    shape = sorted(cnt.values(), reverse=True)\n    flush = len({c[1] for c in cards}) == 1\n    wheel = vs == [14, 5, 4, 3, 2]\n    straight = len(cnt) == 5 and (vs[0] - vs[4] == 4 or wheel)\n    top = 5 if wheel else vs[0]\n    if straight and flush:\n        return (8, [top])\n    if shape == [4, 1]:\n        return (7, order)\n    if shape == [3, 2]:\n        return (6, order)\n    if flush:\n        return (5, order)\n    if straight:\n        return (4, [top])\n    if shape == [3, 1, 1]:\n        return (3, order)\n    if shape == [2, 2, 1]:\n        return (2, order)\n    if shape == [2, 1, 1, 1]:\n        return (1, order)\n    return (0, order)\n\n\ndef best(cards):\n    return max(score5(c) for c in combinations(cards, 5))\n\n\ndef main():\n    lines = sys.stdin.read().split(\"\\n\")\n    T = int(lines[0])\n    out = []\n    for i in range(1, T + 1):\n        c = lines[i].split()\n        a = best(c[0:2] + c[4:9])\n        b = best(c[2:4] + c[4:9])\n        if a > b:\n            out.append(\"P1 獲勝 \" + NAMES[a[0]])\n        elif b > a:\n            out.append(\"P2 獲勝 \" + NAMES[b[0]])\n        else:\n            out.append(\"平手 \" + NAMES[a[0]])\n    print(\"\\n\".join(out))\n\n\nmain()\n",
+  "cpp": "#include <bits/stdc++.h>\nusing namespace std;\ntypedef pair<int, vector<int>> Key;\nint val(char c) {\n    string s = \"23456789TJQKA\";\n    return (int)s.find(c) + 2;\n}\nKey score5(const vector<string> &cards) {\n    vector<int> vs;\n    set<char> suits;\n    for (auto &c : cards) { vs.push_back(val(c[0])); suits.insert(c[1]); }\n    sort(vs.rbegin(), vs.rend());\n    map<int, int> cnt;\n    for (int v : vs) cnt[v]++;\n    vector<int> order;\n    for (auto &kv : cnt) order.push_back(kv.first);\n    sort(order.begin(), order.end(), [&](int a, int b) {\n        if (cnt[a] != cnt[b]) return cnt[a] > cnt[b];\n        return a > b;\n    });\n    vector<int> shape;\n    for (auto &kv : cnt) shape.push_back(kv.second);\n    sort(shape.rbegin(), shape.rend());\n    bool flush = suits.size() == 1;\n    bool wheel = vs == vector<int>{14, 5, 4, 3, 2};\n    bool straight = cnt.size() == 5 && (vs[0] - vs[4] == 4 || wheel);\n    int top = wheel ? 5 : vs[0];\n    if (straight && flush) return {8, {top}};\n    if (shape == vector<int>{4, 1}) return {7, order};\n    if (shape == vector<int>{3, 2}) return {6, order};\n    if (flush) return {5, order};\n    if (straight) return {4, {top}};\n    if (shape == vector<int>{3, 1, 1}) return {3, order};\n    if (shape == vector<int>{2, 2, 1}) return {2, order};\n    if (shape == vector<int>{2, 1, 1, 1}) return {1, order};\n    return {0, order};\n}\nKey best(const vector<string> &c) {\n    Key b = {-1, {}};\n    int n = c.size();\n    for (int mask = 0; mask < (1 << n); mask++) {\n        if (__builtin_popcount(mask) != 5) continue;\n        vector<string> sub;\n        for (int i = 0; i < n; i++) if (mask >> i & 1) sub.push_back(c[i]);\n        b = max(b, score5(sub));\n    }\n    return b;\n}\nint main() {\n    const char *names[9] = {\"高牌\", \"一對\", \"兩對\", \"三條\", \"順子\", \"同花\", \"葫蘆\", \"四條\", \"同花順\"};\n    int T;\n    scanf(\"%d\", &T);\n    while (T--) {\n        vector<string> c(9);\n        for (auto &s : c) { char buf[8]; scanf(\"%s\", buf); s = buf; }\n        vector<string> p1(c.begin(), c.begin() + 2), p2(c.begin() + 2, c.begin() + 4);\n        for (int i = 4; i < 9; i++) { p1.push_back(c[i]); p2.push_back(c[i]); }\n        Key a = best(p1), b = best(p2);\n        if (a > b) printf(\"P1 獲勝 %s\\n\", names[a.first]);\n        else if (b > a) printf(\"P2 獲勝 %s\\n\", names[b.first]);\n        else printf(\"平手 %s\\n\", names[a.first]);\n    }\n    return 0;\n}\n"
+ },
+ {
+  "code": "d803",
+  "title": "迷你檔案系統",
+  "topic": "simulation",
+  "level": "hard",
+  "concept": "迷你檔案系統：路徑正規化與樹狀目錄操作",
+  "goal": "先把任何路徑「純文字正規化」成從根起算的名稱序列，再用字典樹（目錄 = 名稱 → 節點的映射，檔案 = 大小）實作 mkdir、write、cd、rm、ls、du、pwd。",
+  "explanation": [
+   "路徑處理分兩步：(1) 正規化——絕對路徑從空序列開始，相對路徑從目前工作目錄的名稱序列開始；對 / 分開的每個元件，空字串與 . 略過，.. 彈出最後一個名稱（序列已空則維持，因為根目錄的上層仍是根），其餘元件推入序列；(2) 查找——從根目錄沿序列逐層往下走，途中遇到不存在的名稱或遇到檔案都視為不存在。因為題目要求「純文字正規化、不檢查途中是否存在」，所以像 a/../b 一律先化為 b 再查找。",
+   "各指令條件：mkdir 要求正規化後非空、父目錄存在且是目錄、名稱未被占用；write 要求父目錄存在、目標不是目錄，之後建立或覆寫為檔案；cd 的目標必須是存在的目錄；rm 的目標必須存在、不是根、且工作目錄既不是它也不是它的子孫（判斷：目標序列是工作目錄序列的前綴）；ls 目錄時按名稱排序、目錄加 /，空目錄輸出 (empty)，檔案輸出檔名；du 目錄遞迴加總檔案大小；pwd 輸出 /+各名稱以 / 連接（根為 /）。範例中 rm /a 因工作目錄就在 /a 而 ERR，rm b 合法，刪掉 b 後 ls ../a 只剩 f。"
+  ],
+  "complexity": "每個指令 O(路徑長度 + 目錄大小)，總量極小。",
+  "pitfall": "正規化時 .. 在根目錄要保持根；工作目錄是被刪目標或其子孫時 rm 必須 ERR；mkdir 到根目錄、write 到已是目錄的名稱都是 ERR；ls 的目錄名稱後要加 /，空目錄輸出 (empty)；成功的 mkdir、write、cd、rm 不輸出任何東西。",
+  "sampleInput": "11\nmkdir a\nmkdir a/b\nwrite a/f 30\nwrite a/b/g 12\ncd a\nls\ndu ..\nrm /a\nrm b\nls ../a\npwd\n",
+  "sampleOutput": "b/ f\n42\nERR\nf\n/a\n",
+  "traceLabel": "以範例追蹤",
+  "trace": [
+   {
+    "title": "步驟 1：建立結構",
+    "description": "mkdir a、mkdir a/b、write a/f 30、write a/b/g 12：/a 內有目錄 b 與檔案 f，/a/b 內有檔案 g。",
+    "cells": [
+     "/a/b/g=12",
+     "/a/f=30"
+    ],
+    "active": [
+     0,
+     1
+    ],
+    "variables": [
+     [
+      "輸出",
+      "（無）"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 2：cd a、ls、du ..",
+    "description": "cd a 成功；ls 輸出「b/ f」；du .. 正規化為根目錄，總和 30+12 = 42。",
+    "cells": [
+     "b/ f",
+     "42"
+    ],
+    "active": [
+     0,
+     1
+    ],
+    "variables": [
+     [
+      "輸出",
+      "b/ f, 42"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 3：rm /a",
+    "description": "工作目錄是 /a，等於目標，ERR。",
+    "cells": [
+     "ERR"
+    ],
+    "active": [
+     0
+    ],
+    "variables": [
+     [
+      "輸出",
+      "ERR"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 4：rm b、ls ../a、pwd",
+    "description": "rm b 成功（目標存在且不是工作目錄祖先）；ls ../a 只剩 f；pwd 輸出 /a。",
+    "cells": [
+     "f",
+     "/a"
+    ],
+    "active": [
+     0,
+     1
+    ],
+    "variables": [
+     [
+      "輸出",
+      "f, /a"
+     ]
+    ]
+   }
+  ],
+  "python": "import sys\n\n\ndef main():\n    lines = sys.stdin.read().split(\"\\n\")\n    n = int(lines[0])\n    fs = {(): None}  # 路徑元組 -> None 表示目錄，整數表示檔案大小\n    cwd = ()\n\n    def norm(p):\n        base = [] if p.startswith(\"/\") else list(cwd)\n        for c in p.split(\"/\"):\n            if c == \"\" or c == \".\":\n                continue\n            if c == \"..\":\n                if base:\n                    base.pop()\n            else:\n                base.append(c)\n        return tuple(base)\n\n    def isdir(p):\n        return p in fs and fs[p] is None\n\n    def under(q, p):\n        return q[:len(p)] == p\n\n    out = []\n    for i in range(1, n + 1):\n        a = lines[i].split()\n        cmd = a[0]\n        if cmd == \"mkdir\":\n            p = norm(a[1])\n            if not p or not isdir(p[:-1]) or p in fs:\n                out.append(\"ERR\")\n            else:\n                fs[p] = None\n        elif cmd == \"write\":\n            p = norm(a[1])\n            if not p or not isdir(p[:-1]) or isdir(p):\n                out.append(\"ERR\")\n            else:\n                fs[p] = int(a[2])\n        elif cmd == \"cd\":\n            p = norm(a[1])\n            if isdir(p):\n                cwd = p\n            else:\n                out.append(\"ERR\")\n        elif cmd == \"rm\":\n            p = norm(a[1])\n            if p not in fs or not p or under(cwd, p):\n                out.append(\"ERR\")\n            else:\n                for q in [q for q in fs if under(q, p)]:\n                    del fs[q]\n        elif cmd == \"ls\":\n            p = norm(a[1] if len(a) > 1 else \".\")\n            if p not in fs:\n                out.append(\"ERR\")\n            elif fs[p] is None:\n                ks = sorted(q[-1] for q in fs if len(q) == len(p) + 1 and under(q, p))\n                if ks:\n                    out.append(\" \".join(k + (\"/\" if fs[p + (k,)] is None else \"\") for k in ks))\n                else:\n                    out.append(\"(empty)\")\n            else:\n                out.append(p[-1])\n        elif cmd == \"du\":\n            p = norm(a[1] if len(a) > 1 else \".\")\n            if p not in fs:\n                out.append(\"ERR\")\n            else:\n                out.append(str(sum(v for q, v in fs.items() if v is not None and under(q, p))))\n        else:\n            out.append(\"/\" + \"/\".join(cwd))\n    print(\"\\n\".join(out))\n\n\nmain()\n",
+  "cpp": "#include <bits/stdc++.h>\nusing namespace std;\ntypedef vector<string> Path;\nmap<Path, long long> fs;  // 目錄為 -1，檔案為大小\nPath cwd;\nPath norm(const string &p) {\n    Path base;\n    if (p[0] != '/') base = cwd;\n    stringstream ss(p);\n    string c;\n    while (getline(ss, c, '/')) {\n        if (c.empty() || c == \".\") continue;\n        if (c == \"..\") { if (!base.empty()) base.pop_back(); }\n        else base.push_back(c);\n    }\n    return base;\n}\nbool isdir(const Path &p) { auto it = fs.find(p); return it != fs.end() && it->second == -1; }\nbool under(const Path &q, const Path &p) { return q.size() >= p.size() && equal(p.begin(), p.end(), q.begin()); }\nint main() {\n    string line;\n    getline(cin, line);\n    int n = stoi(line);\n    fs[Path()] = -1;\n    vector<string> out;\n    while (n--) {\n        getline(cin, line);\n        istringstream is(line);\n        vector<string> a;\n        string w;\n        while (is >> w) a.push_back(w);\n        const string &cmd = a[0];\n        if (cmd == \"mkdir\") {\n            Path p = norm(a[1]);\n            Path par(p.begin(), p.empty() ? p.begin() : p.end() - 1);\n            if (p.empty() || !isdir(par) || fs.count(p)) out.push_back(\"ERR\");\n            else fs[p] = -1;\n        } else if (cmd == \"write\") {\n            Path p = norm(a[1]);\n            Path par(p.begin(), p.empty() ? p.begin() : p.end() - 1);\n            if (p.empty() || !isdir(par) || isdir(p)) out.push_back(\"ERR\");\n            else fs[p] = stoll(a[2]);\n        } else if (cmd == \"cd\") {\n            Path p = norm(a[1]);\n            if (isdir(p)) cwd = p; else out.push_back(\"ERR\");\n        } else if (cmd == \"rm\") {\n            Path p = norm(a[1]);\n            if (!fs.count(p) || p.empty() || under(cwd, p)) out.push_back(\"ERR\");\n            else {\n                for (auto it = fs.begin(); it != fs.end();) {\n                    if (under(it->first, p)) it = fs.erase(it); else ++it;\n                }\n            }\n        } else if (cmd == \"ls\") {\n            Path p = norm(a.size() > 1 ? a[1] : \".\");\n            auto it = fs.find(p);\n            if (it == fs.end()) out.push_back(\"ERR\");\n            else if (it->second == -1) {\n                string r;\n                for (auto &kv : fs)\n                    if (kv.first.size() == p.size() + 1 && under(kv.first, p)) {\n                        if (!r.empty()) r += \" \";\n                        r += kv.first.back() + (kv.second == -1 ? \"/\" : \"\");\n                    }\n                out.push_back(r.empty() ? \"(empty)\" : r);\n            } else out.push_back(p.back());\n        } else if (cmd == \"du\") {\n            Path p = norm(a.size() > 1 ? a[1] : \".\");\n            if (!fs.count(p)) out.push_back(\"ERR\");\n            else {\n                long long s = 0;\n                for (auto &kv : fs) if (kv.second >= 0 && under(kv.first, p)) s += kv.second;\n                out.push_back(to_string(s));\n            }\n        } else {\n            string r = \"/\";\n            for (size_t i = 0; i < cwd.size(); i++) r += (i ? \"/\" : \"\") + cwd[i];\n            out.push_back(r);\n        }\n    }\n    for (auto &s : out) puts(s.c_str());\n    return 0;\n}\n"
+ },
+ {
+  "code": "d804",
+  "title": "限價委託撮合引擎",
+  "topic": "simulation",
+  "level": "hard",
+  "concept": "限價委託簿：價格優先、時間優先的撮合",
+  "goal": "分別保存買單簿與賣單簿；新委託對對手簿依「價格最優、先掛先成交」逐筆成交（成交價為被動方價格），FOK 先檢查可成交總量，剩餘才掛簿。",
+  "explanation": [
+   "每筆委託記錄 (id, 價格, 剩餘量, 序號)，序號是掛簿的先後順序。新買單的對手是賣價 ≤ 買價的賣單，排序為價格由低到高、同價序號小者先；新賣單的對手是買價 ≥ 賣價的買單，價格由高到低、同價序號小者先。依這個順序逐筆成交，成交量 = min(新單剩餘量, 對手剩餘量)，成交價 = 對手（被動方）的價格；每筆輸出 TRADE 買單id 賣單id 價格 數量（買單 id 永遠在前，所以新賣單成交時輸出順序是對手 id 在前、自己 id 在後）。對手剩餘量歸零就從簿上移除，新單若仍有剩餘量就以新序號掛入自己那一側的簿。",
+   "FOK 單必須先計算可立即成交的對手總量，若小於委託數量則整筆取消輸出 KILLED id，不產生任何成交、不掛簿。CANCEL id 只在該委託仍在簿上時才成功（輸出 CANCELED id），否則（不存在、已完全成交、已取消）輸出 REJECT id。最後輸出 BOOK k，接著先列所有賣單（價格低到高、同價依序號），再列所有買單（價格高到低、同價依序號）。範例：BUY 3 101×6 先吃掉 SELL 2（100）3 張，再吃 SELL 1（101）3 張，SELL 1 剩 2 張；兩筆 FOK 因量不足被取消。"
+  ],
+  "complexity": "每筆委託 O(N)（簿上最多 N 筆），N ≤ 40。",
+  "pitfall": "成交價是被動方（簿上那方）的價格；TRADE 行永遠是「買單 id 在前」；FOK 取消時不能留下任何部分成交；剩餘部分的序號是處理順序；已完全成交的委託再被 CANCEL 要輸出 REJECT。",
+  "sampleInput": "8\nSELL 1 101 5\nSELL 2 100 3\nBUY 3 101 6\nBUY 4 99 4\nSELL 5 99 6 FOK\nBUY 6 102 10 FOK\nCANCEL 4\nCANCEL 3\n",
+  "sampleOutput": "TRADE 3 2 100 3\nTRADE 3 1 101 3\nKILLED 5\nKILLED 6\nCANCELED 4\nREJECT 3\nBOOK 1\nSELL 1 101 2\n",
+  "traceLabel": "以範例追蹤",
+  "trace": [
+   {
+    "title": "步驟 1：兩張賣單",
+    "description": "SELL 1（101×5）、SELL 2（100×3）掛簿。",
+    "cells": [
+     "S1 101×5",
+     "S2 100×3"
+    ],
+    "active": [
+     0,
+     1
+    ],
+    "variables": [
+     [
+      "賣簿",
+      "2 筆"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 2：BUY 3 101×6",
+    "description": "先吃價格最低的 S2：TRADE 3 2 100 3；再吃 S1：TRADE 3 1 101 3；S1 剩 2；買單全部成交，不掛簿。",
+    "cells": [
+     "TRADE 3 2 100 3",
+     "TRADE 3 1 101 3"
+    ],
+    "active": [
+     0,
+     1
+    ],
+    "variables": [
+     [
+      "S1 剩",
+      "2"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 3：BUY 4、兩筆 FOK",
+    "description": "BUY 4 99×4 無對手，掛簿；SELL 5 99×6 FOK 只有 4 張買量，KILLED 5；BUY 6 102×10 FOK 只有 2 張賣量，KILLED 6。",
+    "cells": [
+     "KILLED 5",
+     "KILLED 6"
+    ],
+    "active": [
+     0,
+     1
+    ],
+    "variables": [
+     [
+      "買簿",
+      "B4 99×4"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 4：撤單與結算",
+    "description": "CANCEL 4 成功輸出 CANCELED 4；CANCEL 3 已成交輸出 REJECT 3；BOOK 1、SELL 1 101 2。",
+    "cells": [
+     "CANCELED 4",
+     "REJECT 3",
+     "BOOK 1",
+     "SELL 1 101 2"
+    ],
+    "active": [
+     2,
+     3
+    ],
+    "variables": [
+     [
+      "輸出",
+      "..."
+     ]
+    ]
+   }
+  ],
+  "python": "import sys\n\n\ndef main():\n    lines = sys.stdin.read().split(\"\\n\")\n    n = int(lines[0])\n    buys = []\n    sells = []  # 每筆 [id, price, qty, seq]\n    out = []\n    seq = 0\n    for i in range(1, n + 1):\n        p = lines[i].split()\n        if p[0] == \"CANCEL\":\n            oid = int(p[1])\n            for book in (buys, sells):\n                for o in book:\n                    if o[0] == oid:\n                        book.remove(o)\n                        out.append(\"CANCELED %d\" % oid)\n                        break\n                else:\n                    continue\n                break\n            else:\n                out.append(\"REJECT %d\" % oid)\n            continue\n        oid, price, qty = int(p[1]), int(p[2]), int(p[3])\n        fok = len(p) > 4\n        isbuy = p[0] == \"BUY\"\n        opp = sells if isbuy else buys\n        if isbuy:\n            elig = sorted((o for o in opp if o[1] <= price), key=lambda o: (o[1], o[3]))\n        else:\n            elig = sorted((o for o in opp if o[1] >= price), key=lambda o: (-o[1], o[3]))\n        if fok and sum(o[2] for o in elig) < qty:\n            out.append(\"KILLED %d\" % oid)\n            continue\n        rem = qty\n        for o in elig:\n            if rem == 0:\n                break\n            t = min(rem, o[2])\n            rem -= t\n            o[2] -= t\n            if isbuy:\n                out.append(\"TRADE %d %d %d %d\" % (oid, o[0], o[1], t))\n            else:\n                out.append(\"TRADE %d %d %d %d\" % (o[0], oid, o[1], t))\n        opp[:] = [o for o in opp if o[2] > 0]\n        if rem > 0:\n            seq += 1\n            (buys if isbuy else sells).append([oid, price, rem, seq])\n    sl = sorted(sells, key=lambda o: (o[1], o[3]))\n    bl = sorted(buys, key=lambda o: (-o[1], o[3]))\n    out.append(\"BOOK %d\" % (len(sl) + len(bl)))\n    out.extend(\"SELL %d %d %d\" % (o[0], o[1], o[2]) for o in sl)\n    out.extend(\"BUY %d %d %d\" % (o[0], o[1], o[2]) for o in bl)\n    print(\"\\n\".join(out))\n\n\nmain()\n",
+  "cpp": "#include <bits/stdc++.h>\nusing namespace std;\nstruct Ord { int id, price, qty, seq; };\nint main() {\n    int n;\n    scanf(\"%d\", &n);\n    vector<Ord> buys, sells;\n    vector<string> out;\n    int seq = 0;\n    char line[128];\n    fgets(line, sizeof line, stdin);\n    while (n--) {\n        fgets(line, sizeof line, stdin);\n        istringstream is(line);\n        string cmd;\n        is >> cmd;\n        if (cmd == \"CANCEL\") {\n            int oid;\n            is >> oid;\n            bool done = false;\n            for (auto *book : {&buys, &sells}) {\n                for (size_t k = 0; k < book->size(); k++)\n                    if ((*book)[k].id == oid) { book->erase(book->begin() + k); done = true; break; }\n                if (done) break;\n            }\n            out.push_back((done ? \"CANCELED \" : \"REJECT \") + to_string(oid));\n            continue;\n        }\n        int oid, price, qty;\n        string fk;\n        is >> oid >> price >> qty >> fk;\n        bool fok = !fk.empty(), isbuy = cmd == \"BUY\";\n        vector<Ord> &opp = isbuy ? sells : buys;\n        vector<int> idx;\n        for (int k = 0; k < (int)opp.size(); k++)\n            if (isbuy ? opp[k].price <= price : opp[k].price >= price) idx.push_back(k);\n        sort(idx.begin(), idx.end(), [&](int a, int b) {\n            if (opp[a].price != opp[b].price) return isbuy ? opp[a].price < opp[b].price : opp[a].price > opp[b].price;\n            return opp[a].seq < opp[b].seq;\n        });\n        int total = 0;\n        for (int k : idx) total += opp[k].qty;\n        if (fok && total < qty) { out.push_back(\"KILLED \" + to_string(oid)); continue; }\n        int rem = qty;\n        for (int k : idx) {\n            if (rem == 0) break;\n            int t = min(rem, opp[k].qty);\n            rem -= t;\n            opp[k].qty -= t;\n            if (isbuy) out.push_back(\"TRADE \" + to_string(oid) + \" \" + to_string(opp[k].id) + \" \" + to_string(opp[k].price) + \" \" + to_string(t));\n            else out.push_back(\"TRADE \" + to_string(opp[k].id) + \" \" + to_string(oid) + \" \" + to_string(opp[k].price) + \" \" + to_string(t));\n        }\n        vector<Ord> keep;\n        for (auto &o : opp) if (o.qty > 0) keep.push_back(o);\n        opp = keep;\n        if (rem > 0) (isbuy ? buys : sells).push_back({oid, price, rem, ++seq});\n    }\n    sort(sells.begin(), sells.end(), [](const Ord &a, const Ord &b) { return make_pair(a.price, a.seq) < make_pair(b.price, b.seq); });\n    sort(buys.begin(), buys.end(), [](const Ord &a, const Ord &b) { return make_pair(-a.price, a.seq) < make_pair(-b.price, b.seq); });\n    out.push_back(\"BOOK \" + to_string(sells.size() + buys.size()));\n    for (auto &o : sells) out.push_back(\"SELL \" + to_string(o.id) + \" \" + to_string(o.price) + \" \" + to_string(o.qty));\n    for (auto &o : buys) out.push_back(\"BUY \" + to_string(o.id) + \" \" + to_string(o.price) + \" \" + to_string(o.qty));\n    for (auto &s : out) puts(s.c_str());\n    return 0;\n}\n"
+ },
+ {
+  "code": "d805",
+  "title": "氣球一箭穿心",
+  "topic": "greedy",
+  "level": "medium",
+  "concept": "區間覆蓋刺點：依右端點排序貪心",
+  "goal": "把氣球依右端點由小到大排序；每次在目前未被射破的氣球中最早結束者的右端點射一箭，並跳過所有左端點不超過該點的氣球。",
+  "explanation": [
+   "這是經典的「最少點數刺穿所有區間」。把區間按右端點由小到大排序，取第一個區間，在它的右端點 x = r 射一箭，這個位置能射中所有 l ≤ r（且因為排序，這些區間的右端點也 ≥ r）的氣球。接著跳過它們，對下一個尚未被射中的氣球（l > x）重複。每次在右端點射箭是最優的：區間的最右端能涵蓋最多還沒被射到的後續區間，把箭往左移不會多涵蓋任何區間，往右移則可能射不到這個區間。",
+   "實作上維護 last（上一箭位置，初始為 −∞）；掃描排序後的區間，若 l > last 就需要新箭：箭數加 1，last = r。範例一排序後為 [1,6]、[2,8]、[7,12]、[10,16]：在 6 射一箭射破前兩顆，7 > 6 於是在 12 射第二箭射破後兩顆，答案 2。範例二三個互不相交區間各需一箭，答案 3。邊界相接（如 [1,2] 與 [2,3]）可以同時被位置 2 射破，所以判斷條件是 l > last 而不是 l ≥ last。"
+  ],
+  "complexity": "O(n log n)（排序）。",
+  "pitfall": "必須按右端點排序，按左端點排序會失效；是否需要新箭的條件為 l > last（邊界相接可共用一箭）；位置限定為整數，但端點本身就是整數，貪心在右端點射箭滿足此限制。",
+  "sampleInput": "4\n1 6\n2 8\n7 12\n10 16\n",
+  "sampleOutput": "2\n",
+  "traceLabel": "以範例一追蹤",
+  "trace": [
+   {
+    "title": "步驟 1：排序",
+    "description": "依右端點排序：[1,6]、[2,8]、[7,12]、[10,16]。",
+    "cells": [
+     "[1,6]",
+     "[2,8]",
+     "[7,12]",
+     "[10,16]"
+    ],
+    "active": [
+     0
+    ],
+    "variables": [
+     [
+      "last",
+      "-∞"
+     ],
+     [
+      "箭數",
+      "0"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 2：第一箭",
+    "description": "[1,6] 的 l=1 > last，需要新箭，射在 6；[2,8] 的 l=2 ≤ 6 同時被射破。",
+    "cells": [
+     "[1,6]",
+     "[2,8]"
+    ],
+    "active": [
+     0,
+     1
+    ],
+    "variables": [
+     [
+      "last",
+      "6"
+     ],
+     [
+      "箭數",
+      "1"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 3：第二箭",
+    "description": "[7,12] 的 l=7 > 6，新箭射在 12；[10,16] 的 l=10 ≤ 12 同時被射破。",
+    "cells": [
+     "[7,12]",
+     "[10,16]"
+    ],
+    "active": [
+     0,
+     1
+    ],
+    "variables": [
+     [
+      "last",
+      "12"
+     ],
+     [
+      "箭數",
+      "2"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 4：結果",
+    "description": "全部射破，答案 2。",
+    "cells": [
+     "2"
+    ],
+    "active": [
+     0
+    ],
+    "variables": [
+     [
+      "答案",
+      "2"
+     ]
+    ]
+   }
+  ],
+  "python": "import sys\n\n\ndef main():\n    t = sys.stdin.read().split()\n    n = int(t[0])\n    iv = sorted(((int(t[1 + 2 * i]), int(t[2 + 2 * i])) for i in range(n)), key=lambda x: x[1])\n    last = -1\n    arrows = 0\n    for l, r in iv:\n        if l > last:\n            arrows += 1\n            last = r\n    print(arrows)\n\n\nmain()\n",
+  "cpp": "#include <bits/stdc++.h>\nusing namespace std;\nint main() {\n    int n;\n    scanf(\"%d\", &n);\n    vector<pair<int, int>> iv(n);\n    for (auto &p : iv) scanf(\"%d %d\", &p.second, &p.first);  // 以右端點排序\n    sort(iv.begin(), iv.end());\n    int last = -1, arrows = 0;\n    for (auto &p : iv) {\n        if (p.second > last) { arrows++; last = p.first; }\n    }\n    printf(\"%d\\n\", arrows);\n    return 0;\n}\n"
+ },
+ {
+  "code": "d806",
+  "title": "餅乾配對派對",
+  "topic": "greedy",
+  "level": "easy",
+  "concept": "排序雙指標配對：小餅乾給最小胃口",
+  "goal": "把胃口與餅乾都由小到大排序，用雙指標：目前最小的餅乾若能滿足目前最小的胃口就配對，否則這片餅乾太小、丟掉。",
+  "explanation": [
+   "兩邊都排序後，考慮最小胃口的孩子：任何能滿足他的餅乾中，用「剛好夠大」的最小那片最划算，因為較大的餅乾還能留給胃口大的孩子。反過來，對最小的餅乾來說：若它連最小胃口都滿足不了，它對任何孩子都沒用，可以直接丟掉。於是雙指標 i（孩子）與 j（餅乾）：若 s[j] ≥ g[i]，配對成功，i、j 同時前進；否則 j 前進。",
+   "迴圈直到餅乾或孩子用完，成功配對數就是答案。範例二：胃口排序 1、3、5，餅乾排序 2、3、5、6：2 滿足 1；3 滿足 3；5 滿足 5；共 3 位。範例一胃口 1、2、3 但只有兩片大小 1 的餅乾，只有第一位能滿足，答案 1。排序是整個演算法的關鍵，沒有排序貪心不成立。"
+  ],
+  "complexity": "O(n log n + m log m)。",
+  "pitfall": "兩者都要排序；餅乾不夠大時只前進餅乾指標，不前進孩子指標；每片餅乾與每個孩子至多使用一次；不要用「大餅乾給小胃口」的貪心，會浪費。",
+  "sampleInput": "3 2\n1 2 3\n1 1\n",
+  "sampleOutput": "1\n",
+  "traceLabel": "以範例二追蹤",
+  "trace": [
+   {
+    "title": "步驟 1：排序",
+    "description": "胃口 [1,3,5]、餅乾 [2,3,5,6]。",
+    "cells": [
+     "g:1 3 5",
+     "s:2 3 5 6"
+    ],
+    "active": [
+     0
+    ],
+    "variables": [
+     [
+      "i,j",
+      "0,0"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 2：餅乾 2 對胃口 1",
+    "description": "2 ≥ 1，配對成功，count=1，i=1，j=1。",
+    "cells": [
+     "2→1"
+    ],
+    "active": [
+     0
+    ],
+    "variables": [
+     [
+      "count",
+      "1"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 3：餅乾 3 對胃口 3",
+    "description": "3 ≥ 3，配對成功，count=2。",
+    "cells": [
+     "3→3"
+    ],
+    "active": [
+     0
+    ],
+    "variables": [
+     [
+      "count",
+      "2"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 4：餅乾 5 對胃口 5",
+    "description": "5 ≥ 5，配對成功，count=3，答案 3。",
+    "cells": [
+     "5→5"
+    ],
+    "active": [
+     0
+    ],
+    "variables": [
+     [
+      "答案",
+      "3"
+     ]
+    ]
+   }
+  ],
+  "python": "import sys\n\n\ndef main():\n    t = sys.stdin.read().split()\n    n, m = int(t[0]), int(t[1])\n    g = sorted(int(x) for x in t[2:2 + n])\n    s = sorted(int(x) for x in t[2 + n:2 + n + m])\n    i = 0\n    for cookie in s:\n        if i < n and cookie >= g[i]:\n            i += 1\n    print(i)\n\n\nmain()\n",
+  "cpp": "#include <bits/stdc++.h>\nusing namespace std;\nint main() {\n    int n, m;\n    scanf(\"%d %d\", &n, &m);\n    vector<int> g(n), s(m);\n    for (auto &x : g) scanf(\"%d\", &x);\n    for (auto &x : s) scanf(\"%d\", &x);\n    sort(g.begin(), g.end());\n    sort(s.begin(), s.end());\n    int i = 0;\n    for (int c : s)\n        if (i < n && c >= g[i]) i++;\n    printf(\"%d\\n\", i);\n    return 0;\n}\n"
+ },
+ {
+  "code": "d807",
+  "title": "繩索接合工程",
+  "topic": "greedy",
+  "level": "medium",
+  "concept": "霍夫曼式合併：每次合併最短的兩條",
+  "goal": "用最小堆，每次取出最短的兩條繩索接起來，花費為兩者長度和，並把新繩索放回堆中，直到只剩一條。",
+  "explanation": [
+   "每條繩索被接進去幾次，就會被「重複計費」幾次：一條繩索在合併樹中越深，其長度被計算的次數越多。所以要讓長的繩索靠近樹根（少被計費）、短的繩索放在深處。這正是霍夫曼編碼的合併方式：每次挑目前最短的兩條合併。交換論證：若最短的兩條沒有被最先合併，把它們與最深的一對葉子交換，總花費不會增加，因此最先合併最短兩條不會變差。",
+   "實作用最小堆：重複 pop 兩個最小值 x、y，把 x+y 累加到答案，再 push x+y。n=1 時沒有任何合併，答案 0。範例 4 3 2 6：先接 2、3 花 5（得 5），再接 4、5 花 9（得 9），最後 6 與 9 花 15，總計 5+9+15 = 29。答案最大約 n×總長 ≈ 10^9，C++ 要用 long long。"
+  ],
+  "complexity": "O(n log n)。",
+  "pitfall": "n=1 答案為 0；要用 long long（總花費可超過 32 位元）；每次必須取最短的兩條，而不是由小到大依序接成一條鏈；合併後的新長度要放回堆中。",
+  "sampleInput": "4\n4 3 2 6\n",
+  "sampleOutput": "29\n",
+  "traceLabel": "以範例 4 3 2 6 追蹤",
+  "trace": [
+   {
+    "title": "步驟 1：初始堆",
+    "description": "堆內為 2、3、4、6。",
+    "cells": [
+     "2",
+     "3",
+     "4",
+     "6"
+    ],
+    "active": [
+     0,
+     1
+    ],
+    "variables": [
+     [
+      "cost",
+      "0"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 2：合併 2 與 3",
+    "description": "花費 5，放回 5，堆：4、5、6。",
+    "cells": [
+     "4",
+     "5",
+     "6"
+    ],
+    "active": [
+     0,
+     1
+    ],
+    "variables": [
+     [
+      "cost",
+      "5"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 3：合併 4 與 5",
+    "description": "花費 9，放回 9，堆：6、9。",
+    "cells": [
+     "6",
+     "9"
+    ],
+    "active": [
+     0,
+     1
+    ],
+    "variables": [
+     [
+      "cost",
+      "14"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 4：合併 6 與 9",
+    "description": "花費 15，總花費 29。",
+    "cells": [
+     "15"
+    ],
+    "active": [
+     0
+    ],
+    "variables": [
+     [
+      "cost",
+      "29"
+     ]
+    ]
+   }
+  ],
+  "python": "import sys\nimport heapq\n\n\ndef main():\n    t = sys.stdin.read().split()\n    n = int(t[0])\n    h = [int(x) for x in t[1:1 + n]]\n    heapq.heapify(h)\n    cost = 0\n    while len(h) > 1:\n        a = heapq.heappop(h)\n        b = heapq.heappop(h)\n        cost += a + b\n        heapq.heappush(h, a + b)\n    print(cost)\n\n\nmain()\n",
+  "cpp": "#include <bits/stdc++.h>\nusing namespace std;\nint main() {\n    int n;\n    scanf(\"%d\", &n);\n    priority_queue<long long, vector<long long>, greater<long long>> pq;\n    for (int i = 0; i < n; i++) { long long x; scanf(\"%lld\", &x); pq.push(x); }\n    long long cost = 0;\n    while (pq.size() > 1) {\n        long long a = pq.top(); pq.pop();\n        long long b = pq.top(); pq.pop();\n        cost += a + b;\n        pq.push(a + b);\n    }\n    printf(\"%lld\\n\", cost);\n    return 0;\n}\n"
+ },
+ {
+  "code": "d808",
+  "title": "雙人救生艇調度",
+  "topic": "greedy",
+  "level": "easy",
+  "concept": "雙指標配對：最重與最輕同船",
+  "goal": "排序後用左右雙指標：每艘船一定載目前最重的旅客，若最輕的旅客也能同船就一起載。",
+  "explanation": [
+   "把體重排序後，考慮最重的旅客：他一定要上某艘船。若最輕的旅客能與他同船，這樣配對最好：因為最輕者是最容易與他人同船的人，把他與最重者配對不會讓其他人更難配對（交換論證）。若最輕者都無法與最重者同船，那最重者誰也無法同船，只能單獨一艘。",
+   "雙指標 i=0、j=n−1：每回合船數加 1，j 減 1（最重者上船）；若 w[i] + w[j] ≤ L（用舊的 j 值判斷）則 i 加 1（最輕者同船）。直到 i > j 為止。範例 L=10，排序 2 4 5 6 8：8 與 2 同船（10 ≤ 10）；6 與 4 同船（10 ≤ 10）；5 單獨，共 3 艘。範例二 5 5 5 與 L=5 每人都得單獨，3 艘。迴圈中 i = j 時只剩一人，一定單獨上船。"
+  ],
+  "complexity": "O(n log n)。",
+  "pitfall": "每艘最多 2 人；判斷同船是 w[i] + w[j] ≤ L（等號可行）；i=j 時只剩一人；先排序。",
+  "sampleInput": "5 10\n5 8 4 6 2\n",
+  "sampleOutput": "3\n",
+  "traceLabel": "以範例一追蹤",
+  "trace": [
+   {
+    "title": "步驟 1：排序",
+    "description": "體重排序為 2 4 5 6 8，L=10。",
+    "cells": [
+     "2",
+     "4",
+     "5",
+     "6",
+     "8"
+    ],
+    "active": [
+     0,
+     4
+    ],
+    "variables": [
+     [
+      "船數",
+      "0"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 2：8 與 2",
+    "description": "2+8 = 10 ≤ 10，同船，船數 1。",
+    "cells": [
+     "2",
+     "4",
+     "5",
+     "6",
+     "8"
+    ],
+    "active": [
+     0,
+     4
+    ],
+    "variables": [
+     [
+      "船數",
+      "1"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 3：6 與 4",
+    "description": "4+6 = 10 ≤ 10，同船，船數 2。",
+    "cells": [
+     "4",
+     "5",
+     "6"
+    ],
+    "active": [
+     0,
+     2
+    ],
+    "variables": [
+     [
+      "船數",
+      "2"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 4：5 單獨",
+    "description": "只剩 5，船數 3，答案 3。",
+    "cells": [
+     "5"
+    ],
+    "active": [
+     0
+    ],
+    "variables": [
+     [
+      "船數",
+      "3"
+     ]
+    ]
+   }
+  ],
+  "python": "import sys\n\n\ndef main():\n    t = sys.stdin.read().split()\n    n, cap = int(t[0]), int(t[1])\n    w = sorted(int(x) for x in t[2:2 + n])\n    i, j = 0, n - 1\n    boats = 0\n    while i <= j:\n        if i < j and w[i] + w[j] <= cap:\n            i += 1\n        j -= 1\n        boats += 1\n    print(boats)\n\n\nmain()\n",
+  "cpp": "#include <bits/stdc++.h>\nusing namespace std;\nint main() {\n    int n;\n    long long cap;\n    scanf(\"%d %lld\", &n, &cap);\n    vector<long long> w(n);\n    for (auto &x : w) scanf(\"%lld\", &x);\n    sort(w.begin(), w.end());\n    int i = 0, j = n - 1, boats = 0;\n    while (i <= j) {\n        if (i < j && w[i] + w[j] <= cap) i++;\n        j--;\n        boats++;\n    }\n    printf(\"%d\\n\", boats);\n    return 0;\n}\n"
+ },
+ {
+  "code": "d809",
+  "title": "最少跳躍抵達終點",
+  "topic": "greedy",
+  "level": "medium",
+  "concept": "跳躍遊戲 II：以「目前可達範圍」分層的貪心",
+  "goal": "掃描每個位置，維護目前這一跳能到達的邊界 end 與下一跳最遠能到的 far；掃到 end 時必須再跳一次。",
+  "explanation": [
+   "把「跳 k 次能到達的位置」視為一層，這些位置是一段連續區間（因為每次可以跳 1 到 a_i 格任意步）。令 end 為目前這一跳的最遠邊界，far 為在這一層所有位置出發能到的最遠位置 max(i + a_i)。掃描 i 從 0 到 n−2：更新 far = max(far, i + a_i)；若 i == end，表示這一層走完，必須再跳一次，jumps 加 1，end = far。",
+   "當 end ≥ n−1 時可以提早結束。範例 2 3 1 1 4：起點 i=0，far=2，i==end=0，jump=1，end=2；i=1 far=4；i=2 far=4，i==end，jump=2，end=4 ≥ 4，抵達。答案 2。n=1 時迴圈不執行，答案 0。也可以用 O(n²) 的 DP 驗證，但貪心已經足夠，因為 n ≤ 1000 也可以兩種都過。"
+  ],
+  "complexity": "O(n)。",
+  "pitfall": "n=1 答案 0；迴圈只跑到 n−2（到了終點就不用再跳）；要在 i == end 時才增加跳躍數；far 用 max 累積，且 i+a_i 可能超過 n−1（照樣取最大即可）。",
+  "sampleInput": "5\n2 3 1 1 4\n",
+  "sampleOutput": "2\n",
+  "traceLabel": "以範例 2 3 1 1 4 追蹤",
+  "trace": [
+   {
+    "title": "步驟 1：i=0",
+    "description": "far = 0+2 = 2；i == end(0)，jumps=1，end=2。",
+    "cells": [
+     "2",
+     "3",
+     "1",
+     "1",
+     "4"
+    ],
+    "active": [
+     0
+    ],
+    "variables": [
+     [
+      "jumps",
+      "1"
+     ],
+     [
+      "end",
+      "2"
+     ],
+     [
+      "far",
+      "2"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 2：i=1",
+    "description": "far = max(2, 1+3) = 4。",
+    "cells": [
+     "2",
+     "3",
+     "1",
+     "1",
+     "4"
+    ],
+    "active": [
+     1
+    ],
+    "variables": [
+     [
+      "jumps",
+      "1"
+     ],
+     [
+      "end",
+      "2"
+     ],
+     [
+      "far",
+      "4"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 3：i=2",
+    "description": "far 仍為 4；i == end(2)，jumps=2，end=4。",
+    "cells": [
+     "2",
+     "3",
+     "1",
+     "1",
+     "4"
+    ],
+    "active": [
+     2
+    ],
+    "variables": [
+     [
+      "jumps",
+      "2"
+     ],
+     [
+      "end",
+      "4"
+     ],
+     [
+      "far",
+      "4"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 4：結束",
+    "description": "end=4 ≥ n−1，答案 2。",
+    "cells": [
+     "2"
+    ],
+    "active": [
+     0
+    ],
+    "variables": [
+     [
+      "答案",
+      "2"
+     ]
+    ]
+   }
+  ],
+  "python": "import sys\n\n\ndef main():\n    t = sys.stdin.read().split()\n    n = int(t[0])\n    a = [int(x) for x in t[1:1 + n]]\n    jumps = 0\n    end = 0\n    far = 0\n    for i in range(n - 1):\n        far = max(far, i + a[i])\n        if i == end:\n            jumps += 1\n            end = far\n            if end >= n - 1:\n                break\n    print(jumps)\n\n\nmain()\n",
+  "cpp": "#include <bits/stdc++.h>\nusing namespace std;\nint main() {\n    int n;\n    scanf(\"%d\", &n);\n    vector<int> a(n);\n    for (auto &x : a) scanf(\"%d\", &x);\n    int jumps = 0, end = 0, far = 0;\n    for (int i = 0; i < n - 1; i++) {\n        far = max(far, i + a[i]);\n        if (i == end) {\n            jumps++;\n            end = far;\n            if (end >= n - 1) break;\n        }\n    }\n    printf(\"%d\\n\", jumps);\n    return 0;\n}\n"
+ },
+ {
+  "code": "d810",
+  "title": "多窗口總等候時間",
+  "topic": "greedy",
+  "level": "medium",
+  "concept": "最短處理時間優先與輪流分配到各窗口",
+  "goal": "把服務時間由大到小排序，從最長的開始，每個窗口「倒數第 1、第 2、……位」輪流分配：第 j 個（由大到小）乘上的係數是 ⌊j/k⌋+1。",
+  "explanation": [
+   "單一窗口時，短的先做最好（SPT 規則）。一個窗口內若有 m 位客人，服務時間依序 q1…qm，總完成時間為 q1·m + q2·(m−1) + … + qm·1：第 i 位的時間被「它之後的人數 + 1」位客人等候，也就是它被計算的次數。因此整體看每位客人的「係數」是它在窗口中倒數第幾位，每個窗口各有一個倒數第 1 位（係數 1）、一個倒數第 2 位（係數 2），以此類推。",
+   "要最小化總和，就應該讓最長的客人拿最小的係數：k 個窗口共有 k 個係數 1，所以最長的 k 位客人拿係數 1，次長的 k 位拿係數 2……。排序後由大到小第 j 位（從 0 起算）的係數為 ⌊j/k⌋+1，答案就是 Σ p_j · (⌊j/k⌋+1)。範例 3 1 4 2 與 k=2：由大到小 4 3 2 1，係數 1 1 2 2：4+3+4+2 = 13。k ≥ n 時每人單獨一窗口，答案是 p 總和（範例二 18）。"
+  ],
+  "complexity": "O(n log n)。",
+  "pitfall": "係數是「倒數第幾位」，所以長的工作拿小係數；k 大於 n 時全部係數為 1；總和可達約 10^4 × 1000 × 1000 / 2 = 5×10^9，C++ 要用 long long。",
+  "sampleInput": "4 2\n3 1 4 2\n",
+  "sampleOutput": "13\n",
+  "traceLabel": "以範例一追蹤",
+  "trace": [
+   {
+    "title": "步驟 1：排序",
+    "description": "由大到小排：4 3 2 1，k=2。",
+    "cells": [
+     "4",
+     "3",
+     "2",
+     "1"
+    ],
+    "active": [
+     0,
+     1,
+     2,
+     3
+    ],
+    "variables": [
+     [
+      "k",
+      "2"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 2：係數",
+    "description": "第 0、1 位係數 1；第 2、3 位係數 2。",
+    "cells": [
+     "1",
+     "1",
+     "2",
+     "2"
+    ],
+    "active": [
+     0,
+     1,
+     2,
+     3
+    ],
+    "variables": [
+     [
+      "係數",
+      "⌊j/k⌋+1"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 3：相乘",
+    "description": "4×1 + 3×1 + 2×2 + 1×2 = 4+3+4+2。",
+    "cells": [
+     "4",
+     "3",
+     "4",
+     "2"
+    ],
+    "active": [
+     0,
+     1,
+     2,
+     3
+    ],
+    "variables": [
+     [
+      "和",
+      "13"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 4：結果",
+    "description": "答案 13。",
+    "cells": [
+     "13"
+    ],
+    "active": [
+     0
+    ],
+    "variables": [
+     [
+      "答案",
+      "13"
+     ]
+    ]
+   }
+  ],
+  "python": "import sys\n\n\ndef main():\n    t = sys.stdin.read().split()\n    n, k = int(t[0]), int(t[1])\n    p = sorted((int(x) for x in t[2:2 + n]), reverse=True)\n    print(sum(v * (j // k + 1) for j, v in enumerate(p)))\n\n\nmain()\n",
+  "cpp": "#include <bits/stdc++.h>\nusing namespace std;\nint main() {\n    int n, k;\n    scanf(\"%d %d\", &n, &k);\n    vector<long long> p(n);\n    for (auto &x : p) scanf(\"%lld\", &x);\n    sort(p.rbegin(), p.rend());\n    long long sum = 0;\n    for (int j = 0; j < n; j++) sum += p[j] * (j / k + 1);\n    printf(\"%lld\\n\", sum);\n    return 0;\n}\n"
+ },
+ {
+  "code": "d811",
+  "title": "急件優先的加權完成",
+  "topic": "greedy",
+  "level": "medium",
+  "concept": "加權完成時間：依 p/w 由小到大排序（Smith 規則）",
+  "goal": "訂單依 p_i/w_i 由小到大排序（為避免浮點，用 p_i·w_j < p_j·w_i 比較），依序加工並累加 w·C。",
+  "explanation": [
+   "考慮相鄰兩張訂單 i 在前、j 在後，前面已花時間 T。兩種順序的成本差：先 i 後 j 為 w_i(T+p_i) + w_j(T+p_i+p_j)，先 j 後 i 為 w_j(T+p_j) + w_i(T+p_j+p_i)。化簡後前者較小當且僅當 w_j·p_i < w_i·p_j，即 p_i/w_i < p_j/w_j。所以任何相鄰兩張違反「p/w 由小到大」的訂單交換後都不會變差，最優排序就是依 p/w 由小到大。",
+   "實作時比較用整數交叉相乘：i 在 j 前面當 p_i·w_j < p_j·w_i，避免浮點誤差；比值相同時順序不影響答案。依序累加時間 t += p、成本 += w·t。範例一：(3,1) 比值 3、(1,2) 比值 0.5、(2,2) 比值 1，順序 (1,2)(2,2)(3,1)：完成時間 1、3、6，成本 2·1+2·3+1·6 = 14。範例二兩張相同 (5,5)：5·5 + 10·5 = 75。"
+  ],
+  "complexity": "O(n log n)。",
+  "pitfall": "比較函式用整數交叉相乘而不是浮點；不是 p 小者優先也不是 w 大者優先，必須看比值；總和可達約 10^3 × 10^6 × 10^3 ≈ 10^12，需用 long long。",
+  "sampleInput": "3\n3 1\n1 2\n2 2\n",
+  "sampleOutput": "14\n",
+  "traceLabel": "以範例一追蹤",
+  "trace": [
+   {
+    "title": "步驟 1：比值",
+    "description": "(3,1) 比值 3.0、(1,2) 比值 0.5、(2,2) 比值 1.0。",
+    "cells": [
+     "3/1",
+     "1/2",
+     "2/2"
+    ],
+    "active": [
+     0,
+     1,
+     2
+    ],
+    "variables": [
+     [
+      "排序鍵",
+      "p/w"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 2：排序",
+    "description": "由小到大：(1,2)、(2,2)、(3,1)。",
+    "cells": [
+     "(1,2)",
+     "(2,2)",
+     "(3,1)"
+    ],
+    "active": [
+     0,
+     1,
+     2
+    ],
+    "variables": [
+     [
+      "t",
+      "0"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 3：累加",
+    "description": "t=1 → 2×1 = 2；t=3 → 2×3 = 6；t=6 → 1×6 = 6。",
+    "cells": [
+     "2",
+     "6",
+     "6"
+    ],
+    "active": [
+     0,
+     1,
+     2
+    ],
+    "variables": [
+     [
+      "t",
+      "6"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 4：結果",
+    "description": "2+6+6 = 14。",
+    "cells": [
+     "14"
+    ],
+    "active": [
+     0
+    ],
+    "variables": [
+     [
+      "答案",
+      "14"
+     ]
+    ]
+   }
+  ],
+  "python": "import sys\nfrom functools import cmp_to_key\n\n\ndef main():\n    t = sys.stdin.read().split()\n    n = int(t[0])\n    jobs = [(int(t[1 + 2 * i]), int(t[2 + 2 * i])) for i in range(n)]\n    jobs.sort(key=cmp_to_key(lambda a, b: a[0] * b[1] - b[0] * a[1]))\n    cur = 0\n    cost = 0\n    for p, w in jobs:\n        cur += p\n        cost += w * cur\n    print(cost)\n\n\nmain()\n",
+  "cpp": "#include <bits/stdc++.h>\nusing namespace std;\nint main() {\n    int n;\n    scanf(\"%d\", &n);\n    vector<pair<long long, long long>> jobs(n);\n    for (auto &j : jobs) scanf(\"%lld %lld\", &j.first, &j.second);\n    sort(jobs.begin(), jobs.end(), [](const pair<long long, long long> &a, const pair<long long, long long> &b) {\n        return a.first * b.second < b.first * a.second;\n    });\n    long long cur = 0, cost = 0;\n    for (auto &j : jobs) {\n        cur += j.first;\n        cost += j.second * cur;\n    }\n    printf(\"%lld\\n\", cost);\n    return 0;\n}\n"
+ },
+ {
+  "code": "d812",
+  "title": "數字牌最小拼接",
+  "topic": "greedy",
+  "level": "medium",
+  "concept": "字串拼接排序：a+b < b+a",
+  "goal": "把數字視為字串，排序時定義 a 在 b 前面當且僅當 a+b < b+a（字串拼接比較），排序後直接串接。",
+  "explanation": [
+   "如果直接比較字串，30 會比 3 大，但 \"3\"+\"30\" = \"330\" 與 \"30\"+\"3\" = \"303\" 比較，後者更小，所以 30 應該排在 3 前面。因此比較規則必須是「兩種拼接順序哪個字典序較小」：a 在 b 前面當且僅當 a+b < b+a。這個關係具有傳遞性（可證明它等價於把每個串無限重複後比較），所以可以用一般排序。",
+   "排序後把所有字串依序串接就是答案。注意答案是字串本身，可以以 0 開頭，例如牌為 0 與 5 時 \"05\" 比 \"50\" 小；全部是 0 時如 0 5 0 得 \"005\"。範例一 3 30 34 5 9：排序為 30、3、34、5、9，串接成 3033459。這個比較在 Python 用 cmp_to_key，在 C++ 直接用 lambda。"
+  ],
+  "complexity": "O(n log n × 字串長度)。",
+  "pitfall": "不能直接以數字或字串字典序排序；比較的是 a+b 與 b+a；輸出不能去掉前導零（題目要求原樣輸出）；0 也是一張牌，不要略過。",
+  "sampleInput": "5\n3 30 34 5 9\n",
+  "sampleOutput": "3033459\n",
+  "traceLabel": "以範例一追蹤",
+  "trace": [
+   {
+    "title": "步驟 1：比較 3 與 30",
+    "description": "\"330\" 與 \"303\"：303 較小，所以 30 在 3 前面。",
+    "cells": [
+     "30",
+     "3"
+    ],
+    "active": [
+     0
+    ],
+    "variables": [
+     [
+      "結論",
+      "30 < 3"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 2：比較 3 與 34",
+    "description": "\"334\" 與 \"343\"：334 較小，所以 3 在 34 前面。",
+    "cells": [
+     "3",
+     "34"
+    ],
+    "active": [
+     0
+    ],
+    "variables": [
+     [
+      "結論",
+      "3 < 34"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 3：5 與 9",
+    "description": "34 與 5：\"345\" < \"534\"，5 在後；5 與 9：\"59\" < \"95\"。排序為 30 3 34 5 9。",
+    "cells": [
+     "30",
+     "3",
+     "34",
+     "5",
+     "9"
+    ],
+    "active": [
+     0,
+     1,
+     2,
+     3,
+     4
+    ],
+    "variables": [
+     [
+      "排序",
+      "30 3 34 5 9"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 4：串接",
+    "description": "3033459。",
+    "cells": [
+     "3033459"
+    ],
+    "active": [
+     0
+    ],
+    "variables": [
+     [
+      "答案",
+      "3033459"
+     ]
+    ]
+   }
+  ],
+  "python": "import sys\nfrom functools import cmp_to_key\n\n\ndef main():\n    t = sys.stdin.read().split()\n    n = int(t[0])\n    a = t[1:1 + n]\n    a.sort(key=cmp_to_key(lambda x, y: -1 if x + y < y + x else (1 if x + y > y + x else 0)))\n    print(\"\".join(a))\n\n\nmain()\n",
+  "cpp": "#include <bits/stdc++.h>\nusing namespace std;\nint main() {\n    int n;\n    scanf(\"%d\", &n);\n    vector<string> a(n);\n    char buf[32];\n    for (auto &s : a) { scanf(\"%s\", buf); s = buf; }\n    sort(a.begin(), a.end(), [](const string &x, const string &y) { return x + y < y + x; });\n    string res;\n    for (auto &s : a) res += s;\n    puts(res.c_str());\n    return 0;\n}\n"
+ },
+ {
+  "code": "d813",
+  "title": "刪除數字求最小",
+  "topic": "greedy",
+  "level": "medium",
+  "concept": "單調堆疊：刪 K 個字元使數字最小",
+  "goal": "由左至右掃描，維持一個單調不降的堆疊：當新字元比堆頂小且還能刪除時，彈出堆頂；最後若還有名額就從尾端刪，並去掉前導零。",
+  "explanation": [
+   "要讓結果最小，最重要的是高位數字越小越好。掃描到字元 c 時，若堆頂比 c 大，代表「刪掉堆頂、讓 c 補上去」會讓這個位置變小，所以只要還有刪除名額 K > 0 就彈出堆頂並 K 減 1，重複到堆頂 ≤ c 或名額用完，然後把 c 推入。這等價於「找到第一個下降的位置，刪除該峰值」。",
+   "掃描完若 K 仍大於 0，代表整個序列已是不降的，刪最後 K 個字元即可。最後去掉前導零，若為空則輸出 0。範例 1432219 與 K=3：1 → 14 → 3 小於 4 彈出 4（K=2）→ 13 → 2 彈出 3（K=1）→ 12 → 2 → 122 → 1 彈出 2（K=0）→ 121 → 1219。範例二 10200 K=1：0 小於 1 彈出 1，得 0200，去前導零為 200。"
+  ],
+  "complexity": "O(N)。",
+  "pitfall": "最後還有剩餘名額要從尾端刪；結果要去掉前導零，空字串輸出 0；比較用 `堆頂 > c`（嚴格大於），相等不彈出；必須恰好刪 K 個。",
+  "sampleInput": "1432219\n3\n",
+  "sampleOutput": "1219\n",
+  "traceLabel": "以範例一追蹤",
+  "trace": [
+   {
+    "title": "步驟 1：1、4",
+    "description": "堆疊 [1,4]，K=3。",
+    "cells": [
+     "1",
+     "4"
+    ],
+    "active": [
+     1
+    ],
+    "variables": [
+     [
+      "K",
+      "3"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 2：3",
+    "description": "4 > 3，彈出 4（K=2），推入 3：[1,3]。",
+    "cells": [
+     "1",
+     "3"
+    ],
+    "active": [
+     1
+    ],
+    "variables": [
+     [
+      "K",
+      "2"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 3：2、2",
+    "description": "3 > 2 彈出 3（K=1），[1,2]；再來 2：[1,2,2]。",
+    "cells": [
+     "1",
+     "2",
+     "2"
+    ],
+    "active": [
+     2
+    ],
+    "variables": [
+     [
+      "K",
+      "1"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 4：1、9",
+    "description": "1：彈出 2（K=0），[1,2,1]；9：[1,2,1,9]，答案 1219。",
+    "cells": [
+     "1",
+     "2",
+     "1",
+     "9"
+    ],
+    "active": [
+     3
+    ],
+    "variables": [
+     [
+      "K",
+      "0"
+     ]
+    ]
+   }
+  ],
+  "python": "import sys\n\n\ndef main():\n    lines = sys.stdin.read().split()\n    s = lines[0]\n    k = int(lines[1])\n    st = []\n    for c in s:\n        while k > 0 and st and st[-1] > c:\n            st.pop()\n            k -= 1\n        st.append(c)\n    if k > 0:\n        st = st[:-k]\n    res = \"\".join(st).lstrip(\"0\")\n    print(res if res else \"0\")\n\n\nmain()\n",
+  "cpp": "#include <bits/stdc++.h>\nusing namespace std;\nint main() {\n    char buf[2048];\n    int k;\n    scanf(\"%s %d\", buf, &k);\n    string s = buf, st;\n    for (char c : s) {\n        while (k > 0 && !st.empty() && st.back() > c) { st.pop_back(); k--; }\n        st.push_back(c);\n    }\n    while (k > 0) { st.pop_back(); k--; }\n    size_t p = st.find_first_not_of('0');\n    string res = p == string::npos ? \"0\" : st.substr(p);\n    puts(res.c_str());\n    return 0;\n}\n"
+ },
+ {
+  "code": "d814",
+  "title": "作業截止日利潤最大",
+  "topic": "greedy",
+  "level": "hard",
+  "concept": "工作排程（截止日）：依期限排序加最小堆",
+  "goal": "依截止日由小到大處理工作，把報酬放入最小堆；若堆大小超過目前截止日（做不完），彈出報酬最小者。最後堆內總和即為答案。",
+  "explanation": [
+   "一組工作可行當且僅當把選中的工作依截止日排序後，第 i 個（從 1 起）的截止日 ≥ i。依截止日由小到大處理每件工作：先把它加入選中集合（堆）；若此時堆的大小超過這件工作的截止日 d，代表集合不可行，要丟掉其中報酬最小的一件（彈出堆頂）。因為丟掉的是最小的，保留下的總報酬最大。",
+   "處理完所有工作後，堆內的報酬總和就是最大總報酬。截止日可達 10^9，但堆大小最多 n ≤ 1000，所以比較「堆大小 > d」時天數不會真的展開。範例一排序：(1,19)、(1,25)、(2,100)、(2,27)、(3,15)：先加 19；加 25 後大小 2 > 1，彈出 19；加 100 大小 2；加 27 大小 3 > 2 彈出 25，堆 {27,100}；加 15 大小 3 ≤ 3，總和 27+100+15 = 142。"
+  ],
+  "complexity": "O(n log n)。",
+  "pitfall": "堆大小超過截止日時要彈出最小報酬，而不是剛加入的那件；截止日可能高達 10^9，不要開那麼大的陣列；相同截止日的工作排序先後不影響結果。",
+  "sampleInput": "5\n2 100\n1 19\n2 27\n1 25\n3 15\n",
+  "sampleOutput": "142\n",
+  "traceLabel": "以範例一追蹤",
+  "trace": [
+   {
+    "title": "步驟 1：排序",
+    "description": "依截止日排序：(1,19)(1,25)(2,100)(2,27)(3,15)。",
+    "cells": [
+     "1:19",
+     "1:25",
+     "2:100",
+     "2:27",
+     "3:15"
+    ],
+    "active": [
+     0,
+     1,
+     2,
+     3,
+     4
+    ],
+    "variables": [
+     [
+      "堆",
+      "{}"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 2：d=1 的兩件",
+    "description": "加 19 → {19}；加 25 → 大小 2 > 1，彈出 19 → {25}。",
+    "cells": [
+     "25"
+    ],
+    "active": [
+     0
+    ],
+    "variables": [
+     [
+      "堆",
+      "{25}"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 3：d=2 的兩件",
+    "description": "加 100 → {25,100}；加 27 → 大小 3 > 2，彈出 25 → {27,100}。",
+    "cells": [
+     "27",
+     "100"
+    ],
+    "active": [
+     0,
+     1
+    ],
+    "variables": [
+     [
+      "堆",
+      "{27,100}"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 4：d=3",
+    "description": "加 15 → 大小 3 ≤ 3，堆 {15,27,100}，總和 142。",
+    "cells": [
+     "15",
+     "27",
+     "100"
+    ],
+    "active": [
+     0,
+     1,
+     2
+    ],
+    "variables": [
+     [
+      "答案",
+      "142"
+     ]
+    ]
+   }
+  ],
+  "python": "import sys\nimport heapq\n\n\ndef main():\n    t = sys.stdin.read().split()\n    n = int(t[0])\n    jobs = sorted((int(t[1 + 2 * i]), int(t[2 + 2 * i])) for i in range(n))\n    h = []\n    for d, v in jobs:\n        heapq.heappush(h, v)\n        if len(h) > d:\n            heapq.heappop(h)\n    print(sum(h))\n\n\nmain()\n",
+  "cpp": "#include <bits/stdc++.h>\nusing namespace std;\nint main() {\n    int n;\n    scanf(\"%d\", &n);\n    vector<pair<long long, long long>> jobs(n);\n    for (auto &j : jobs) scanf(\"%lld %lld\", &j.first, &j.second);\n    sort(jobs.begin(), jobs.end());\n    priority_queue<long long, vector<long long>, greater<long long>> pq;\n    for (auto &j : jobs) {\n        pq.push(j.second);\n        if ((long long)pq.size() > j.first) pq.pop();\n    }\n    long long sum = 0;\n    while (!pq.empty()) { sum += pq.top(); pq.pop(); }\n    printf(\"%lld\\n\", sum);\n    return 0;\n}\n"
+ },
+ {
+  "code": "d815",
+  "title": "基地台最小涵蓋寬度",
+  "topic": "greedy",
+  "level": "hard",
+  "concept": "最小化最大值：二分搜尋答案加貪心覆蓋",
+  "goal": "二分搜尋寬度 D：判斷函式用貪心由左往右放基地台，從最左未涵蓋的住戶開始覆蓋 [x, x+D]，數出需要幾座，若 ≤ k 則 D 可行。",
+  "explanation": [
+   "先排序座標。給定 D，最少需要幾座基地台？貪心：從最左邊未被涵蓋的住戶 x 開始，放一座涵蓋 [x, x+D]，跳過所有 ≤ x+D 的住戶，再從下一位未涵蓋者重複。這樣每座基地台盡可能往右涵蓋，是最優的。數出的座數 ≤ k 就代表 D 可行（多的基地台可以隨意放）。",
+   "D 越大越容易可行（單調性），所以對 D 二分搜尋：下界 0、上界 x_max − x_min，找出最小的可行 D。範例一 5 2，座標 1 2 8 9 15：D=7 時，從 1 涵蓋到 8（含 1、2、8），再從 9 涵蓋到 16（含 9、15），共 2 座，可行；D=6 時，從 1 涵蓋到 7，從 8 涵蓋到 14，還要第 3 座涵蓋 15，不可行，所以答案 7。範例二 k=n 時 D=0。"
+  ],
+  "complexity": "O(n log n + n log(max x))。",
+  "pitfall": "排序要先做；涵蓋判斷用 ≤ x+D（閉區間）；k 座是「至多」不是「恰好」；D 是整數且下界為 0；重複座標要自然處理。",
+  "sampleInput": "5 2\n1 2 8 9 15\n",
+  "sampleOutput": "7\n",
+  "traceLabel": "以範例一追蹤",
+  "trace": [
+   {
+    "title": "步驟 1：二分範圍",
+    "description": "排序後 1 2 8 9 15，D 的範圍 [0, 14]，k=2。",
+    "cells": [
+     "1",
+     "2",
+     "8",
+     "9",
+     "15"
+    ],
+    "active": [
+     0,
+     4
+    ],
+    "variables": [
+     [
+      "lo,hi",
+      "0,14"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 2：測 D=7",
+    "description": "從 1 涵蓋到 8（含 1、2、8），再從 9 涵蓋到 16（含 9、15），共 2 座，可行。",
+    "cells": [
+     "1,2,8",
+     "9,15"
+    ],
+    "active": [
+     0,
+     1
+    ],
+    "variables": [
+     [
+      "座數",
+      "2"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 3：測 D=6",
+    "description": "從 1 涵蓋到 7（含 1、2），從 8 涵蓋到 14（含 8、9），再從 15 放第 3 座，不可行。",
+    "cells": [
+     "1,2",
+     "8,9",
+     "15"
+    ],
+    "active": [
+     0,
+     1,
+     2
+    ],
+    "variables": [
+     [
+      "座數",
+      "3"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 4：結果",
+    "description": "最小可行 D = 7。",
+    "cells": [
+     "7"
+    ],
+    "active": [
+     0
+    ],
+    "variables": [
+     [
+      "答案",
+      "7"
+     ]
+    ]
+   }
+  ],
+  "python": "import sys\n\n\ndef main():\n    t = sys.stdin.read().split()\n    n, k = int(t[0]), int(t[1])\n    x = sorted(int(v) for v in t[2:2 + n])\n\n    def need(d):\n        cnt = 0\n        i = 0\n        while i < n:\n            cnt += 1\n            lim = x[i] + d\n            while i < n and x[i] <= lim:\n                i += 1\n        return cnt\n\n    lo, hi = 0, x[-1] - x[0]\n    while lo < hi:\n        mid = (lo + hi) // 2\n        if need(mid) <= k:\n            hi = mid\n        else:\n            lo = mid + 1\n    print(lo)\n\n\nmain()\n",
+  "cpp": "#include <bits/stdc++.h>\nusing namespace std;\nint main() {\n    int n, k;\n    scanf(\"%d %d\", &n, &k);\n    vector<long long> x(n);\n    for (auto &v : x) scanf(\"%lld\", &v);\n    sort(x.begin(), x.end());\n    auto need = [&](long long d) {\n        int cnt = 0, i = 0;\n        while (i < n) {\n            cnt++;\n            long long lim = x[i] + d;\n            while (i < n && x[i] <= lim) i++;\n        }\n        return cnt;\n    };\n    long long lo = 0, hi = x[n - 1] - x[0];\n    while (lo < hi) {\n        long long mid = (lo + hi) / 2;\n        if (need(mid) <= k) hi = mid; else lo = mid + 1;\n    }\n    printf(\"%lld\\n\", lo);\n    return 0;\n}\n"
+ },
+ {
+  "code": "d816",
+  "title": "營火間距最大化",
+  "topic": "greedy",
+  "level": "hard",
+  "concept": "最大化最小距離：二分搜尋答案加貪心放置",
+  "goal": "排序後二分搜尋距離 D：判斷函式貪心由左往右放，第一個位置一定選，之後只要距離上一個已選位置 ≥ D 就選，能選到 c 個以上則 D 可行。",
+  "explanation": [
+   "先排序座標。給定距離 D，最多能放幾堆營火使任兩堆距離 ≥ D？貪心：第一個位置一定放（最左邊最不擋路），之後掃描，遇到距離上一堆 ≥ D 的位置就放，數量夠 c 就可行。這樣每次都放盡可能靠左的位置，把空間留給後面，是最優的。",
+   "D 越小越容易可行（單調性），所以對 D 二分搜尋最大的可行值：下界 0（任何 c 個位置都滿足，因為 c ≤ n），上界 x_max − x_min。範例一 1 2 4 8 9 與 c=3：D=3 時放 1、4、8，共 3 堆可行；D=4 時放 1、8，只有 2 堆，不可行。答案 3。座標相同的兩個位置視為不同位置，距離 0，所以 D=0 永遠可行，這也就是範例二 0 3 3 10 與 c=4 的答案 0。"
+  ],
+  "complexity": "O(n log n + n log(max x))。",
+  "pitfall": "排序先做；第一個位置一定選；判斷用 ≥ D；二分要找「最大可行」所以 mid 取上中位數；D=0 恆可行。",
+  "sampleInput": "5 3\n1 2 4 8 9\n",
+  "sampleOutput": "3\n",
+  "traceLabel": "以範例一追蹤",
+  "trace": [
+   {
+    "title": "步驟 1：二分範圍",
+    "description": "排序後 1 2 4 8 9，D 的範圍 [0, 8]，c=3。",
+    "cells": [
+     "1",
+     "2",
+     "4",
+     "8",
+     "9"
+    ],
+    "active": [
+     0,
+     4
+    ],
+    "variables": [
+     [
+      "lo,hi",
+      "0,8"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 2：測 D=3",
+    "description": "放 1；2 距離 1 太近；4 距離 3 放；8 距離 4 放，共 3 堆，可行。",
+    "cells": [
+     "1",
+     "4",
+     "8"
+    ],
+    "active": [
+     0,
+     1,
+     2
+    ],
+    "variables": [
+     [
+      "堆數",
+      "3"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 3：測 D=4",
+    "description": "放 1；2、4 太近；8 距離 7 放；9 太近，共 2 堆，不可行。",
+    "cells": [
+     "1",
+     "8"
+    ],
+    "active": [
+     0,
+     1
+    ],
+    "variables": [
+     [
+      "堆數",
+      "2"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 4：結果",
+    "description": "最大可行 D = 3。",
+    "cells": [
+     "3"
+    ],
+    "active": [
+     0
+    ],
+    "variables": [
+     [
+      "答案",
+      "3"
+     ]
+    ]
+   }
+  ],
+  "python": "import sys\n\n\ndef main():\n    t = sys.stdin.read().split()\n    n, c = int(t[0]), int(t[1])\n    x = sorted(int(v) for v in t[2:2 + n])\n\n    def ok(d):\n        cnt = 1\n        last = x[0]\n        for v in x[1:]:\n            if v - last >= d:\n                cnt += 1\n                last = v\n        return cnt >= c\n\n    lo, hi = 0, x[-1] - x[0]\n    while lo < hi:\n        mid = (lo + hi + 1) // 2\n        if ok(mid):\n            lo = mid\n        else:\n            hi = mid - 1\n    print(lo)\n\n\nmain()\n",
+  "cpp": "#include <bits/stdc++.h>\nusing namespace std;\nint main() {\n    int n, c;\n    scanf(\"%d %d\", &n, &c);\n    vector<long long> x(n);\n    for (auto &v : x) scanf(\"%lld\", &v);\n    sort(x.begin(), x.end());\n    auto ok = [&](long long d) {\n        int cnt = 1;\n        long long last = x[0];\n        for (int i = 1; i < n; i++)\n            if (x[i] - last >= d) { cnt++; last = x[i]; }\n        return cnt >= c;\n    };\n    long long lo = 0, hi = x[n - 1] - x[0];\n    while (lo < hi) {\n        long long mid = (lo + hi + 1) / 2;\n        if (ok(mid)) lo = mid; else hi = mid - 1;\n    }\n    printf(\"%lld\\n\", lo);\n    return 0;\n}\n"
+ }
+]

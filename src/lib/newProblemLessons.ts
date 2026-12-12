@@ -63,6 +63,20 @@ import decd432_d451 from "./newProblemLessons/data/dec-d432-d451.json" with { ty
 import decd452_d471 from "./newProblemLessons/data/dec-d452-d471.json" with { type: "json" };
 import decd472_d491 from "./newProblemLessons/data/dec-d472-d491.json" with { type: "json" };
 import decd492_d736 from "./newProblemLessons/data/dec-d492-d736.json" with { type: "json" };
+import decd737_d756 from "./newProblemLessons/data/dec-d737-d756.json" with { type: "json" };
+import decd757_d776 from "./newProblemLessons/data/dec-d757-d776.json" with { type: "json" };
+import decd777_d796 from "./newProblemLessons/data/dec-d777-d796.json" with { type: "json" };
+import decd797_d816 from "./newProblemLessons/data/dec-d797-d816.json" with { type: "json" };
+import decd817_d836 from "./newProblemLessons/data/dec-d817-d836.json" with { type: "json" };
+import decd837_d856 from "./newProblemLessons/data/dec-d837-d856.json" with { type: "json" };
+import decd857_d876 from "./newProblemLessons/data/dec-d857-d876.json" with { type: "json" };
+import decd877_d896 from "./newProblemLessons/data/dec-d877-d896.json" with { type: "json" };
+import decd897_d916 from "./newProblemLessons/data/dec-d897-d916.json" with { type: "json" };
+import decd917_d936 from "./newProblemLessons/data/dec-d917-d936.json" with { type: "json" };
+import decd937_d956 from "./newProblemLessons/data/dec-d937-d956.json" with { type: "json" };
+import decd957_d976 from "./newProblemLessons/data/dec-d957-d976.json" with { type: "json" };
+import decd977_d996 from "./newProblemLessons/data/dec-d977-d996.json" with { type: "json" };
+import decd997_d999 from "./newProblemLessons/data/dec-d997-d999.json" with { type: "json" };
 
 export const newProblemTopics = [
   { id: "basics", title: "輸入、判斷與統計" },
@@ -87,7 +101,7 @@ export type NewProblemLesson = ApcsLesson & {
   performanceNote?: string;
 };
 
-const authored = [competition, national1, national2, practice1, practice2, practice3, practice4, nov08562, nov08608, nov08654, nov08700, nov08746, nov19d504, nov19d530, nov19d580, nov19d630, nov19d680, deca001_a025, deca027_a049, deca050_a069, deca070_a085, decb497_b500, decb501_b520, decb521_b540, decb541_b560, decb561_b809, decb810_b829, decb830_b849, decb850_b869, decb870_b889, decb890_b909, decb910_b929, decb930_b949, decb950_b969, decb970_b989, decb990_b999, decd001_d011, decd012_d031, decd032_d051, decd052_d071, decd072_d091, decd092_d111, decd112_d131, decd132_d151, decd152_d171, decd172_d191, decd192_d211, decd212_d231, decd232_d251, decd252_d271, decd272_d291, decd292_d311, decd312_d331, decd332_d351, decd352_d371, decd372_d391, decd392_d411, decd412_d431, decd432_d451, decd452_d471, decd472_d491, decd492_d736].flat();
+const authored = [competition, national1, national2, practice1, practice2, practice3, practice4, nov08562, nov08608, nov08654, nov08700, nov08746, nov19d504, nov19d530, nov19d580, nov19d630, nov19d680, deca001_a025, deca027_a049, deca050_a069, deca070_a085, decb497_b500, decb501_b520, decb521_b540, decb541_b560, decb561_b809, decb810_b829, decb830_b849, decb850_b869, decb870_b889, decb890_b909, decb910_b929, decb930_b949, decb950_b969, decb970_b989, decb990_b999, decd001_d011, decd012_d031, decd032_d051, decd052_d071, decd072_d091, decd092_d111, decd112_d131, decd132_d151, decd152_d171, decd172_d191, decd192_d211, decd212_d231, decd232_d251, decd252_d271, decd272_d291, decd292_d311, decd312_d331, decd332_d351, decd352_d371, decd372_d391, decd392_d411, decd412_d431, decd432_d451, decd452_d471, decd472_d491, decd492_d736, decd737_d756, decd757_d776, decd777_d796, decd797_d816, decd817_d836, decd837_d856, decd857_d876, decd877_d896, decd897_d916, decd917_d936, decd937_d956, decd957_d976, decd977_d996, decd997_d999].flat();
 export const newProblemLessons: Readonly<Record<string, NewProblemLesson>> =
   Object.fromEntries(authored.map((lesson) => [lesson.code, lesson as NewProblemLesson]));
 
