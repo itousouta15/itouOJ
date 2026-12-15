@@ -71,7 +71,7 @@ export default function SubmissionAnalysisPanel({ id }: { id: number }) {
     <div className="space-y-3 rounded-lg border border-bd p-4">
       <h2 className="section-title">AI 分析（管理員）</h2>
       <div className="flex flex-wrap items-center gap-3">
-        <select className="input" value={model} onChange={(e) => setModel(e.target.value)} aria-label="模型" disabled={!loaded?.models.length || busy}>
+        <select className="input w-auto max-w-xs" value={model} onChange={(e) => setModel(e.target.value)} aria-label="模型" disabled={!loaded?.models.length || busy}>
           {(loaded?.models ?? []).map((m) => <option key={m.value} value={m.value}>{m.label}</option>)}
         </select>
         <button type="button" className="btn-primary" onClick={generate} disabled={busy || !loaded?.models.length}>
