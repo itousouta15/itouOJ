@@ -1,20 +1,26 @@
 import { z } from "zod";
 import { prisma } from "@/lib/db";
-import { getSession } from "@/lib/auth";
+import { getAnalysisSession } from "@/lib/auth";
 import { isAdminSameOrigin } from "@/lib/adminOrigin";
 import { enforceRateLimit } from "@/lib/rateLimit";
+import { loadAiKeys } from "@/lib/aiSettings";
+import { AnalysisError, generateAnalysis, listModels } from "@/lib/aiAnalysis";
 
-// 管理後台（itouOJ-admin）用：AI 提交分析的草稿、驗證發布與撤回。僅 ADMIN。
+// AI 提交分析（在主站提交頁操作）：僅 ADMIN。
+// 這裡刻意用 getAnalysisSession：管理員在主站保留 ADMIN 角色，但只限這個功能；
+// 其他管理功能仍受 OJ_ADMIN_REQUIRE_HOST 限制。寫入一律需同源。
 const saveSchema = z.object({
   content: z.string().trim().min(1, "分析內容不能是空的").max(30_000, "分析內容最多 30000 字元"),
   model: z.string().trim().min(1).max(120),
 });
 const actionSchema = z.object({ action: z.enum(["publish", "unpublish"]) });
+const generateSchema = z.object({ model: z.string().min(1).max(200) });
 
 const noStore = { "Cache-Control": "private, no-store" };
+const GENERATE_LIMIT = 20;
 
 async function admin(request: Request, params: Promise<{ id: string }>, mutating: boolean) {
-  const session = await getSession();
+  const session = await getAnalysisSession();
   if (session?.role !== "ADMIN") {
     return { error: Response.json({ error: "需要管理員權限" }, { status: 403 }) };
   }
@@ -32,14 +38,46 @@ async function admin(request: Request, params: Promise<{ id: string }>, mutating
   return { session, id };
 }
 
+// 讀取目前的分析（含草稿）與可選模型。
 export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const ctx = await admin(request, params, false);
   if (ctx.error) return ctx.error;
-  const analysis = await prisma.submissionAnalysis.findUnique({ where: { submissionId: ctx.id } });
-  return Response.json({ analysis }, { headers: noStore });
+  const [analysis, { keys, defaultModel }] = await Promise.all([
+    prisma.submissionAnalysis.findUnique({ where: { submissionId: ctx.id } }),
+    loadAiKeys(),
+  ]);
+  const { options, errors } = await listModels(keys);
+  const preferred = options.find((o) => o.id === defaultModel || o.value === defaultModel);
+  return Response.json(
+    { analysis, models: options, errors, defaultModel: (preferred ?? options[0])?.value ?? "" },
+    { headers: noStore },
+  );
 }
 
-// 儲存（新增或覆蓋）草稿。已發布的分析被修改後會退回草稿，必須重新驗證才會公開。
+// 按下「分析」才呼叫 AI；結果存成草稿（覆蓋舊的，已發布的也會退回草稿）。
+export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
+  const ctx = await admin(request, params, true);
+  if (ctx.error) return ctx.error;
+  const parsed = generateSchema.safeParse(await request.json().catch(() => null));
+  if (!parsed.success) return Response.json({ error: "請選擇模型" }, { status: 400 });
+  const limited = enforceRateLimit(`submission-analysis-generate:${ctx.session.userId}`, GENERATE_LIMIT, 3_600_000);
+  if (limited) return limited;
+  try {
+    const { content, model } = await generateAnalysis(ctx.id, parsed.data.model);
+    const data = { content, model, status: "DRAFT", publishedById: null, publishedAt: null };
+    const analysis = await prisma.submissionAnalysis.upsert({
+      where: { submissionId: ctx.id },
+      create: { submissionId: ctx.id, createdById: ctx.session.userId, ...data },
+      update: data,
+    });
+    return Response.json({ analysis }, { headers: noStore });
+  } catch (error) {
+    if (error instanceof AnalysisError) return Response.json({ error: error.message }, { status: error.status });
+    return Response.json({ error: error instanceof Error ? error.message : "分析失敗" }, { status: 502 });
+  }
+}
+
+// 儲存（編輯）草稿。已發布的分析被修改後會退回草稿，必須重新驗證才會公開。
 export async function PUT(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const ctx = await admin(request, params, true);
   if (ctx.error) return ctx.error;

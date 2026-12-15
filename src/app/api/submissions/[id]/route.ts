@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/db";
-import { getSession } from "@/lib/auth";
+import { getAnalysisSession, getSession } from "@/lib/auth";
 import { isContestRevealed } from "@/lib/contest";
 
 export async function GET(
@@ -112,6 +112,9 @@ export async function GET(
     });
   }
 
+  // 管理員（在主站也保留 ADMIN）才會看到「分析」操作面板與草稿
+  const canManageAnalysis = (await getAnalysisSession())?.role === "ADMIN";
+
   const isRecognition = submission.problem.type === "RECOGNITION";
   const canSee = isOwner || isAdmin;
 
@@ -167,6 +170,7 @@ export async function GET(
             publishedAt: submission.analysis.publishedAt,
           }
         : null,
+    canManageAnalysis,
     // 識別題：選擇的選項只有本人/管理員看得到（等同程式碼的隱私等級）
     selectedIndex: isRecognition && canSee ? submission.selectedIndex : null,
   });

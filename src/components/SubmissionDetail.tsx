@@ -4,6 +4,7 @@ import { Fragment, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import VerdictBadge from "@/components/VerdictBadge";
 import Markdown from "@/components/Markdown";
+import SubmissionAnalysisPanel from "@/components/SubmissionAnalysisPanel";
 import { languageLabel } from "@/lib/languages";
 import { problemHref } from "@/lib/problemTypes";
 import { notifyJudged } from "@/lib/capacitor";
@@ -44,6 +45,7 @@ interface SubmissionData {
   compileError: string | null;
   selectedIndex: number | null;
   analysis: { content: string; model: string; publishedAt: string | null } | null;
+  canManageAnalysis?: boolean;
 }
 
 interface HiddenSubmission {
@@ -444,6 +446,8 @@ export default function SubmissionDetail({ id }: { id: number }) {
               </table>
             </div>
           )}
+
+          {data.canManageAnalysis && <SubmissionAnalysisPanel id={data.id} />}
 
           {data.analysis && (
             <div>

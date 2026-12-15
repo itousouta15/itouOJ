@@ -26,13 +26,18 @@ const bob = { userId: "bob", username: "bob", role: "USER" };
 const verifier = { userId: "ver", username: "ver", role: "VERIFIER" };
 const admin = { userId: "admin", username: "admin", role: "ADMIN" };
 mock.module(new URL("../src/lib/db.ts", import.meta.url).href, { namedExports: { prisma: db } });
-mock.module(new URL("../src/lib/auth.ts", import.meta.url).href, { namedExports: { getSession: async () => session } });
-const analysisRoute = await import("../src/app/api/admin/submissions/[id]/analysis/route.ts");
+mock.module(new URL("../src/lib/auth.ts", import.meta.url).href, { namedExports: { getSession: async () => session, getAnalysisSession: async () => session } });
+const analysisRoute = await import("../src/app/api/submissions/[id]/analysis/route.ts");
+const settingsRoute = await import("../src/app/api/admin/ai-settings/route.ts");
+const { loadAiKeys } = await import("../src/lib/aiSettings.ts");
+const { clearModelCache } = await import("../src/lib/aiAnalysis.ts");
 const submissionRoute = await import("../src/app/api/submissions/[id]/route.ts");
 
 let submissionId;
 beforeEach(async () => {
   await db.submissionAnalysis.deleteMany();
+  await db.aiSettings.deleteMany();
+  clearModelCache();
   await db.submission.deleteMany();
   await db.problem.deleteMany();
   await db.user.deleteMany();
@@ -120,4 +125,109 @@ test("validation, missing rows and deletion", async () => {
   await analysisRoute.PUT(adminReq("PUT", { content: "x", model: "m" }), ctx());
   assert.equal((await analysisRoute.DELETE(adminReq("DELETE"), ctx())).status, 200);
   assert.equal(await db.submissionAnalysis.count(), 0);
+});
+
+// ── AI 設定與按下「分析」才執行 ───────────────────────────────────────────
+const realFetch = globalThis.fetch;
+let providerCalls = [];
+function fakeProviders() {
+  providerCalls = [];
+  globalThis.fetch = async (url, init) => {
+    providerCalls.push({ url: String(url), init });
+    const u = String(url);
+    if (u.startsWith("https://api.anthropic.com/v1/models")) return Response.json({ data: [{ id: "claude-test-1", display_name: "Claude Test" }] });
+    if (u.startsWith("https://api.openai.com/v1/models")) return Response.json({ data: [{ id: "gpt-test" }, { id: "text-embedding-x" }, { id: "whisper-1" }] });
+    if (u === "https://api.anthropic.com/v1/messages") return Response.json({ content: [{ type: "text", text: "## 總評\nAI 結果" }] });
+    if (u === "https://api.openai.com/v1/chat/completions") return Response.json({ choices: [{ message: { content: "## 總評\nOpenAI 結果" } }] });
+    throw new Error(`unexpected fetch ${u}`);
+  };
+}
+after(() => { globalThis.fetch = realFetch; });
+
+const KEY = "sk-ant-test-1234567890abcdefghij";
+const putSettings = (body) => settingsRoute.PUT(adminReq("PUT", body));
+
+test("AI settings: only ADMIN, keys are stored encrypted and never returned", async () => {
+  for (const user of [alice, verifier, undefined]) {
+    session = user;
+    assert.equal((await settingsRoute.GET()).status, 403);
+    assert.equal((await putSettings({ anthropicKey: KEY })).status, 403);
+  }
+  session = admin;
+  fakeProviders();
+  const res = await putSettings({ anthropicKey: KEY });
+  assert.equal(res.status, 200);
+  const text = await res.text();
+  assert.equal(text.includes(KEY), false);
+  const body = JSON.parse(text);
+  assert.equal(body.providers.anthropic.configured, true);
+  assert.equal(body.providers.anthropic.hint, "…ghij");
+  assert.equal(body.providers.openai.configured, false);
+  assert.deepEqual(body.models.map((m) => m.value), ["anthropic:claude-test-1"]);
+  const row = await db.aiSettings.findUnique({ where: { id: 1 } });
+  assert.match(row.anthropicKey, /^v1:/);
+  assert.equal(row.anthropicKey.includes(KEY), false);
+  assert.equal((await loadAiKeys()).keys.anthropic, KEY);
+  assert.equal((await putSettings({ anthropicKey: "short" })).status, 400);
+  assert.equal((await putSettings({ anthropicKey: null })).status, 200);
+  assert.equal((await loadAiKeys()).keys.anthropic, undefined);
+});
+
+test("OpenAI model list drops non-chat models", async () => {
+  session = admin;
+  fakeProviders();
+  const body = await (await putSettings({ openaiKey: "sk-openai-test-1234567890abcdef" })).json();
+  assert.deepEqual(body.models.map((m) => m.value), ["openai:gpt-test"]);
+});
+
+test("analysis runs only when an admin presses it, and saves a draft", async () => {
+  session = admin;
+  fakeProviders();
+  await putSettings({ anthropicKey: KEY });
+  providerCalls.length = 0;
+  // 開頁讀取不會呼叫模型
+  const got = await (await analysisRoute.GET(adminReq("GET"), ctx())).json();
+  assert.equal(got.analysis, null);
+  assert.equal(got.models.length, 1);
+  assert.equal(providerCalls.some((c) => c.url.includes("/messages")), false);
+
+  for (const user of [alice, verifier, undefined]) {
+    session = user;
+    assert.equal((await analysisRoute.POST(adminReq("POST", { model: "anthropic:claude-test-1" }), ctx())).status, 403);
+  }
+  assert.equal(providerCalls.some((c) => c.url.includes("/messages")), false);
+
+  session = admin;
+  const res = await analysisRoute.POST(adminReq("POST", { model: "anthropic:claude-test-1" }), ctx());
+  assert.equal(res.status, 200);
+  const { analysis } = await res.json();
+  assert.equal(analysis.status, "DRAFT");
+  assert.equal(analysis.model, "claude-test-1");
+  const call = providerCalls.find((c) => c.url.endsWith("/v1/messages"));
+  assert.equal(call.init.headers["x-api-key"], KEY);
+  assert.match(JSON.parse(call.init.body).messages[0].content, /print\(1\)/);
+  assert.equal((await viewAs(alice)).analysis, null);
+});
+
+test("generate rejects models outside the available list and missing keys", async () => {
+  session = admin;
+  fakeProviders();
+  assert.equal((await analysisRoute.POST(adminReq("POST", { model: "anthropic:claude-test-1" }), ctx())).status, 400);
+  await putSettings({ anthropicKey: KEY });
+  assert.equal((await analysisRoute.POST(adminReq("POST", { model: "anthropic:evil-model" }), ctx())).status, 400);
+  assert.equal(providerCalls.some((c) => c.url.endsWith("/v1/messages")), false);
+});
+
+test("generation is rate limited per admin", async () => {
+  session = admin;
+  fakeProviders();
+  await putSettings({ anthropicKey: KEY });
+  let last;
+  for (let i = 0; i < 21; i++) last = await analysisRoute.POST(adminReq("POST", { model: "anthropic:claude-test-1" }), ctx());
+  assert.equal(last.status, 429);
+});
+
+test("submission API tells only admins they can manage analysis", async () => {
+  assert.equal((await viewAs(alice)).canManageAnalysis, false);
+  assert.equal((await viewAs(admin)).canManageAnalysis, true);
 });
