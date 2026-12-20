@@ -10,7 +10,10 @@ import {
 import { enforceRateLimit } from "@/lib/rateLimit";
 import { acquireSubmissionAdmission } from "@/lib/submissionAdmission";
 
-const MAX_ACTIVE_PER_USER = 3;
+// 這裡刻意不套一般提交「每人最多 3 筆待評測」的上限：收件程式會把斷網期間
+// 存下的全部提交一次送上來（一批最多 100 筆），而且整批要嘛全收、要嘛全退。
+// 套每人上限的話，存了 4 筆以上的選手每次重試都會被整批退回，永遠交不上去。
+// 洗佇列由報名資格、賽中才能上傳、每分鐘 10 次的限流與全站佇列上限擋住。
 const MAX_PENDING_SUBMISSIONS = 100;
 
 // 斷網比賽的整批上傳：收件程式把程式碼存在本機，連網後一次送上來。
@@ -115,34 +118,39 @@ export async function POST(
     }
   }
 
+  // 用 userId 當前綴，避免有人拿別人的 clientKey 來讓對方的提交被當成重複而消失
+  const keyOf = (clientKey: string) => `${session.userId}:${clientKey}`;
+
   const releaseAdmission = await acquireSubmissionAdmission();
   try {
-  const [activeCount, pendingCount] = await Promise.all([
-    prisma.submission.count({
-      where: { userId: session.userId, status: { in: ["PENDING", "JUDGING"] } },
-    }),
-    prisma.submission.count({ where: { status: "PENDING" } }),
-  ]);
-  if (activeCount >= MAX_ACTIVE_PER_USER) {
-    return Response.json({ error: "已有太多提交等待評測" }, { status: 429 });
+  // 先找出已經收過的。重傳通常發生在「伺服器收下了、收件程式沒收到回應」，
+  // 那些提交多半還在佇列裡；只算真正要新增的筆數，重傳才拿得回提交編號。
+  const known = new Map<string, number>();
+  const existingRows = await prisma.submission.findMany({
+    where: {
+      clientKey: { in: parsed.data.submissions.map((s) => keyOf(s.clientKey)) },
+    },
+    select: { id: true, clientKey: true },
+  });
+  for (const row of existingRows) {
+    if (row.clientKey) known.set(row.clientKey, row.id);
   }
-  if (pendingCount >= MAX_PENDING_SUBMISSIONS) {
-    return Response.json(
-      { error: "評測佇列已滿，請稍後再試" },
-      { status: 503, headers: { "Retry-After": "30" } }
-    );
-  }
-  if (parsed.data.submissions.length > MAX_ACTIVE_PER_USER - activeCount) {
-    return Response.json(
-      { error: "這批提交超過個人待評測上限" },
-      { status: 429 }
-    );
-  }
-  if (parsed.data.submissions.length > MAX_PENDING_SUBMISSIONS - pendingCount) {
-    return Response.json(
-      { error: "這批提交超過目前佇列容量" },
-      { status: 503, headers: { "Retry-After": "30" } }
-    );
+  const newCount = new Set(
+    parsed.data.submissions
+      .map((s) => keyOf(s.clientKey))
+      .filter((key) => !known.has(key))
+  ).size;
+
+  if (newCount > 0) {
+    const pendingCount = await prisma.submission.count({
+      where: { status: "PENDING" },
+    });
+    if (newCount > MAX_PENDING_SUBMISSIONS - pendingCount) {
+      return Response.json(
+        { error: "評測佇列已滿，請稍後再試" },
+        { status: 503, headers: { "Retry-After": "30" } }
+      );
+    }
   }
 
   // Participant submissions always use the server receipt time. Administrators
@@ -169,19 +177,16 @@ export async function POST(
   }[] = [];
 
   for (const s of incoming) {
-    // 用 userId 當前綴，避免有人拿別人的 clientKey 來讓對方的提交被當成重複而消失
-    const clientKey = `${session.userId}:${s.clientKey}`;
+    const clientKey = keyOf(s.clientKey);
 
-    const existing = await prisma.submission.findUnique({
-      where: { clientKey },
-      select: { id: true },
-    });
-    if (existing) {
+    // known 也收這一批剛建立的，同一批裡重複的 clientKey 才不會撞唯一鍵
+    const existingId = known.get(clientKey);
+    if (existingId !== undefined) {
       duplicates++;
       // 重複也把編號給回去，重傳一次照樣拿得到連結
       results.push({
         clientKey: s.clientKey,
-        submissionId: existing.id,
+        submissionId: existingId,
         duplicate: true,
       });
       continue;
@@ -200,6 +205,7 @@ export async function POST(
       },
       select: { id: true },
     });
+    known.set(clientKey, created.id);
     accepted.push(created.id);
     results.push({
       clientKey: s.clientKey,
