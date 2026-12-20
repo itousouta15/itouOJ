@@ -26,10 +26,10 @@ const PROVIDER_NAMES: Record<Provider, string> = { anthropic: "Anthropic", opena
 const OPENAI_CHAT = /^(gpt-|chatgpt-|o\d)/;
 const OPENAI_EXCLUDE = /(embedding|audio|realtime|transcribe|tts|whisper|image|moderation|search|instruct|codex|dall-e|computer-use)/;
 
-async function listAnthropic(key: string): Promise<ModelOption[]> {
+async function listAnthropic(key: string, timeoutMs: number): Promise<ModelOption[]> {
   const response = await fetch("https://api.anthropic.com/v1/models?limit=100", {
     headers: { "x-api-key": key, "anthropic-version": "2023-06-01" },
-    signal: AbortSignal.timeout(15_000),
+    signal: AbortSignal.timeout(timeoutMs),
   });
   if (!response.ok) throw new Error(`Anthropic 模型清單讀取失敗 (${response.status})`);
   const data = (await response.json()) as { data?: { id: string; display_name?: string }[] };
@@ -39,10 +39,10 @@ async function listAnthropic(key: string): Promise<ModelOption[]> {
   }));
 }
 
-async function listOpenAI(key: string): Promise<ModelOption[]> {
+async function listOpenAI(key: string, timeoutMs: number): Promise<ModelOption[]> {
   const response = await fetch("https://api.openai.com/v1/models", {
     headers: { authorization: `Bearer ${key}` },
-    signal: AbortSignal.timeout(15_000),
+    signal: AbortSignal.timeout(timeoutMs),
   });
   if (!response.ok) throw new Error(`OpenAI 模型清單讀取失敗 (${response.status})`);
   const data = (await response.json()) as { data?: { id: string }[] };
@@ -55,20 +55,26 @@ let cache: { at: number; fingerprint: string; options: ModelOption[] } | null = 
 export function clearModelCache() { cache = null; }
 
 // 只列出後台已設定金鑰、而且該服務實際回報「可以用」的模型；快取 5 分鐘（金鑰變動會清除）。
-export async function listModels(keys?: AiKeys): Promise<{ options: ModelOption[]; errors: string[] }> {
+// timeoutMs 是每個服務的查詢上限；呼叫端有自己的逾時（例如後台頁面）時應傳入較短的值。
+export async function listModels(
+  keys?: AiKeys, { timeoutMs = 15_000 }: { timeoutMs?: number } = {},
+): Promise<{ options: ModelOption[]; errors: string[] }> {
   const loaded = keys ?? (await loadAiKeys()).keys;
   const fingerprint = PROVIDERS.map((p) => `${p}:${loaded[p]?.slice(-6) ?? ""}`).join("|");
   if (cache && cache.fingerprint === fingerprint && Date.now() - cache.at < 300_000) return { options: cache.options, errors: [] };
+  const providers: Provider[] = [];
   const jobs: Promise<ModelOption[]>[] = [];
-  if (loaded.anthropic) jobs.push(listAnthropic(loaded.anthropic));
-  if (loaded.openai) jobs.push(listOpenAI(loaded.openai));
+  if (loaded.anthropic) { providers.push("anthropic"); jobs.push(listAnthropic(loaded.anthropic, timeoutMs)); }
+  if (loaded.openai) { providers.push("openai"); jobs.push(listOpenAI(loaded.openai, timeoutMs)); }
   if (!jobs.length) return { options: [], errors: ["後台尚未設定 Anthropic 或 OpenAI 金鑰"] };
   const options: ModelOption[] = [];
   const errors: string[] = [];
-  for (const result of await Promise.allSettled(jobs)) {
+  (await Promise.allSettled(jobs)).forEach((result, index) => {
     if (result.status === "fulfilled") options.push(...result.value);
-    else errors.push(result.reason instanceof Error ? result.reason.message : "模型清單讀取失敗");
-  }
+    else if (result.reason instanceof Error && result.reason.name === "TimeoutError") {
+      errors.push(`${PROVIDER_NAMES[providers[index]]} 模型清單查詢逾時，請稍後重新整理`);
+    } else errors.push(result.reason instanceof Error ? result.reason.message : "模型清單讀取失敗");
+  });
   if (options.length && !errors.length) cache = { at: Date.now(), fingerprint, options };
   return { options, errors };
 }

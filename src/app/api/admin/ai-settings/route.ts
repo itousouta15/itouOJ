@@ -16,10 +16,13 @@ const schema = z.object({
 });
 
 const noStore = { "Cache-Control": "private, no-store" };
+// 獨立後台讀取這個 API 的逾時是 5 秒；模型清單查詢須在那之前結束，
+// 否則有一家服務變慢時整個 AI 設定頁會打不開，連金鑰都無法更換或移除。
+const MODEL_LIST_TIMEOUT_MS = 3_500;
 
 async function snapshot() {
   const [settings, { keys }] = await Promise.all([describeAiSettings(), loadAiKeys()]);
-  const { options, errors } = await listModels(keys);
+  const { options, errors } = await listModels(keys, { timeoutMs: MODEL_LIST_TIMEOUT_MS });
   return { ...settings, models: options, errors };
 }
 

@@ -180,6 +180,28 @@ test("OpenAI model list drops non-chat models", async () => {
   assert.deepEqual(body.models.map((m) => m.value), ["openai:gpt-test"]);
 });
 
+test("AI settings stay readable when a provider hangs", async () => {
+  session = admin;
+  fakeProviders();
+  await putSettings({ openaiKey: "sk-openai-test-1234567890abcdef" });
+  await putSettings({ anthropicKey: KEY });
+  const answered = globalThis.fetch;
+  // Anthropic 永遠不回應，只在逾時訊號觸發時失敗；OpenAI 照常回應。
+  globalThis.fetch = (url, init) => String(url).startsWith("https://api.anthropic.com/v1/models")
+    ? new Promise((_, reject) => init.signal.addEventListener("abort", () => reject(init.signal.reason)))
+    : answered(url, init);
+  clearModelCache();
+  const started = Date.now();
+  const res = await settingsRoute.GET();
+  const elapsed = Date.now() - started;
+  assert.equal(res.status, 200);
+  assert.ok(elapsed < 4_500, `AI settings took ${elapsed}ms; the admin console gives up after 5s`);
+  const body = await res.json();
+  assert.deepEqual(body.models.map((m) => m.value), ["openai:gpt-test"]);
+  assert.deepEqual(body.errors, ["Anthropic 模型清單查詢逾時，請稍後重新整理"]);
+  assert.equal(body.providers.anthropic.configured, true);
+});
+
 test("analysis runs only when an admin presses it, and saves a draft", async () => {
   session = admin;
   fakeProviders();
