@@ -191,8 +191,16 @@ test("AI settings stay readable when a provider hangs", async () => {
     ? new Promise((_, reject) => init.signal.addEventListener("abort", () => reject(init.signal.reason)))
     : answered(url, init);
   clearModelCache();
+  // AbortSignal.timeout 的計時器不會讓事件迴圈保持運作，假的 fetch 又沒有連線
+  // 撐著；沒有這個計時器，Node 會在逾時前判定無事可做，直接取消這個測試。
+  const keepAlive = setInterval(() => {}, 1_000);
   const started = Date.now();
-  const res = await settingsRoute.GET();
+  let res;
+  try {
+    res = await settingsRoute.GET();
+  } finally {
+    clearInterval(keepAlive);
+  }
   const elapsed = Date.now() - started;
   assert.equal(res.status, 200);
   assert.ok(elapsed < 4_500, `AI settings took ${elapsed}ms; the admin console gives up after 5s`);
