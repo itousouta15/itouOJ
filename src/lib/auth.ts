@@ -97,11 +97,12 @@ export async function createDesktopToken(session: Session): Promise<string> {
 
 // cache()：layout（Navbar/BottomNav）與 page 常在同一請求各呼叫一次，
 // 包起來讓同一請求內只驗一次 JWT。
-export const getSession = cache(async (): Promise<Session | null> => {
+async function loadSession(keepMainHostAdmin: boolean): Promise<Session | null> {
   const cookieStore = await cookies();
   const isolated = !!process.env.OJ_ADMIN_HOST;
   const adminHost = isolated && isAdminHost((await headers()).get("host"));
-  const requireAdminHost = isolated && process.env.OJ_ADMIN_REQUIRE_HOST === "1";
+  const requireAdminHost =
+    isolated && process.env.OJ_ADMIN_REQUIRE_HOST === "1" && !keepMainHostAdmin;
   const token = cookieStore.get(adminHost ? ADMIN_COOKIE : COOKIE_NAME)?.value;
   if (!token) return null;
   try {
@@ -130,7 +131,13 @@ export const getSession = cache(async (): Promise<Session | null> => {
   } catch {
     return null;
   }
-});
+}
+
+export const getSession = cache(() => loadSession(false));
+
+// 只給「AI 提交分析」使用：主站（oj）上的管理員保留 ADMIN 角色，其他功能仍用 getSession，
+// 照舊在 OJ_ADMIN_REQUIRE_HOST=1 時把主站上的管理員降為一般使用者。
+export const getAnalysisSession = cache(() => loadSession(true));
 
 export async function destroySession() {
   const cookieStore = await cookies();
