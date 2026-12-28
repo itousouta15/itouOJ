@@ -137,8 +137,8 @@ export default async function ProblemPage({
             lessonHref={
               lessonCourse
                 ? `/courses/${lessonCourse.courseId}/lessons/${problemCode}`
-                : getToiPotentialLessonHref(problemCode, problem.tags.map((pt) => pt.tag.name))
-                  ?? getCpeLessonHref(problemCode, problem.tags.map((pt) => pt.tag.name))
+                : getToiPotentialLessonHref(problemCode)
+                  ?? getCpeLessonHref(problemCode)
                   ?? getNewProblemLessonHref(problemCode)
             }
             adminHref={

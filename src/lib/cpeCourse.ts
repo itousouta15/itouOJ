@@ -5,19 +5,16 @@ export const cpeLessonCodes = new Set(
   cpeProblemCatalog.map((problem) => problem.code),
 );
 
-export function getCpeLessonHref(code: string, tags: readonly string[]) {
-  return cpeLessonCodes.has(code) && tags.includes("CPE")
-    ? `/courses/cpe/lessons/${code}`
-    : undefined;
+// 只要題號有教學就給連結，不看標籤、也不用從課程進入。
+export function getCpeLessonHref(code: string) {
+  return cpeLessonCodes.has(code) ? `/courses/cpe/lessons/${code}` : undefined;
 }
 
-// Match both the code and its live tag. A hidden, removed, or retagged problem
-// must not become accessible merely because a tutorial was bundled at build time.
+// 以題號判斷；仍檢查題型與公開狀態，隱藏或已刪除的題目不會因為內建教學而外流。
 export function cpeProblemWhere(isAdmin = false): Prisma.ProblemWhereInput {
   return {
     type: "PROGRAMMING",
     problemCode: { in: [...cpeLessonCodes] },
-    tags: { some: { tag: { name: "CPE" } } },
     ...(isAdmin ? {} : { isPublic: true }),
   };
 }
