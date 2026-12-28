@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/db";
 import { getSession } from "@/lib/auth";
 import { isContestRevealed } from "@/lib/contest";
+import { canViewAllSubmissions } from "@/lib/submissionAccess";
 
 export async function GET(
   request: Request,
@@ -34,7 +35,7 @@ export async function GET(
 
     const session = await getSession();
     const isOwner = session?.userId === submission.userId;
-    const isAdmin = session?.role === "ADMIN";
+    const isAdmin = canViewAllSubmissions(session);
     if (
       submission.contest &&
       !isContestRevealed(submission.contest) &&
@@ -95,7 +96,7 @@ export async function GET(
 
   const session = await getSession();
   const isOwner = session?.userId === submission.userId;
-  const isAdmin = session?.role === "ADMIN";
+  const isAdmin = canViewAllSubmissions(session);
 
   // 比賽期間（或結束後尚未公開）不給非本人/非管理員看到戰績，避免洩漏即時排名
   if (
