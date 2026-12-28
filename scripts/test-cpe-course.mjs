@@ -212,7 +212,7 @@ test("filters search by number and name, preserve no-result state, and combine d
 });
 
 test("hidden, retagged, deleted, unknown and non-programming lessons are inaccessible", async () => {
-  for (const code of ["a478", "a480", "a481", "a482", "a999", "not-a-code"]) {
+  for (const code of ["a478", "a481", "a482", "a999", "not-a-code"]) {
     const response = await request(`/courses/cpe/lessons/${code}`);
     assert.equal(response.status, 404, code);
     assert.ok(
@@ -242,14 +242,15 @@ test("public lessons render real examples and navigation excludes inaccessible e
   }
 });
 
-test("problem headers link to CPE lessons only for catalogued live CPE tags", async () => {
+test("problem headers link to CPE lessons for any catalogued code, tagged or not", async () => {
   const taught = await request("/problems/a460");
   assert.equal(taught.status, 200);
   assert.ok((await taught.text()).includes('href="/courses/cpe/lessons/a460"'));
-  for (const code of ["a480", "a999"]) {
-    const html = await (await request(`/problems/${code}`)).text();
-    assert.ok(!html.includes(`href="/courses/cpe/lessons/${code}"`));
-  }
+  const untagged = await request("/problems/a480");
+  assert.ok((await untagged.text()).includes('href="/courses/cpe/lessons/a480"'));
+  assert.equal((await request("/courses/cpe/lessons/a480")).status, 200);
+  const unknown = await (await request("/problems/a999")).text();
+  assert.ok(!unknown.includes('href="/courses/cpe/lessons/a999"'));
 });
 
 test("progress counts unique own ACs and excludes hidden problems", async () => {

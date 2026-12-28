@@ -5,7 +5,8 @@ import { getSession } from "@/lib/auth";
 import { cpeProblemWhere } from "@/lib/cpeCourse";
 import { toiPotentialProblemWhere } from "@/lib/toiPotentialCourse";
 import { toiPotentialTopics } from "@/lib/toiPotentialLessonTypes";
-import { newProblemWhere, newProblemTopics } from "@/lib/newProblemLessons";
+import { newProblemTopics } from "@/lib/newProblemLessons";
+import { countNewProblemCourseProblems } from "@/lib/newProblemCourseData";
 
 export const metadata: Metadata = {
   title: "課程",
@@ -48,8 +49,8 @@ export default async function CoursesPage() {
             },
           })
         : Promise.resolve([]),
-      prisma.problem.count({ where: newProblemWhere(isAdmin, "contest") }),
-      prisma.problem.count({ where: newProblemWhere(isAdmin, "practice") }),
+      countNewProblemCourseProblems(isAdmin, "contest"),
+      countNewProblemCourseProblems(isAdmin, "practice"),
     ]);
 
   // 已加入的課程與各課程進度

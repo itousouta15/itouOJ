@@ -255,7 +255,6 @@ test("filters search by number and name, preserve no-result state, and combine d
 test("hidden, retagged, deleted, unknown and non-programming lessons are inaccessible", async () => {
   for (const code of [
     "a109",
-    "a110",
     "a111",
     "a112",
     "a999",
@@ -291,7 +290,7 @@ test("public lessons render real examples and navigation excludes inaccessible e
   }
 });
 
-test("problem headers link to TOI potential lessons only for catalogued live TOI potential tags", async () => {
+test("problem headers link to TOI potential lessons for any catalogued code, tagged or not", async () => {
   const taught = await request("/problems/a108");
   assert.equal(taught.status, 200);
   assert.ok(
@@ -299,7 +298,12 @@ test("problem headers link to TOI potential lessons only for catalogued live TOI
       'href="/courses/toi-potential/lessons/a108"',
     ),
   );
-  for (const code of ["a110", "a999", "a086"]) {
+  const untagged = await request("/problems/a110");
+  assert.ok(
+    (await untagged.text()).includes('href="/courses/toi-potential/lessons/a110"'),
+  );
+  assert.equal((await request("/courses/toi-potential/lessons/a110")).status, 200);
+  for (const code of ["a999", "a086"]) {
     const html = await (await request(`/problems/${code}`)).text();
     assert.ok(!html.includes(`href="/courses/toi-potential/lessons/${code}"`));
   }

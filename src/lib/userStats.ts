@@ -1,5 +1,4 @@
 import { prisma } from "@/lib/db";
-import { getCtfStats } from "@/lib/ctf";
 
 export const DIFFICULTY_META = [
   { key: "easy", label: "簡單", color: "var(--green)" },
@@ -20,7 +19,6 @@ export interface UserStats {
   recognitionRate: number;
   recognitionTotal: number;
   recognitionProgressRate: number;
-  ctf: Awaited<ReturnType<typeof getCtfStats>>;
 }
 
 function percentage(correct: number, total: number): number {
@@ -38,7 +36,6 @@ export async function getUserStats(userId: string): Promise<UserStats> {
     recognitionAnswered,
     recognitionCorrect,
     recognitionTotal,
-    ctf,
   ] = await Promise.all([
     // SQL 端做 DISTINCT：Prisma 的 findMany({ distinct }) 會把全部 AC 列載入再去重。
     prisma.$queryRaw<{ difficulty: string; count: bigint | number }[]>`
@@ -66,7 +63,6 @@ export async function getUserStats(userId: string): Promise<UserStats> {
       },
     }),
     prisma.problem.count({ where: { type: "RECOGNITION", isPublic: true } }),
-    getCtfStats(userId),
   ]);
 
   const solvedByDifficulty = new Map<string, number>();
@@ -95,6 +91,5 @@ export async function getUserStats(userId: string): Promise<UserStats> {
     recognitionRate: percentage(recognitionCorrect, recognitionAnswered),
     recognitionTotal,
     recognitionProgressRate: percentage(recognitionCorrect, recognitionTotal),
-    ctf,
   };
 }

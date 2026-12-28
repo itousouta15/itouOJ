@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { prisma } from "@/lib/db";
 import { getSession } from "@/lib/auth";
 import { isContestRevealed } from "@/lib/contest";
+import { canViewAllSubmissions } from "@/lib/submissionAccess";
 import SubmissionRow from "@/components/SubmissionRow";
 
 export const metadata: Metadata = { title: "紀錄" };
@@ -50,7 +51,7 @@ export default async function SubmissionsPage({
   });
   const hasNextPage = submissions.length > pageSize;
   const submissionPage = submissions.slice(0, pageSize);
-  const isAdmin = session?.role === "ADMIN";
+  const isAdmin = canViewAllSubmissions(session);
 
   // 我的識讀練習紀錄：以群集為單位（資料在 RecognitionAnswer，不是 Submission）
   let recognitionRows: {
