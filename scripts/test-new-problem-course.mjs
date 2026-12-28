@@ -72,7 +72,7 @@ after(async () => {
 
 test("the course homepage puts the competition bank first and the two banks partition public lessons", async () => {
   assert.equal(await prisma.course.count(), 0);
-  assert.equal(await prisma.problem.count({ where: newProblemWhere() }), publicCodes.length);
+  assert.equal((await prisma.problem.findMany({ where: newProblemWhere(), select: { id: true } })).length, publicCodes.length);
   const courses = await request("/courses"); assert.equal(courses.status, 200);
   const homepage = await courses.text();
   assert.ok(homepage.includes('href="/courses/competition"'));

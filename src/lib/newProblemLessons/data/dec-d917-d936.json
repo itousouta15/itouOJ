@@ -1,0 +1,1501 @@
+[
+ {
+  "code": "d917",
+  "title": "階乘的因數個數",
+  "topic": "number-theory",
+  "level": "medium",
+  "concept": "Legendre 公式求 n! 的質因數指數，因數個數 = Π(e_p+1)",
+  "goal": "n! 中質數 p 的指數為 e_p=⌊n/p⌋+⌊n/p²⌋+…，因數個數為所有 (e_p+1) 的乘積（取模）。",
+  "explanation": [
+   "n! 的質因數分解只包含不超過 n 的質數，其中質數 p 的指數由 Legendre 公式給出：e_p = ⌊n/p⌋ + ⌊n/p²⌋ + ⌊n/p³⌋ + …（每個 p 的倍數貢獻 1，p² 的倍數再貢獻 1，依此類推）。正因數個數為 Π(e_p+1)，直接對 998244353 取模相乘即可。例：10! 的 e_2=5+2+1=8，e_3=3+1=4，e_5=2，e_7=1，因數個數 9·5·3·2=270。",
+   "只要先用埃氏篩篩出 10^6 內的所有質數（78498 個），每組測資對每個 p≤n 迴圈累加 Legendre 公式的各項，每個質數約 log_p n 步。T≤20，所以最多約 20×78498×數次除法，完全可行。n=1 時沒有質數，乘積為空，答案 1。"
+  ],
+  "complexity": "預處理 O(M log log M)，每組 O(π(n)·log n)。",
+  "pitfall": "因數個數 (e+1) 的乘積要邊乘邊取模；n=1 沒有任何質數，答案是 1；Legendre 公式要持續除到商為 0；若 n<p 的質數要提前結束迴圈。",
+  "sampleInput": "2\n5\n10\n",
+  "sampleOutput": "16\n270\n",
+  "traceLabel": "以範例 n=10 追蹤",
+  "trace": [
+   {
+    "title": "步驟 1：枚舉質數",
+    "description": "10 以內的質數 2,3,5,7。",
+    "cells": [
+     "2",
+     "3",
+     "5",
+     "7"
+    ],
+    "active": [
+     0,
+     1,
+     2,
+     3
+    ],
+    "variables": [
+     [
+      "n",
+      "10"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 2：Legendre",
+    "description": "e_2=5+2+1=8，e_3=3+1=4，e_5=2，e_7=1。",
+    "cells": [
+     "e2=8",
+     "e3=4",
+     "e5=2",
+     "e7=1"
+    ],
+    "active": [
+     0,
+     1,
+     2,
+     3
+    ],
+    "variables": [
+     [
+      "指數",
+      "8,4,2,1"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 3：相乘",
+    "description": "(8+1)(4+1)(2+1)(1+1)=270。",
+    "cells": [
+     "9",
+     "5",
+     "3",
+     "2",
+     "270"
+    ],
+    "active": [
+     4
+    ],
+    "variables": [
+     [
+      "答案",
+      "270"
+     ]
+    ]
+   }
+  ],
+  "python": "import sys\n\nMOD = 998244353\nM = 10 ** 6\nsieve = bytearray([1]) * (M + 1)\nsieve[0] = sieve[1] = 0\nfor i in range(2, int(M ** 0.5) + 1):\n    if sieve[i]:\n        sieve[i * i::i] = bytearray(len(range(i * i, M + 1, i)))\nprimes = [i for i in range(M + 1) if sieve[i]]\nd = sys.stdin.read().split()\nT = int(d[0])\nout = []\nfor x in d[1:1 + T]:\n    n = int(x)\n    res = 1\n    for p in primes:\n        if p > n:\n            break\n        e = 0\n        q = n\n        while q:\n            q //= p\n            e += q\n        res = res * (e + 1) % MOD\n    out.append(str(res))\nprint(\"\\n\".join(out))\n",
+  "cpp": "#include <bits/stdc++.h>\nusing namespace std;\ntypedef long long ll;\nint main() {\n    const int M = 1000000;\n    const ll MOD = 998244353;\n    vector<char> sv(M + 1, 1);\n    sv[0] = sv[1] = 0;\n    for (int i = 2; (ll)i * i <= M; i++)\n        if (sv[i]) for (int j = i * i; j <= M; j += i) sv[j] = 0;\n    vector<int> primes;\n    for (int i = 0; i <= M; i++) if (sv[i]) primes.push_back(i);\n    int T;\n    scanf(\"%d\", &T);\n    while (T--) {\n        int n;\n        scanf(\"%d\", &n);\n        ll res = 1;\n        for (int p : primes) {\n            if (p > n) break;\n            ll e = 0, q = n;\n            while (q) { q /= p; e += q; }\n            res = res * ((e + 1) % MOD) % MOD;\n        }\n        printf(\"%lld\\n\", res);\n    }\n    return 0;\n}\n"
+ },
+ {
+  "code": "d918",
+  "title": "所有因數相乘",
+  "topic": "number-theory",
+  "level": "medium",
+  "concept": "所有因數之積 = n^(d(n)/2)，平方數時用 √n 的 d 次方",
+  "goal": "因數兩兩配對 (k, n/k) 乘積為 n，所以所有因數乘積為 n^{d/2}；若 d 為奇數（n 是完全平方數）則為 (√n)^d。",
+  "explanation": [
+   "把 n 的每個因數 k 與 n/k 配成一對，乘積都是 n。若因數個數 d 是偶數，共 d/2 對，乘積為 n^{d/2}。若 d 是奇數，表示 n 是完全平方數，中間那個因數是 √n 自己配自己，乘積為 n^{(d−1)/2}·√n = (√n)^d。這樣就不需要把所有因數列出來。例：12 的 d=6，12^3=1728；16 的 d=5，√16=4，4^5=1024。",
+   "d 要由質因數分解求得：對 n≤10^12 用試除法試到 10^6，d=Π(e+1)；d 最大 6720，所以指數很小，用快速冪即可。因為 d/2 在偶數時是整數，不用除法也不需要模逆元，不必擔心 n 是 10^9+7 的倍數（此時結果為 0，直接成立）。最後對 10^9+7 取模。"
+  ],
+  "complexity": "O(√n)≈10^6 次試除 + O(log d) 的快速冪。",
+  "pitfall": "d 為奇數時不能直接用 n^{d/2}（指數不是整數），要用 isqrt(n)^d；isqrt 要精確（Python 用 math.isqrt，C++ 要校正 sqrtl 的誤差）；n mod p 可能為 0，結果自然是 0。",
+  "sampleInput": "12\n",
+  "sampleOutput": "1728\n",
+  "traceLabel": "以範例一 n=12 追蹤",
+  "trace": [
+   {
+    "title": "步驟 1：因數個數",
+    "description": "12=2^2·3，d=(2+1)(1+1)=6。",
+    "cells": [
+     "2^2",
+     "3",
+     "d=6"
+    ],
+    "active": [
+     2
+    ],
+    "variables": [
+     [
+      "n",
+      "12"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 2：配對",
+    "description": "(1,12)(2,6)(3,4) 每對乘積 12，共 3 對。",
+    "cells": [
+     "1×12",
+     "2×6",
+     "3×4"
+    ],
+    "active": [
+     0,
+     1,
+     2
+    ],
+    "variables": [
+     [
+      "d/2",
+      "3"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 3：乘積",
+    "description": "12^3=1728，輸出 1728。",
+    "cells": [
+     "1728"
+    ],
+    "active": [
+     0
+    ],
+    "variables": [
+     [
+      "答案",
+      "1728"
+     ]
+    ]
+   }
+  ],
+  "python": "from math import isqrt\n\nMOD = 10 ** 9 + 7\nn = int(input())\nm = n\nd = 1\np = 2\nwhile p * p <= m:\n    if m % p == 0:\n        e = 0\n        while m % p == 0:\n            m //= p\n            e += 1\n        d *= e + 1\n    p += 1 if p == 2 else 2\nif m > 1:\n    d *= 2\nif d % 2 == 0:\n    print(pow(n % MOD, d // 2, MOD))\nelse:\n    print(pow(isqrt(n) % MOD, d, MOD))\n",
+  "cpp": "#include <bits/stdc++.h>\nusing namespace std;\ntypedef long long ll;\nconst ll MOD = 1000000007;\nll pw(ll b, ll e) {\n    ll r = 1;\n    b %= MOD;\n    while (e) {\n        if (e & 1) r = r * b % MOD;\n        b = b * b % MOD;\n        e >>= 1;\n    }\n    return r;\n}\nint main() {\n    ll n;\n    cin >> n;\n    ll m = n, d = 1;\n    for (ll p = 2; p * p <= m; p += (p == 2 ? 1 : 2)) {\n        if (m % p == 0) {\n            int e = 0;\n            while (m % p == 0) { m /= p; e++; }\n            d *= e + 1;\n        }\n    }\n    if (m > 1) d *= 2;\n    if (d % 2 == 0) cout << pw(n, d / 2) << \"\\n\";\n    else {\n        ll r = (ll)sqrtl((long double)n);\n        while (r * r > n) r--;\n        while ((r + 1) * (r + 1) <= n) r++;\n        cout << pw(r, d) << \"\\n\";\n    }\n    return 0;\n}\n"
+ },
+ {
+  "code": "d919",
+  "title": "恰有 k 個因數的最小數",
+  "topic": "number-theory",
+  "level": "hard",
+  "concept": "因數個數公式 + DFS：指數遞減分配給由小到大的質數",
+  "goal": "n=Πp_i^{e_i} 的因數個數是 Π(e_i+1)。把 k 拆成若干因子 (e_i+1)，並讓較大的指數分配給較小的質數、數值上限 10^18 做剪枝。",
+  "explanation": [
+   "要使 n 最小，指數應該由大到小分配給依序為 2,3,5,7,… 的質數（交換定理：把大指數放在小質數一定不會更大），所以搜尋時只需要考慮 e_1≥e_2≥…。DFS 狀態是（目前質數編號 i、剩餘還需拼出的因數乘積 rem、上一個指數的上限 maxE、目前數值 cur）：枚舉指數 e，若 (e+1) 整除 rem 則遞迴到 rem/(e+1)。rem 變成 1 時更新答案。數值超過 10^18 就剪枝，因此指數 e 最多 59，質數最多用到前 15 個。",
+   "若 k 含有很大的質因子（例如 k 本身是質數 67 以上），拆出來的 e+1 至少為該質數，使得 2^e 超過 10^18，答案為 −1。範例：k=12 → 2^2·3·5=60；k=6 → 2^2·3=12；k=100 → 2^4·3^4·5·7=45360。C++ 在乘法時用 cur > LIM/p 判斷溢位，避免 64 位元環繞。"
+  ],
+  "complexity": "DFS 狀態數很小（k 的有序分拆受到 10^18 的限制），每筆約數千～數萬次遞迴。",
+  "pitfall": "必須讓指數非遞增，否則搜尋空間大且可能找不到最小值；乘法要防止溢位（C++ 以 LIM/p 比較）；k=1 答案為 1；超過 10^18 輸出 −1 而不是輸出大數。",
+  "sampleInput": "3\n1\n6\n12\n",
+  "sampleOutput": "1\n12\n60\n",
+  "traceLabel": "以範例 k=12 追蹤",
+  "trace": [
+   {
+    "title": "步驟 1：k=12 的拆法",
+    "description": "12 可拆成 12、6·2、4·3、3·2·2，對應指數 11、5+1、3+2、2+1+1。",
+    "cells": [
+     "2^11=2048",
+     "2^5·3=96",
+     "2^3·3^2=72",
+     "2^2·3·5=60"
+    ],
+    "active": [
+     3
+    ],
+    "variables": [
+     [
+      "k",
+      "12"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 2：比較",
+    "description": "指數遞減分配給 2,3,5：最小為 60。",
+    "cells": [
+     "2048",
+     "96",
+     "72",
+     "60"
+    ],
+    "active": [
+     3
+    ],
+    "variables": [
+     [
+      "最小",
+      "60"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 3：輸出",
+    "description": "60 ≤ 10^18，輸出 60。",
+    "cells": [
+     "60"
+    ],
+    "active": [
+     0
+    ],
+    "variables": [
+     [
+      "答案",
+      "60"
+     ]
+    ]
+   }
+  ],
+  "python": "import sys\n\nLIM = 10 ** 18\nPR = [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53]\n\n\ndef solve(k):\n    best = [LIM + 1]\n\n    def dfs(i, rem, maxE, cur):\n        if rem == 1:\n            if cur < best[0]:\n                best[0] = cur\n            return\n        if i >= len(PR):\n            return\n        p = PR[i]\n        v = cur\n        for e in range(1, maxE + 1):\n            if v > LIM // p:\n                break\n            v *= p\n            if v >= best[0]:\n                break\n            if rem % (e + 1) == 0:\n                dfs(i + 1, rem // (e + 1), e, v)\n\n    dfs(0, k, 60, 1)\n    return best[0] if best[0] <= LIM else -1\n\n\nd = sys.stdin.read().split()\nT = int(d[0])\nprint(\"\\n\".join(str(solve(int(x))) for x in d[1:1 + T]))\n",
+  "cpp": "#include <bits/stdc++.h>\nusing namespace std;\ntypedef long long ll;\nconst ll LIM = 1000000000000000000LL;\nconst int PR[] = {2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53};\nll best;\nvoid dfs(int i, ll rem, int maxE, ll cur) {\n    if (rem == 1) { best = min(best, cur); return; }\n    if (i >= 16) return;\n    ll p = PR[i], v = cur;\n    for (int e = 1; e <= maxE; e++) {\n        if (v > LIM / p) break;\n        v *= p;\n        if (v >= best) break;\n        if (rem % (e + 1) == 0) dfs(i + 1, rem / (e + 1), e, v);\n    }\n}\nint main() {\n    int T;\n    cin >> T;\n    while (T--) {\n        ll k;\n        cin >> k;\n        best = LIM + 1;\n        dfs(0, k, 60, 1);\n        cout << (best <= LIM ? best : -1) << \"\\n\";\n    }\n    return 0;\n}\n"
+ },
+ {
+  "code": "d920",
+  "title": "最小公倍數恰為 n 的數對",
+  "topic": "number-theory",
+  "level": "medium",
+  "concept": "lcm 的質因數指數分析：每個質數有 2e+1 種 (指數對) 組合，再轉成 a≤b 的無序對",
+  "goal": "有序對 (a,b) 滿足 lcm=n 的個數為 Π(2e_i+1)，a≤b 的對數為 (Π(2e_i+1)+1)/2。",
+  "explanation": [
+   "對每個質數 p，設 n 中 p 的指數是 e。a、b 的 p 指數為 (x,y)，需 max(x,y)=e：x=e,y 任意 0..e 有 e+1 種，y=e,x<e 再有 e 種，共 2e+1 種，各質數獨立，所以有序對數是 Π(2e_i+1)。",
+   "題目要的是 a≤b 的無序對：有序對中 a=b 的只有 (n,n)（必須 lcm(a,a)=a=n），恰好一個；其餘有序對成對出現（(a,b) 與 (b,a)），所以答案是 (Π(2e_i+1)+1)/2。n=6：3·3=9，(9+1)/2=5；n=12：5·3=15，(15+1)/2=8，與範例一致。n 最大 10^12，用試除法分解到 10^6 即可。Π 最大約 3^11·…遠小於 2^63。"
+  ],
+  "complexity": "O(√n)≈10^6 次試除。",
+  "pitfall": "要把有序對轉為無序對時是 (total+1)/2（要加上 a=b 那一對）；n=1 時乘積為空，答案 (1+1)/2=1；不要用 total/2 向下取整。",
+  "sampleInput": "6\n",
+  "sampleOutput": "5\n",
+  "traceLabel": "以範例 n=12 追蹤",
+  "trace": [
+   {
+    "title": "步驟 1：分解",
+    "description": "12=2^2·3^1。",
+    "cells": [
+     "2^2",
+     "3^1"
+    ],
+    "active": [
+     0,
+     1
+    ],
+    "variables": [
+     [
+      "n",
+      "12"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 2：有序對",
+    "description": "2e+1：5 與 3，乘積 15。",
+    "cells": [
+     "5",
+     "3",
+     "15"
+    ],
+    "active": [
+     2
+    ],
+    "variables": [
+     [
+      "有序",
+      "15"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 3：轉為 a≤b",
+    "description": "(15+1)/2=8。",
+    "cells": [
+     "8"
+    ],
+    "active": [
+     0
+    ],
+    "variables": [
+     [
+      "答案",
+      "8"
+     ]
+    ]
+   }
+  ],
+  "python": "n = int(input())\ntotal = 1\np = 2\nm = n\nwhile p * p <= m:\n    if m % p == 0:\n        e = 0\n        while m % p == 0:\n            m //= p\n            e += 1\n        total *= 2 * e + 1\n    p += 1 if p == 2 else 2\nif m > 1:\n    total *= 3\nprint((total + 1) // 2)\n",
+  "cpp": "#include <bits/stdc++.h>\nusing namespace std;\ntypedef long long ll;\nint main() {\n    ll n;\n    cin >> n;\n    ll m = n, total = 1;\n    for (ll p = 2; p * p <= m; p += (p == 2 ? 1 : 2)) {\n        if (m % p == 0) {\n            int e = 0;\n            while (m % p == 0) { m /= p; e++; }\n            total *= 2 * e + 1;\n        }\n    }\n    if (m > 1) total *= 3;\n    cout << (total + 1) / 2 << \"\\n\";\n    return 0;\n}\n"
+ },
+ {
+  "code": "d921",
+  "title": "歐拉函數整除本身的數",
+  "topic": "number-theory",
+  "level": "medium",
+  "concept": "φ(n)|n 的結構：只有 n=1 與 n=2^a·3^b（a≥1）",
+  "goal": "符合條件的 n 只有 1 與 2^a·3^b（a≥1,b≥0），列舉不超過 N 的這類數即可。",
+  "explanation": [
+   "寫 n=Πp_i^{e_i}，φ(n)=n·Π(1−1/p_i)，所以 n/φ(n)=Π p_i/(p_i−1)。要這個值是整數：若 n 有質因數 p≥5，則該項 p/(p−1) 的分母 p−1 含有 2 的冪與其他因子，無法被其他項補成整數（逐一檢驗可證明只允許質因數集合 {2}、{2,3}），n=1 則 φ(1)=1 顯然符合。因此 n=1 或 n=2^a·3^b（a≥1,b≥0）。已用小範圍暴力 φ 驗證 N≤3000。",
+   "計數時固定 b：對每個 3^b≤N，a 的個數是 ⌊log2(N/3^b)⌋（a≥1 要求 N/3^b≥2），可用 bit_length 或迴圈求出；最後加上 n=1 的 1 個。N=10：b=0 有 2,4,8（3 個）、b=1 有 6（1 個）、再加 1 共 5；N=20：b=0 有 4 個、b=1 有 6,12（2 個）、b=2 有 18（1 個）、加 1，共 8。N 最大 10^18，b 最多 37，所以每筆只需幾十步。"
+  ],
+  "complexity": "每筆 O(log_3 N · log_2 N) 或 O(log N)。",
+  "pitfall": "n=1 要單獨算（φ(1)=1 整除 1）；a 必須 ≥1（b 可為 0），否則會把 3^b 算進去（φ(3)=2 不整除 3）；N 最大 10^18，C++ 乘 3 前要檢查溢位（用 N/3^b 比較）。",
+  "sampleInput": "3\n1\n10\n20\n",
+  "sampleOutput": "1\n5\n8\n",
+  "traceLabel": "以範例一 N=20 追蹤",
+  "trace": [
+   {
+    "title": "步驟 1：b=0",
+    "description": "N/1=20，a=1..4（2,4,8,16），4 個。",
+    "cells": [
+     "2",
+     "4",
+     "8",
+     "16"
+    ],
+    "active": [
+     0,
+     1,
+     2,
+     3
+    ],
+    "variables": [
+     [
+      "b",
+      "0"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 2：b=1、b=2",
+    "description": "b=1：N/3=6，a=1,2（6,12）；b=2：N/9=2，a=1（18）。",
+    "cells": [
+     "6",
+     "12",
+     "18"
+    ],
+    "active": [
+     0,
+     1,
+     2
+    ],
+    "variables": [
+     [
+      "累計",
+      "4+2+1=7"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 3：加 n=1",
+    "description": "再加上 n=1，共 8。",
+    "cells": [
+     "8"
+    ],
+    "active": [
+     0
+    ],
+    "variables": [
+     [
+      "答案",
+      "8"
+     ]
+    ]
+   }
+  ],
+  "python": "import sys\n\nd = sys.stdin.read().split()\nT = int(d[0])\nout = []\nfor x in d[1:1 + T]:\n    N = int(x)\n    cnt = 1  # n = 1\n    p3 = 1\n    while p3 <= N:\n        m = N // p3\n        if m >= 2:\n            cnt += m.bit_length() - 1  # 2^a <= m, a >= 1\n        p3 *= 3\n    out.append(str(cnt))\nprint(\"\\n\".join(out))\n",
+  "cpp": "#include <bits/stdc++.h>\nusing namespace std;\ntypedef long long ll;\nint main() {\n    int T;\n    cin >> T;\n    while (T--) {\n        ll N;\n        cin >> N;\n        ll cnt = 1;\n        for (ll p3 = 1; p3 <= N; ) {\n            ll m = N / p3;\n            if (m >= 2) cnt += 63 - __builtin_clzll(m);\n            if (p3 > N / 3) break;\n            p3 *= 3;\n        }\n        cout << cnt << \"\\n\";\n    }\n    return 0;\n}\n"
+ },
+ {
+  "code": "d922",
+  "title": "最大公因數為質數的數對",
+  "topic": "number-theory",
+  "level": "medium",
+  "concept": "gcd 為質數 p 的有序對 = 2Φ(⌊N/p⌋)−1（Φ 為 φ 的前綴和）",
+  "goal": "gcd(a,b)=p 等價於 a=pa'、b=pb'、gcd(a',b')=1 且 a',b'≤⌊N/p⌋，這類有序對共 2Φ(m)−1 個（m=⌊N/p⌋）。",
+  "explanation": [
+   "固定質數 p，gcd(a,b)=p 當且僅當 a=pa'、b=pb'，a',b'≤m=⌊N/p⌋ 且 gcd(a',b')=1。互質有序對 (a',b') 在 [1,m]² 的個數為 2·Φ(m)−1，其中 Φ(m)=φ(1)+…+φ(m)：對 a'<b' 的互質對恰有 Φ(m)−1 個（每個 b 與小於它且互質的數有 φ(b) 個，b≥2），乘 2 加上 (1,1)，得 2(Φ(m)−1)+1=2Φ(m)−1。",
+   "所以答案是 Σ_{質數 p≤N}(2Φ(⌊N/p⌋)−1)。先用篩法一次求出 φ(1..N) 與其前綴和 Φ（N≤5×10^5），並在篩中收集質數，然後逐一累加。N=4：p=2 → m=2，Φ(2)=2，貢獻 3；p=3 → m=1，Φ(1)=1，貢獻 1；總和 4。N=1 沒有質數，答案 0。總和最大約 N²，需要 64 位元整數。"
+  ],
+  "complexity": "O(N log log N)。",
+  "pitfall": "互質有序對公式是 2Φ(m)−1（不要漏掉 (1,1) 只計一次）；p 要跑到 N 的所有質數（p>N/2 時 m=1，貢獻 1）；答案可到約 2.5×10^11，C++ 要用 long long。",
+  "sampleInput": "4\n",
+  "sampleOutput": "4\n",
+  "traceLabel": "以範例一 N=4 追蹤",
+  "trace": [
+   {
+    "title": "步驟 1：φ 與 Φ",
+    "description": "φ(1..4)=1,1,2,2，Φ=1,2,4,6。",
+    "cells": [
+     "Φ1=1",
+     "Φ2=2",
+     "Φ3=4",
+     "Φ4=6"
+    ],
+    "active": [
+     0,
+     1,
+     2,
+     3
+    ],
+    "variables": [
+     [
+      "N",
+      "4"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 2：p=2",
+    "description": "m=2，貢獻 2Φ(2)−1=3：(2,2)(2,4)(4,2)。",
+    "cells": [
+     "m=2",
+     "貢獻 3"
+    ],
+    "active": [
+     1
+    ],
+    "variables": [
+     [
+      "sum",
+      "3"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 3：p=3",
+    "description": "m=1，貢獻 2Φ(1)−1=1：(3,3)。",
+    "cells": [
+     "m=1",
+     "貢獻 1"
+    ],
+    "active": [
+     1
+    ],
+    "variables": [
+     [
+      "sum",
+      "4"
+     ]
+    ]
+   }
+  ],
+  "python": "N = int(input())\nphi = list(range(N + 1))\nprimes = []\nfor p in range(2, N + 1):\n    if phi[p] == p:\n        primes.append(p)\n        for j in range(p, N + 1, p):\n            phi[j] -= phi[j] // p\nPhi = [0] * (N + 1)\nfor i in range(1, N + 1):\n    Phi[i] = Phi[i - 1] + phi[i]\nprint(sum(2 * Phi[N // p] - 1 for p in primes))\n",
+  "cpp": "#include <bits/stdc++.h>\nusing namespace std;\ntypedef long long ll;\nint main() {\n    int N;\n    cin >> N;\n    vector<int> phi(N + 1), primes;\n    iota(phi.begin(), phi.end(), 0);\n    for (int p = 2; p <= N; p++) {\n        if (phi[p] == p) {\n            primes.push_back(p);\n            for (int j = p; j <= N; j += p) phi[j] -= phi[j] / p;\n        }\n    }\n    vector<ll> Phi(N + 1, 0);\n    for (int i = 1; i <= N; i++) Phi[i] = Phi[i - 1] + phi[i];\n    ll ans = 0;\n    for (int p : primes) ans += 2 * Phi[N / p] - 1;\n    cout << ans << \"\\n\";\n    return 0;\n}\n"
+ },
+ {
+  "code": "d923",
+  "title": "無平方因數的數有幾個",
+  "topic": "number-theory",
+  "level": "medium",
+  "concept": "無平方因數個數 = Σ_{d≥1} μ(d)·⌊N/d²⌋（Möbius 容斥）",
+  "goal": "用 Möbius 函數容斥掉被平方數整除的數：Q(N)=Σ_{d=1..√N} μ(d)·⌊N/d²⌋，只需篩 μ 到 √N≈3.2×10^5。",
+  "explanation": [
+   "一個數被某個平方數整除，等價於被某個質數的平方整除。容斥：Q(N)=Σ_{d≥1} μ(d)·⌊N/d²⌋，其中 μ 是莫比烏斯函數（d 無平方因子時為 (−1)^{質因數個數}，否則 0）。例如 N=10：d=1 → 10，d=2 → −⌊10/4⌋=−2，d=3 → −⌊10/9⌋=−1，總和 7。",
+   "d 只需到 √N（⌊N/d²⌋≥1），N 最大 10^11，所以 d≤316227。先用篩法求出 μ(1..316227)：對每個質數 p，把 p 的倍數的 μ 乘 −1，把 p² 的倍數設為 0。之後單純加總，即可在極短時間內完成。答案是整數，用 long long（Python 不受限）。"
+  ],
+  "complexity": "O(√N log log √N)，約 3×10^5 的篩 + 3×10^5 次加總。",
+  "pitfall": "μ 的篩法：對質數 p 先把倍數翻號，再把 p² 的倍數歸零；d 的上界是 ⌊√N⌋（需精確，Python 用 isqrt，C++ 要校正）；N=1 時只有 d=1，答案 1。",
+  "sampleInput": "10\n",
+  "sampleOutput": "7\n",
+  "traceLabel": "以範例一 N=10 追蹤",
+  "trace": [
+   {
+    "title": "步驟 1：μ 值",
+    "description": "μ(1)=1，μ(2)=−1，μ(3)=−1，(√10≈3)。",
+    "cells": [
+     "μ1=1",
+     "μ2=-1",
+     "μ3=-1"
+    ],
+    "active": [
+     0,
+     1,
+     2
+    ],
+    "variables": [
+     [
+      "N",
+      "10"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 2：各項",
+    "description": "d=1：+10；d=2：−⌊10/4⌋=−2；d=3：−⌊10/9⌋=−1。",
+    "cells": [
+     "+10",
+     "-2",
+     "-1"
+    ],
+    "active": [
+     0,
+     1,
+     2
+    ],
+    "variables": [
+     [
+      "sum",
+      "7"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 3：輸出",
+    "description": "總和 7。",
+    "cells": [
+     "7"
+    ],
+    "active": [
+     0
+    ],
+    "variables": [
+     [
+      "答案",
+      "7"
+     ]
+    ]
+   }
+  ],
+  "python": "from math import isqrt\n\nN = int(input())\nM = isqrt(N)\nmu = [1] * (M + 1)\nis_comp = bytearray(M + 1)\nfor p in range(2, M + 1):\n    if not is_comp[p]:\n        for j in range(p, M + 1, p):\n            is_comp[j] = 1\n            mu[j] = -mu[j]\n        pp = p * p\n        for j in range(pp, M + 1, pp):\n            mu[j] = 0\nprint(sum(mu[d] * (N // (d * d)) for d in range(1, M + 1)))\n",
+  "cpp": "#include <bits/stdc++.h>\nusing namespace std;\ntypedef long long ll;\nint main() {\n    ll N;\n    cin >> N;\n    ll M = (ll)sqrtl((long double)N);\n    while (M * M > N) M--;\n    while ((M + 1) * (M + 1) <= N) M++;\n    vector<int> mu(M + 1, 1);\n    vector<char> comp(M + 1, 0);\n    for (ll p = 2; p <= M; p++) {\n        if (comp[p]) continue;\n        for (ll j = p; j <= M; j += p) { comp[j] = 1; mu[j] = -mu[j]; }\n        for (ll j = p * p; j <= M; j += p * p) mu[j] = 0;\n    }\n    ll ans = 0;\n    for (ll d = 1; d <= M; d++) ans += mu[d] * (N / (d * d));\n    cout << ans << \"\\n\";\n    return 0;\n}\n"
+ },
+ {
+  "code": "d924",
+  "title": "陣列中互質的數對",
+  "topic": "number-theory",
+  "level": "medium",
+  "concept": "Möbius 反演計數互質對：Σ_d μ(d)·C(cnt[d],2)",
+  "goal": "令 cnt[d]=陣列中是 d 的倍數的個數，互質對數 = Σ_{d≥1} μ(d)·C(cnt[d],2)。",
+  "explanation": [
+   "公因數條件 gcd(a_i,a_j)=1 等價於 Σ_{d|gcd} μ(d)=1（否則為 0）。對所有下標對 (i<j) 加總就得到：互質對數 = Σ_d μ(d)·(同為 d 的倍數的下標對數) = Σ_d μ(d)·C(cnt[d],2)，其中 cnt[d] 是陣列中被 d 整除的元素個數。重複值各自獨立計入（以下標區分）。",
+   "先統計 freq[v]（值 v 出現次數），再對每個 d 用 sum(freq[d::d]) 得到 cnt[d]，總成本約 Σ 10^5/d ≈ 1.2×10^6。μ 用篩法預處理到 10^5。範例 [2,3,4,9]：cnt[1]=4、cnt[2]=2、cnt[3]=2，其餘 ≥5 的 d 只有 cnt<2 或貢獻 0；4 對、+C(2,2)×(−1) 兩次，6−1−1=4。最大答案約 n²/2=7.2×10^7，沒有溢位問題。"
+  ],
+  "complexity": "O(V log V)，V=10^5，另加 O(n) 的讀入。",
+  "pitfall": "要用 C(cnt,2)=cnt(cnt−1)/2 而不是 cnt²；μ 為 0 的 d 可直接略過；相同的值只要下標不同就是不同的對，所以 [1,1,1] 答案 3；cnt 要把所有倍數（包含 d 本身）都算進去。",
+  "sampleInput": "4\n2 3 4 9\n",
+  "sampleOutput": "4\n",
+  "traceLabel": "以範例一 [2,3,4,9] 追蹤",
+  "trace": [
+   {
+    "title": "步驟 1：cnt[d]",
+    "description": "cnt[1]=4（全部）、cnt[2]=2（2、4）、cnt[3]=2（3、9）。",
+    "cells": [
+     "cnt1=4",
+     "cnt2=2",
+     "cnt3=2"
+    ],
+    "active": [
+     0,
+     1,
+     2
+    ],
+    "variables": [
+     [
+      "n",
+      "4"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 2：d=1",
+    "description": "μ(1)=1，C(4,2)=6。",
+    "cells": [
+     "+6"
+    ],
+    "active": [
+     0
+    ],
+    "variables": [
+     [
+      "sum",
+      "6"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 3：d=2,3",
+    "description": "μ=−1，各減 C(2,2)=1，得 6−1−1=4。",
+    "cells": [
+     "+6",
+     "-1",
+     "-1"
+    ],
+    "active": [
+     1,
+     2
+    ],
+    "variables": [
+     [
+      "答案",
+      "4"
+     ]
+    ]
+   }
+  ],
+  "python": "import sys\n\nd = sys.stdin.read().split()\nn = int(d[0])\nV = 100000\nfreq = [0] * (V + 1)\nfor x in d[1:1 + n]:\n    freq[int(x)] += 1\nmu = [1] * (V + 1)\ncomp = bytearray(V + 1)\nfor p in range(2, V + 1):\n    if not comp[p]:\n        for j in range(p, V + 1, p):\n            comp[j] = 1\n            mu[j] = -mu[j]\n        pp = p * p\n        for j in range(pp, V + 1, pp):\n            mu[j] = 0\nans = 0\nfor dd in range(1, V + 1):\n    if mu[dd]:\n        c = sum(freq[dd::dd])\n        ans += mu[dd] * (c * (c - 1) // 2)\nprint(ans)\n",
+  "cpp": "#include <bits/stdc++.h>\nusing namespace std;\ntypedef long long ll;\nint main() {\n    int n;\n    scanf(\"%d\", &n);\n    const int V = 100000;\n    vector<int> freq(V + 1, 0), mu(V + 1, 1);\n    for (int i = 0; i < n; i++) {\n        int x;\n        scanf(\"%d\", &x);\n        freq[x]++;\n    }\n    vector<char> comp(V + 1, 0);\n    for (int p = 2; p <= V; p++) {\n        if (comp[p]) continue;\n        for (int j = p; j <= V; j += p) { comp[j] = 1; mu[j] = -mu[j]; }\n        for (ll j = (ll)p * p; j <= V; j += (ll)p * p) mu[j] = 0;\n    }\n    ll ans = 0;\n    for (int d = 1; d <= V; d++) {\n        if (!mu[d]) continue;\n        ll c = 0;\n        for (int j = d; j <= V; j += d) c += freq[j];\n        ans += mu[d] * (c * (c - 1) / 2);\n    }\n    printf(\"%lld\\n\", ans);\n    return 0;\n}\n"
+ },
+ {
+  "code": "d925",
+  "title": "N 以內的質數個數",
+  "topic": "number-theory",
+  "level": "hard",
+  "concept": "Lucy_Hedgehog 質數計數（亞線性 O(N^{3/4})）",
+  "goal": "對所有形如 ⌊N/i⌋ 的值 v，維護「2..v 中尚未被篩掉的數的個數」，依序用質數 p≤√N 篩，最後得到 π(N)。",
+  "explanation": [
+   "N 到 10^9，埃氏篩需要 10^9 的記憶體與時間。Lucy 的想法：只關心 ⌊N/i⌋ 這 O(√N) 個不同的值 v，記 S(v)＝「2..v 中是質數或最小質因數 > 目前處理過的質數」的個數，初始 S(v)=v−1。處理質數 p（也就是 S(p)>S(p−1) 的 p）時，對所有 v≥p²：S(v) −= S(⌊v/p⌋) − S(p−1)，意思是減掉最小質因數恰為 p 的合數個數。處理完所有 p≤√N 後，S(N) 就是 π(N)。",
+   "實作上拆成兩個陣列：small[i] 儲存 v=i（i≤√N），large[i] 儲存 v=⌊N/i⌋。更新 large 時要先由小 i 往大 i 更新（用到的 large[i·p] 尚未被這一輪改動），更新 small 時由大 v 往小 v（用到的 small[v/p] 還是舊值）。N=10：S 的值依序篩 2、3 後 large[1]=4（2,3,5,7）。總計算量約 O(N^{3/4})，N=10^9 時約數百萬次運算。"
+  ],
+  "complexity": "時間 O(N^{3/4})，空間 O(√N)。",
+  "pitfall": "更新順序不能搞反：large 要由 i 小到大、small 要由 v 大到小，否則會讀到已更新的值；large 中的 i·p 若超過 √N 要改讀 small[⌊N/(i·p)⌋]；N<2 要輸出 0；Python 約需數秒（比 C++ 慢很多），已盡量用雙陣列避免字典。",
+  "sampleInput": "10\n",
+  "sampleOutput": "4\n",
+  "traceLabel": "以範例一 N=10 追蹤",
+  "trace": [
+   {
+    "title": "步驟 1：初始化",
+    "description": "√10≈3，大值有 10,5,3；初始 S(v)=v−1：S(10)=9，S(5)=4，S(3)=2。",
+    "cells": [
+     "S(10)=9",
+     "S(5)=4",
+     "S(3)=2"
+    ],
+    "active": [
+     0
+    ],
+    "variables": [
+     [
+      "N",
+      "10"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 2：用 p=2 篩",
+    "description": "S(10) −= S(5)−S(1)=4 → 5；S(5) −= S(2)−S(1)=1 → 3。",
+    "cells": [
+     "S(10)=5",
+     "S(5)=3",
+     "S(3)=2"
+    ],
+    "active": [
+     0,
+     1
+    ],
+    "variables": [
+     [
+      "p",
+      "2"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 3：用 p=3 篩",
+    "description": "p²=9≤10：S(10) −= S(3)−S(2)=1 → 4。答案 π(10)=4。",
+    "cells": [
+     "S(10)=4"
+    ],
+    "active": [
+     0
+    ],
+    "variables": [
+     [
+      "答案",
+      "4"
+     ]
+    ]
+   }
+  ],
+  "python": "from math import isqrt\n\nN = int(input())\nif N < 2:\n    print(0)\nelse:\n    r = isqrt(N)\n    small = [i - 1 for i in range(r + 1)]                 # small[i] = S(i)\n    large = [0] + [N // i - 1 for i in range(1, r + 1)]   # large[i] = S(N // i)\n    for p in range(2, r + 1):\n        if small[p] == small[p - 1]:\n            continue                                      # p 不是質數\n        sp = small[p - 1]\n        p2 = p * p\n        lim = min(r, N // p2)\n        for i in range(1, lim + 1):\n            d = i * p\n            large[i] -= (large[d] if d <= r else small[N // d]) - sp\n        for v in range(r, p2 - 1, -1):\n            small[v] -= small[v // p] - sp\n    print(large[1])\n",
+  "cpp": "#include <bits/stdc++.h>\nusing namespace std;\ntypedef long long ll;\nint main() {\n    ll N;\n    cin >> N;\n    if (N < 2) { cout << 0 << \"\\n\"; return 0; }\n    ll r = (ll)sqrtl((long double)N);\n    while (r * r > N) r--;\n    while ((r + 1) * (r + 1) <= N) r++;\n    vector<ll> small(r + 1), large(r + 1, 0);\n    for (ll i = 0; i <= r; i++) small[i] = i - 1;\n    small[0] = 0;\n    for (ll i = 1; i <= r; i++) large[i] = N / i - 1;\n    for (ll p = 2; p <= r; p++) {\n        if (small[p] == small[p - 1]) continue;\n        ll sp = small[p - 1], p2 = p * p;\n        ll lim = min(r, N / p2);\n        for (ll i = 1; i <= lim; i++) {\n            ll d = i * p;\n            large[i] -= (d <= r ? large[d] : small[N / d]) - sp;\n        }\n        for (ll v = r; v >= p2; v--) small[v] -= small[v / p] - sp;\n    }\n    cout << large[1] << \"\\n\";\n    return 0;\n}\n"
+ },
+ {
+  "code": "d926",
+  "title": "互質有序對的總數",
+  "topic": "number-theory",
+  "level": "hard",
+  "concept": "互質有序對 = 2Φ(N)−1，並以杜教篩（分塊遞推）計算 φ 前綴和",
+  "goal": "Φ(N)=Σ_{i≤N}φ(i) 滿足 Φ(N)=N(N+1)/2−Σ_{d=2..N}Φ(⌊N/d⌋)；對小值直接篩，大值以分塊遞推並記憶化。",
+  "explanation": [
+   "互質有序對個數為 2Φ(N)−1（N=3：Φ=4，2·4−1=7）。N 最大 10^8 無法直接篩 φ，使用 φ 的恆等式 Σ_{d|n}φ(d)=n，加總得 Σ_{k=1..N}k = Σ_{d=1..N}Φ(⌊N/d⌋)，即 Φ(N)=N(N+1)/2−Σ_{d=2..N}Φ(⌊N/d⌋)。右側的 ⌊N/d⌋ 只有 O(√N) 種不同值，可以按相同商的區段 [d,d2] 一次減去 (d2−d+1)·Φ(q)。",
+   "做法：先用線性/埃氏篩把 φ 篩到 L=5×10^5（≥ N^{2/3}≈2.2×10^5）並建 Φ 前綴和；對 N//i>L 的值，依 i 由大到小（值由小到大）計算 big[i]=Φ(N//i)，遞推中需要的 Φ(q) 若 q≤L 直接查表，否則是 big[i·d]。總成本約 O(N^{2/3})。N≤L 時直接用表即可。結果最大約 6×10^15，需 64 位元整數。"
+  ],
+  "complexity": "O(N^{2/3})（含 L=5×10^5 的篩）。",
+  "pitfall": "big 的計算順序必須由 i 大到小（讓 big[i·d] 已經算好）；N//(i·d) 要與 N//i 的商一致，所以用 big[i*d] 索引；公式是 2Φ(N)−1；中間值 N(N+1)/2 需 64 位元。",
+  "sampleInput": "3\n",
+  "sampleOutput": "7\n",
+  "traceLabel": "以範例一 N=3 追蹤",
+  "trace": [
+   {
+    "title": "步驟 1：φ 表",
+    "description": "φ(1..3)=1,1,2，Φ(1..3)=1,2,4。",
+    "cells": [
+     "Φ1=1",
+     "Φ2=2",
+     "Φ3=4"
+    ],
+    "active": [
+     2
+    ],
+    "variables": [
+     [
+      "N",
+      "3"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 2：直接查表",
+    "description": "N=3 ≤ L，Φ(3)=4。",
+    "cells": [
+     "Φ(3)=4"
+    ],
+    "active": [
+     0
+    ],
+    "variables": [
+     [
+      "Φ",
+      "4"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 3：輸出",
+    "description": "2Φ−1=2·4−1=7。",
+    "cells": [
+     "7"
+    ],
+    "active": [
+     0
+    ],
+    "variables": [
+     [
+      "答案",
+      "7"
+     ]
+    ]
+   }
+  ],
+  "python": "N = int(input())\nL = 500000\nphi = list(range(L + 1))\nfor p in range(2, L + 1):\n    if phi[p] == p:\n        for j in range(p, L + 1, p):\n            phi[j] -= phi[j] // p\nPhi = [0] * (L + 1)\nfor i in range(1, L + 1):\n    Phi[i] = Phi[i - 1] + phi[i]\nif N <= L:\n    total = Phi[N]\nelse:\n    big = {}\n    for i in range(N // (L + 1), 0, -1):  # N//i > L 的值，由大 i 到小 i\n        v = N // i\n        s = v * (v + 1) // 2\n        d = 2\n        while d <= v:\n            q = v // d\n            d2 = v // q\n            s -= (d2 - d + 1) * (Phi[q] if q <= L else big[i * d])\n            d = d2 + 1\n        big[i] = s\n    total = big[1]\nprint(2 * total - 1)\n",
+  "cpp": "#include <bits/stdc++.h>\nusing namespace std;\ntypedef long long ll;\nint main() {\n    ll N;\n    cin >> N;\n    const int L = 500000;\n    vector<int> phi(L + 1);\n    iota(phi.begin(), phi.end(), 0);\n    for (int p = 2; p <= L; p++)\n        if (phi[p] == p)\n            for (int j = p; j <= L; j += p) phi[j] -= phi[j] / p;\n    vector<ll> Phi(L + 1, 0);\n    for (int i = 1; i <= L; i++) Phi[i] = Phi[i - 1] + phi[i];\n    ll total;\n    if (N <= L) total = Phi[N];\n    else {\n        ll K = N / (L + 1);\n        vector<ll> big(K + 2, 0);\n        for (ll i = K; i >= 1; i--) {\n            ll v = N / i;\n            ll s = v * (v + 1) / 2;\n            for (ll d = 2; d <= v;) {\n                ll q = v / d, d2 = v / q;\n                s -= (d2 - d + 1) * (q <= L ? Phi[q] : big[i * d]);\n                d = d2 + 1;\n            }\n            big[i] = s;\n        }\n        total = big[1];\n    }\n    cout << 2 * total - 1 << \"\\n\";\n    return 0;\n}\n"
+ },
+ {
+  "code": "d927",
+  "title": "巨數的最大質因數與因數數",
+  "topic": "number-theory",
+  "level": "hard",
+  "concept": "Miller–Rabin 質數測試 + Pollard's rho 分解 10^18 以內的數",
+  "goal": "先試除小質數，之後遞迴：若為質數（Miller–Rabin）就記錄，否則用 Pollard rho 找出非平凡因數再分別分解。",
+  "explanation": [
+   "n≤10^18 不能試除到 √n=10^9。流程：先用 100 以內的小質數試除，剩下的 m 若為 1 就完成；否則遞迴 factor(m)：若 Miller–Rabin 判定為質數就記入，否則用 Pollard rho（f(x)=x²+c mod m，Floyd 判圈，gcd(|x−y|,m) 得到因數 d；若 d=m 就換 c 再試）分成 d 與 m/d 繼續。Miller–Rabin 使用前 12 個質數 2~37 作為底數，對 64 位元整數是確定性的。乘法取模在 C++ 用 __int128，Python 本身是大整數。",
+   "得到質因數分解 {p:e} 後，最大質因數就是最大的 p，因數個數是 Π(e+1)。例：998244352000000000=2^32·5^9·7·17（範例二的答案 17 1320＝33·10·2·2）；12=2²·3 → 最大質因數 3、因數數 6；97 是質數 → 97 2。每筆分解的期望成本約 O(n^{1/4})≈3×10^4 次 gcd，T≤20 非常輕鬆。"
+  ],
+  "complexity": "每筆期望 O(n^{1/4}) 次模乘，Miller–Rabin 為 O(log n) 次模乘。",
+  "pitfall": "C++ 乘法取模必須用 __int128，否則 10^18 會溢位；rho 回傳 n 本身時要換 c 重試；平方質數（p²）也能被 rho 找到，但要確保先用 Miller–Rabin 判斷質數以避免無限遞迴；n=2 是質數，輸出 2 2。",
+  "sampleInput": "3\n12\n97\n2\n",
+  "sampleOutput": "3 6\n97 2\n2 2\n",
+  "traceLabel": "以範例 n=12 追蹤",
+  "trace": [
+   {
+    "title": "步驟 1：試除小質數",
+    "description": "12 被 2 整除兩次，剩 3，被 3 整除一次，m=1。",
+    "cells": [
+     "2^2",
+     "3^1"
+    ],
+    "active": [
+     0,
+     1
+    ],
+    "variables": [
+     [
+      "n",
+      "12"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 2：最大質因數與因數數",
+    "description": "最大質因數 3；因數個數 (2+1)(1+1)=6。",
+    "cells": [
+     "max=3",
+     "d=6"
+    ],
+    "active": [
+     0,
+     1
+    ],
+    "variables": [
+     [
+      "答案",
+      "3 6"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 3：大數情況",
+    "description": "若 m 很大則 Miller–Rabin 判斷質數，否則 Pollard rho 拆分。",
+    "cells": [
+     "MR 判質數",
+     "rho 拆分"
+    ],
+    "active": [
+     0,
+     1
+    ],
+    "variables": [
+     [
+      "備註",
+      "遞迴 factor"
+     ]
+    ]
+   }
+  ],
+  "python": "import sys\nfrom math import gcd\n\nBASES = (2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37)\n\n\ndef is_prime(n):\n    if n < 2:\n        return False\n    for p in BASES:\n        if n % p == 0:\n            return n == p\n    d = n - 1\n    r = 0\n    while d % 2 == 0:\n        d //= 2\n        r += 1\n    for a in BASES:\n        x = pow(a, d, n)\n        if x in (1, n - 1):\n            continue\n        for _ in range(r - 1):\n            x = x * x % n\n            if x == n - 1:\n                break\n        else:\n            return False\n    return True\n\n\ndef rho(n):\n    if n % 2 == 0:\n        return 2\n    c = 1\n    while True:\n        x = y = 2\n        d = 1\n        while d == 1:\n            x = (x * x + c) % n\n            y = (y * y + c) % n\n            y = (y * y + c) % n\n            d = gcd(abs(x - y), n)\n        if d != n:\n            return d\n        c += 1\n\n\ndef factor(n, out):\n    if n == 1:\n        return\n    if is_prime(n):\n        out[n] = out.get(n, 0) + 1\n        return\n    d = rho(n)\n    factor(d, out)\n    factor(n // d, out)\n\n\ndata = sys.stdin.read().split()\nT = int(data[0])\nres = []\nfor x in data[1:1 + T]:\n    n = int(x)\n    f = {}\n    for p in range(2, 100):\n        while n % p == 0:\n            f[p] = f.get(p, 0) + 1\n            n //= p\n    factor(n, f)\n    cnt = 1\n    for e in f.values():\n        cnt *= e + 1\n    res.append(f\"{max(f)} {cnt}\")\nprint(\"\\n\".join(res))\n",
+  "cpp": "#include <bits/stdc++.h>\nusing namespace std;\ntypedef unsigned long long ull;\ntypedef __uint128_t u128;\null mulmod(ull a, ull b, ull m) { return (u128)a * b % m; }\null powmod(ull a, ull e, ull m) {\n    ull r = 1;\n    a %= m;\n    while (e) {\n        if (e & 1) r = mulmod(r, a, m);\n        a = mulmod(a, a, m);\n        e >>= 1;\n    }\n    return r;\n}\nconst ull BASES[] = {2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37};\nbool isPrime(ull n) {\n    if (n < 2) return false;\n    for (ull p : BASES) if (n % p == 0) return n == p;\n    ull d = n - 1;\n    int r = 0;\n    while (!(d & 1)) { d >>= 1; r++; }\n    for (ull a : BASES) {\n        ull x = powmod(a, d, n);\n        if (x == 1 || x == n - 1) continue;\n        bool comp = true;\n        for (int i = 1; i < r; i++) {\n            x = mulmod(x, x, n);\n            if (x == n - 1) { comp = false; break; }\n        }\n        if (comp) return false;\n    }\n    return true;\n}\null rho(ull n) {\n    if (n % 2 == 0) return 2;\n    for (ull c = 1;; c++) {\n        ull x = 2, y = 2, d = 1;\n        while (d == 1) {\n            x = (mulmod(x, x, n) + c) % n;\n            y = (mulmod(y, y, n) + c) % n;\n            y = (mulmod(y, y, n) + c) % n;\n            d = std::gcd(x > y ? x - y : y - x, n);\n        }\n        if (d != n) return d;\n    }\n}\nvoid factor(ull n, map<ull, int> &f) {\n    if (n == 1) return;\n    if (isPrime(n)) { f[n]++; return; }\n    ull d = rho(n);\n    factor(d, f);\n    factor(n / d, f);\n}\nint main() {\n    int T;\n    cin >> T;\n    while (T--) {\n        ull n;\n        cin >> n;\n        map<ull, int> f;\n        for (ull p = 2; p < 100; p++)\n            while (n % p == 0) { f[p]++; n /= p; }\n        factor(n, f);\n        ull cnt = 1;\n        for (auto &kv : f) cnt *= kv.second + 1;\n        cout << f.rbegin()->first << \" \" << cnt << \"\\n\";\n    }\n    return 0;\n}\n"
+ },
+ {
+  "code": "d928",
+  "title": "最小質因數的總和",
+  "topic": "number-theory",
+  "level": "hard",
+  "concept": "Lucy 篩（質數個數與質數和）+ 最小質因數分類計數",
+  "goal": "Σ lpf(n) = Σ_{p≤√N} p·R(p) + (質數和 在 (√N,N] )，其中 R(p)=lpf 恰為 p 的 n 個數 = 1 + #{2≤m≤N/p : m 是質數或 lpf(m)≥p} − π(p−1)，可在 Lucy 篩的過程中直接讀出。",
+  "explanation": [
+   "N 到 5×10^8，無法直接線性篩。把 n≤N 依最小質因數 p 分類：若 p>√N，則 n 必為質數 p 本身；若 p≤√N，n=p·m 且 m=1 或 m 的所有質因數都 ≥p。Lucy 篩在尚未使用質數 p 篩之前，S(v)=#{2≤m≤v：m 是質數或 lpf(m)≥p}（過程中維持 ⌊N/i⌋ 的值），所以 lpf 恰為 p 的 n 個數為 R(p)=1+S(⌊N/p⌋)−π(p−1)（扣掉小於 p 的質數們）；π(p−1)=small[p−1]（已篩過的質數個數）。",
+   "同時維護質數和的 Lucy 陣列，最後 Σ lpf(n)=Σ_{質數 p≤√N} p·R(p) + (質數和(N)−質數和(√N))，後者是所有大於 √N 的質數各貢獻自己。N=10：√N=3；p=2：R=1+S(5)−0=5（2,4,6,8,10），貢獻 10；p=3：R=1+S(3)−1=2（3,9），貢獻 6；大於 3 的質數 5、7 貢獻 12，總和 28。質數和最大約 5×10^15，用 64 位元。"
+  ],
+  "complexity": "時間 O(N^{3/4})，空間 O(√N)。",
+  "pitfall": "讀取 S(⌊N/p⌋) 必須在用 p 篩「之前」；扣掉的是 π(p−1)（小於 p 的質數個數），不是 π(p)；質數和的初始值是 v(v+1)/2−1，更新式為 s[v] −= p·(s[v/p]−s[p−1])；Python 約需數秒至十數秒。",
+  "sampleInput": "10\n",
+  "sampleOutput": "28\n",
+  "traceLabel": "以範例一 N=10 追蹤",
+  "trace": [
+   {
+    "title": "步驟 1：p=2",
+    "description": "篩前 S(5)=4，R(2)=1+4−0=5，貢獻 2×5=10。",
+    "cells": [
+     "R(2)=5",
+     "貢獻 10"
+    ],
+    "active": [
+     0,
+     1
+    ],
+    "variables": [
+     [
+      "N",
+      "10"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 2：p=3",
+    "description": "篩 2 後 S(3)=2，π(2)=1，R(3)=1+2−1=2，貢獻 3×2=6。",
+    "cells": [
+     "R(3)=2",
+     "貢獻 6"
+    ],
+    "active": [
+     0,
+     1
+    ],
+    "variables": [
+     [
+      "sum",
+      "16"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 3：大質數",
+    "description": "大於 √10 的質數 5、7 各貢獻自己 12，總和 28。",
+    "cells": [
+     "5",
+     "7",
+     "28"
+    ],
+    "active": [
+     2
+    ],
+    "variables": [
+     [
+      "答案",
+      "28"
+     ]
+    ]
+   }
+  ],
+  "python": "from math import isqrt\n\nN = int(input())\nif N < 2:\n    print(0)\nelse:\n    r = isqrt(N)\n    sc = [i - 1 for i in range(r + 1)]\n    ss = [i * (i + 1) // 2 - 1 for i in range(r + 1)]\n    lc = [0] + [N // i - 1 for i in range(1, r + 1)]\n    ls = [0] + [(N // i) * (N // i + 1) // 2 - 1 for i in range(1, r + 1)]\n    total = 0\n    for p in range(2, r + 1):\n        if sc[p] == sc[p - 1]:\n            continue\n        spc = sc[p - 1]\n        sps = ss[p - 1]\n        total += p * (1 + lc[p] - spc)  # lpf 恰為 p 的 n 的個數 R(p)\n        p2 = p * p\n        lim = min(r, N // p2)\n        for i in range(1, lim + 1):\n            d = i * p\n            if d <= r:\n                c = lc[d]\n                s = ls[d]\n            else:\n                c = sc[N // d]\n                s = ss[N // d]\n            lc[i] -= c - spc\n            ls[i] -= p * (s - sps)\n        for v in range(r, p2 - 1, -1):\n            q = v // p\n            sc[v] -= sc[q] - spc\n            ss[v] -= p * (ss[q] - sps)\n    total += ls[1] - ss[r]\n    print(total)\n",
+  "cpp": "#include <bits/stdc++.h>\nusing namespace std;\ntypedef long long ll;\nint main() {\n    ll N;\n    cin >> N;\n    if (N < 2) { cout << 0 << \"\\n\"; return 0; }\n    ll r = (ll)sqrtl((long double)N);\n    while (r * r > N) r--;\n    while ((r + 1) * (r + 1) <= N) r++;\n    vector<ll> sc(r + 1), ss(r + 1), lc(r + 1, 0), ls(r + 1, 0);\n    for (ll i = 0; i <= r; i++) { sc[i] = i - 1; ss[i] = i * (i + 1) / 2 - 1; }\n    sc[0] = 0; ss[0] = 0;\n    for (ll i = 1; i <= r; i++) {\n        ll v = N / i;\n        lc[i] = v - 1;\n        ls[i] = v * (v + 1) / 2 - 1;\n    }\n    ll total = 0;\n    for (ll p = 2; p <= r; p++) {\n        if (sc[p] == sc[p - 1]) continue;\n        ll spc = sc[p - 1], sps = ss[p - 1];\n        total += p * (1 + lc[p] - spc);\n        ll p2 = p * p, lim = min(r, N / p2);\n        for (ll i = 1; i <= lim; i++) {\n            ll d = i * p, c, s;\n            if (d <= r) { c = lc[d]; s = ls[d]; }\n            else { c = sc[N / d]; s = ss[N / d]; }\n            lc[i] -= c - spc;\n            ls[i] -= p * (s - sps);\n        }\n        for (ll v = r; v >= p2; v--) {\n            ll q = v / p;\n            sc[v] -= sc[q] - spc;\n            ss[v] -= p * (ss[q] - sps);\n        }\n    }\n    total += ls[1] - ss[r];\n    cout << total << \"\\n\";\n    return 0;\n}\n"
+ },
+ {
+  "code": "d929",
+  "title": "歐拉函數的最小原像",
+  "topic": "number-theory",
+  "level": "hard",
+  "concept": "φ 的最小原像：枚舉滿足 (p−1)|m 的質數 p 再做 DFS",
+  "goal": "φ(x)=Π p^{e−1}(p−1)，所以 x 的質因數 p 必須滿足 (p−1)|m；找出所有這種質數 p 後 DFS 組合出 φ=m，取最小 x。",
+  "explanation": [
+   "若 x=Πp_i^{e_i}，則 φ(x)=Πp_i^{e_i−1}(p_i−1)，每個質因數 p 都使 p−1 整除 m。所以先枚舉 m 的所有因數 d（最多 1344 個），若 d+1 是質數（用 Miller–Rabin 或試除）就放入候選質數表 ps（升序）。DFS 狀態：（下一個可用質數的編號 i，剩餘要湊的 φ 值 rem，目前的 x=cur）。選用質數 p 時 rem 除以 (p−1)，再可重複乘 p 增加次方（每增加一次 rem 除以 p、cur 乘 p），遞迴使用編號更大的質數。rem=1 時更新答案。因為每個質數只會在固定的升序中出現一次，不會重複。",
+   "剪枝：cur 只增不減，所以若 cur≥目前最佳解就停止。奇數 m>1 不可能有解（φ 值皆為偶數，除 φ(1)=φ(2)=1）。範例：m=4 → 質數 {2,3,5}，可得 5、8、10、12，最小 5；m=3 → ps 只有 2（3−1... 4 不整除 3），rem 湊不出 1，輸出 −1；m=1 → x=1。已用小範圍 φ 表暴力驗證。"
+  ],
+  "complexity": "枚舉因數 O(√m)，DFS 在剪枝下通常很小（最壞約數十萬個節點）。",
+  "pitfall": "p=2（p−1=1）可使用多次且不改變 rem，要正確處理其次方（每次 rem 除以 2）；質數表要升序且遞迴時用 j+1，避免同一質數重複使用；無解輸出 −1（奇數 m>1 必無解）；剪枝條件是 cur≥best。",
+  "sampleInput": "3\n4\n3\n1\n",
+  "sampleOutput": "5\n-1\n1\n",
+  "traceLabel": "以範例 m=4 追蹤",
+  "trace": [
+   {
+    "title": "步驟 1：候選質數",
+    "description": "m=4 的因數 1,2,4，d+1 為質數的有 2,3,5。",
+    "cells": [
+     "2",
+     "3",
+     "5"
+    ],
+    "active": [
+     0,
+     1,
+     2
+    ],
+    "variables": [
+     [
+      "m",
+      "4"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 2：DFS",
+    "description": "用 5：rem=4/4=1，x=5；用 3：rem=2，再加 2^k：x=3·4=12 等；用 2：x=8 等。",
+    "cells": [
+     "x=5",
+     "x=8",
+     "x=10",
+     "x=12"
+    ],
+    "active": [
+     0
+    ],
+    "variables": [
+     [
+      "候選",
+      "5,8,10,12"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 3：取最小",
+    "description": "最小的 x 是 5。",
+    "cells": [
+     "5"
+    ],
+    "active": [
+     0
+    ],
+    "variables": [
+     [
+      "答案",
+      "5"
+     ]
+    ]
+   }
+  ],
+  "python": "import sys\nsys.setrecursionlimit(10000)\n\n\ndef is_prime(n):\n    if n < 2:\n        return False\n    for p in (2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37):\n        if n % p == 0:\n            return n == p\n    d = n - 1\n    r = 0\n    while d % 2 == 0:\n        d //= 2\n        r += 1\n    for a in (2, 3, 5, 7, 11, 13):\n        x = pow(a, d, n)\n        if x in (1, n - 1):\n            continue\n        for _ in range(r - 1):\n            x = x * x % n\n            if x == n - 1:\n                break\n        else:\n            return False\n    return True\n\n\ndef solve(m):\n    ds = set()\n    i = 1\n    while i * i <= m:\n        if m % i == 0:\n            ds.add(i)\n            ds.add(m // i)\n        i += 1\n    ps = sorted(d + 1 for d in ds if is_prime(d + 1))\n    best = [float(\"inf\")]\n\n    def dfs(i, rem, cur):\n        if rem == 1:\n            if cur < best[0]:\n                best[0] = cur\n            return\n        for j in range(i, len(ps)):\n            p = ps[j]\n            if p - 1 > rem:\n                break\n            if cur * p >= best[0]:\n                break\n            if rem % (p - 1) == 0:\n                r = rem // (p - 1)\n                x = cur * p\n                while True:\n                    dfs(j + 1, r, x)\n                    if r % p == 0:\n                        r //= p\n                        x *= p\n                    else:\n                        break\n\n    dfs(0, m, 1)\n    return -1 if best[0] == float(\"inf\") else best[0]\n\n\nd = sys.stdin.read().split()\nT = int(d[0])\nprint(\"\\n\".join(str(solve(int(x))) for x in d[1:1 + T]))\n",
+  "cpp": "#include <bits/stdc++.h>\nusing namespace std;\ntypedef long long ll;\nvector<ll> ps;\nll best;\nbool isPrime(ll n) {\n    if (n < 2) return false;\n    for (ll i = 2; i * i <= n; i++) if (n % i == 0) return false;\n    return true;\n}\nvoid dfs(int i, ll rem, ll cur) {\n    if (rem == 1) { best = min(best, cur); return; }\n    for (int j = i; j < (int)ps.size(); j++) {\n        ll p = ps[j];\n        if (p - 1 > rem) break;\n        if (cur * p >= best) break;\n        if (rem % (p - 1) == 0) {\n            ll r = rem / (p - 1), x = cur * p;\n            while (true) {\n                dfs(j + 1, r, x);\n                if (r % p == 0) { r /= p; x *= p; }\n                else break;\n            }\n        }\n    }\n}\nint main() {\n    int T;\n    cin >> T;\n    while (T--) {\n        ll m;\n        cin >> m;\n        set<ll> ds;\n        for (ll i = 1; i * i <= m; i++)\n            if (m % i == 0) { ds.insert(i); ds.insert(m / i); }\n        ps.clear();\n        for (ll d : ds) if (isPrime(d + 1)) ps.push_back(d + 1);\n        best = LLONG_MAX;\n        dfs(0, m, 1);\n        cout << (best == LLONG_MAX ? -1 : best) << \"\\n\";\n    }\n    return 0;\n}\n"
+ },
+ {
+  "code": "d930",
+  "title": "模 n 的乘法階",
+  "topic": "number-theory",
+  "level": "hard",
+  "concept": "乘法階：從 φ(n) 出發，逐一把質因數 q 約掉（若 a^{ord/q}≡1）",
+  "goal": "先確認 gcd(a,n)=1；令 ord=φ(n)，對 φ(n) 的每個質因數 q，只要 a^{ord/q}≡1 (mod n) 就把 ord 除以 q，最後的 ord 即為階。",
+  "explanation": [
+   "當 gcd(a,n)=1，歐拉定理保證 a^{φ(n)}≡1，所以階 k 整除 φ(n)。要找最小的 k：從 ord=φ(n) 開始，對 φ(n) 的每個質因數 q，只要 a^{ord/q}≡1 (mod n) 就表示階還可以再縮小，把 ord 除以 q，重複到不能再除。這樣最後的 ord 一定是最小的（因為若有更小的 k，必有某個質因數 q 使 k|ord/q）。需要兩次分解：n（為了算 φ）與 φ(n)（為了得到質因數），都用試除法到 10^6。",
+   "n=1 時任何數都同餘 1，階為 1；gcd(a,n)≠1 時不存在，輸出 −1。a 可大於 n，直接使用 pow(a,e,n) 即可（Python 自動處理大指數）。C++ 的模乘要用 __int128 以防 n≈10^12 時乘積超過 64 位元。範例：a=2,n=7：φ=6，ord=6，q=2：2^3=8≡1 → ord=3；q=3：2^1=2≠1，保持，答案 3。a=3,n=7：階 6。"
+  ],
+  "complexity": "分解 O(√n)；每個質因數最多 log 次快速冪，總成本 O(√n + log²φ)。",
+  "pitfall": "n=1 要輸出 1（即使 gcd 為 1）；gcd(a,n)≠1 輸出 −1；φ(n) 要先對 n 分解再算；縮減時對同一個質因數要迴圈（while）重複檢查；C++ 乘法取模要用 __int128。",
+  "sampleInput": "3\n2 7\n3 7\n2 4\n",
+  "sampleOutput": "3\n6\n-1\n",
+  "traceLabel": "以範例 a=2, n=7 追蹤",
+  "trace": [
+   {
+    "title": "步驟 1：φ(7)",
+    "description": "7 是質數，φ=6，ord 起始 6，質因數 2、3。",
+    "cells": [
+     "ord=6",
+     "q=2",
+     "q=3"
+    ],
+    "active": [
+     0
+    ],
+    "variables": [
+     [
+      "a,n",
+      "2,7"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 2：q=2",
+    "description": "a^{6/2}=2^3=8≡1 (mod 7)，ord=3。",
+    "cells": [
+     "2^3≡1",
+     "ord=3"
+    ],
+    "active": [
+     0,
+     1
+    ],
+    "variables": [
+     [
+      "ord",
+      "3"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 3：q=3",
+    "description": "a^{3/3}=2≠1，不縮小；答案 3。",
+    "cells": [
+     "2^1=2≠1",
+     "ord=3"
+    ],
+    "active": [
+     0,
+     1
+    ],
+    "variables": [
+     [
+      "答案",
+      "3"
+     ]
+    ]
+   }
+  ],
+  "python": "import sys\nfrom math import gcd\n\n\ndef factor(n):\n    f = {}\n    p = 2\n    while p * p <= n:\n        while n % p == 0:\n            f[p] = f.get(p, 0) + 1\n            n //= p\n        p += 1 if p == 2 else 2\n    if n > 1:\n        f[n] = f.get(n, 0) + 1\n    return f\n\n\ndef order(a, n):\n    if n == 1:\n        return 1\n    if gcd(a, n) != 1:\n        return -1\n    phi = n\n    for p in factor(n):\n        phi = phi // p * (p - 1)\n    ordv = phi\n    for q in factor(phi):\n        while ordv % q == 0 and pow(a, ordv // q, n) == 1:\n            ordv //= q\n    return ordv\n\n\nd = sys.stdin.read().split()\nT = int(d[0])\nprint(\"\\n\".join(str(order(int(d[1 + 2 * i]), int(d[2 + 2 * i]))) for i in range(T)))\n",
+  "cpp": "#include <bits/stdc++.h>\nusing namespace std;\ntypedef long long ll;\ntypedef unsigned long long ull;\nll powmod(ll a, ll e, ll m) {\n    ll r = 1 % m;\n    a %= m;\n    while (e) {\n        if (e & 1) r = (__int128)r * a % m;\n        a = (__int128)a * a % m;\n        e >>= 1;\n    }\n    return r;\n}\nvector<ll> primeFactors(ll n) {\n    vector<ll> f;\n    for (ll p = 2; p * p <= n; p += (p == 2 ? 1 : 2)) {\n        if (n % p == 0) {\n            f.push_back(p);\n            while (n % p == 0) n /= p;\n        }\n    }\n    if (n > 1) f.push_back(n);\n    return f;\n}\nint main() {\n    int T;\n    cin >> T;\n    while (T--) {\n        ll a, n;\n        cin >> a >> n;\n        if (n == 1) { cout << 1 << \"\\n\"; continue; }\n        if (__gcd(a, n) != 1) { cout << -1 << \"\\n\"; continue; }\n        ll phi = n;\n        for (ll p : primeFactors(n)) phi = phi / p * (p - 1);\n        ll ord = phi;\n        for (ll q : primeFactors(phi))\n            while (ord % q == 0 && powmod(a, ord / q, n) == 1) ord /= q;\n        cout << ord << \"\\n\";\n    }\n    return 0;\n}\n"
+ },
+ {
+  "code": "d931",
+  "title": "超長號碼的餘數",
+  "topic": "number-theory",
+  "level": "easy",
+  "concept": "逐位計算大數取模：r = (r·10 + digit) mod m",
+  "goal": "從高位到低位掃過每個數字，維持目前前綴的餘數 r，轉移為 r=(10r+d) mod m。",
+  "explanation": [
+   "長度 90000 的十進位數無法放進一般整數，但取餘數滿足 (10x+d) mod m = (10·(x mod m)+d) mod m。因此從左到右處理每個字元：r 初始為 0，每讀入一位數字 d 就更新 r=(r·10+d) mod m，掃完整個字串後的 r 就是答案。每一步 r<m≤10^9，r·10+d<10^10+10，用 64 位元即可。",
+   "Python 雖然支援大整數，但預設限制 int(字串) 最多 4300 位十進位數字（Python 3.11 以後的安全限制），90000 位會直接丟出錯誤，所以要用逐位迴圈或分段處理，而不是 int(S) % m。範例：m=1000、S=98765 時 r 依序為 9,98,987,876,765 → 765；m=7、S=1000000 → 1。"
+  ],
+  "complexity": "時間 O(|S|)，空間 O(1)（除字串本身）。",
+  "pitfall": "Python 直接 int(S) 超過 4300 位會觸發 ValueError（整數字串轉換限制）；C++ 中 r·10+d 最大約 10^10，必須用 long long；m=1 時答案恆為 0。",
+  "sampleInput": "7\n1000000\n",
+  "sampleOutput": "1\n",
+  "traceLabel": "以範例二 m=1000, S=98765 追蹤",
+  "trace": [
+   {
+    "title": "步驟 1：前兩位",
+    "description": "r=0 → 9 → (90+8) mod 1000=98。",
+    "cells": [
+     "9",
+     "98"
+    ],
+    "active": [
+     1
+    ],
+    "variables": [
+     [
+      "r",
+      "98"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 2：接著",
+    "description": "r=(980+7)=987；r=(9870+6) mod 1000=876。",
+    "cells": [
+     "987",
+     "876"
+    ],
+    "active": [
+     1
+    ],
+    "variables": [
+     [
+      "r",
+      "876"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 3：最後一位",
+    "description": "r=(8760+5) mod 1000=765，輸出 765。",
+    "cells": [
+     "765"
+    ],
+    "active": [
+     0
+    ],
+    "variables": [
+     [
+      "答案",
+      "765"
+     ]
+    ]
+   }
+  ],
+  "python": "import sys\n\nd = sys.stdin.read().split()\nm = int(d[0])\ns = d[1]\nr = 0\nfor ch in s:\n    r = (r * 10 + ord(ch) - 48) % m\nprint(r)\n",
+  "cpp": "#include <bits/stdc++.h>\nusing namespace std;\nint main() {\n    long long m;\n    string s;\n    cin >> m >> s;\n    long long r = 0;\n    for (char ch : s) r = (r * 10 + (ch - '0')) % m;\n    cout << r << \"\\n\";\n    return 0;\n}\n"
+ },
+ {
+  "code": "d932",
+  "title": "模逆元查詢機",
+  "topic": "number-theory",
+  "level": "easy",
+  "concept": "擴展歐幾里得求模逆元（a 與 m 互質才有解）",
+  "goal": "先把 a 縮到 a mod m，用擴展 gcd 解 a·x+m·y=g；若 g≠1 無解，否則 x mod m 就是答案。",
+  "explanation": [
+   "a·x≡1 (mod m) 等價於 a·x+m·y=1 有整數解，存在條件是 gcd(a,m)=1。使用擴展歐幾里得法同時求出 gcd 與係數 x：遞迴 (a,b)→(b,a mod b) 並回推 x、y。得到 gcd=1 後，x 可能是負數或超過 m，所以最後要用 ((x mod m)+m) mod m 調整到 [1,m−1]。因為 m≥2 且 gcd=1，a mod m 不為 0，結果不會為 0。",
+   "a 可能大於等於 m，先取 a mod m 不影響結果。若 a mod m=0（也就是 m|a），則 gcd=m≥2，必定無解輸出 −1。範例：3 mod 7 的逆元是 5（3·5=15≡1）；4 與 8 的 gcd 為 4 → −1；10 mod 17 的逆元是 12（120=7·17+1）。Q≤4000，每筆 O(log m)。"
+  ],
+  "complexity": "每筆 O(log m)。",
+  "pitfall": "擴展 gcd 的係數可能為負，結果要 ((x%m)+m)%m；gcd≠1 輸出 −1；a≥m 時要先取模；C++ 中使用 long long 避免中間乘積溢位（本題其實只需加減）。",
+  "sampleInput": "3\n3 7\n4 8\n10 17\n",
+  "sampleOutput": "5\n-1\n12\n",
+  "traceLabel": "以範例一 a=3, m=7 追蹤",
+  "trace": [
+   {
+    "title": "步驟 1：輾轉相除",
+    "description": "7=2·3+1，3=3·1+0，gcd=1。",
+    "cells": [
+     "7=2·3+1",
+     "3=3·1+0",
+     "gcd=1"
+    ],
+    "active": [
+     2
+    ],
+    "variables": [
+     [
+      "a,m",
+      "3,7"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 2：回推",
+    "description": "1=7−2·3，所以 x=−2。",
+    "cells": [
+     "x=-2",
+     "y=1"
+    ],
+    "active": [
+     0
+    ],
+    "variables": [
+     [
+      "x",
+      "-2"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 3：調整",
+    "description": "(−2 mod 7)=5，輸出 5。",
+    "cells": [
+     "5"
+    ],
+    "active": [
+     0
+    ],
+    "variables": [
+     [
+      "答案",
+      "5"
+     ]
+    ]
+   }
+  ],
+  "python": "import sys\n\n\ndef egcd(a, b):\n    # 回傳 (g, x, y) 使 a*x + b*y = g\n    x0, y0, x1, y1 = 1, 0, 0, 1\n    while b:\n        q = a // b\n        a, b = b, a - q * b\n        x0, x1 = x1, x0 - q * x1\n        y0, y1 = y1, y0 - q * y1\n    return a, x0, y0\n\n\nd = sys.stdin.read().split()\nQ = int(d[0])\nout = []\nfor i in range(Q):\n    a, m = int(d[1 + 2 * i]), int(d[2 + 2 * i])\n    g, x, _ = egcd(a % m, m)\n    out.append(str(x % m) if g == 1 else \"-1\")\nprint(\"\\n\".join(out))\n",
+  "cpp": "#include <bits/stdc++.h>\nusing namespace std;\ntypedef long long ll;\nll egcd(ll a, ll b, ll &x, ll &y) {\n    if (b == 0) { x = 1; y = 0; return a; }\n    ll x1, y1;\n    ll g = egcd(b, a % b, x1, y1);\n    x = y1;\n    y = x1 - (a / b) * y1;\n    return g;\n}\nint main() {\n    int Q;\n    scanf(\"%d\", &Q);\n    while (Q--) {\n        ll a, m, x, y;\n        scanf(\"%lld %lld\", &a, &m);\n        ll g = egcd(a % m, m, x, y);\n        if (g != 1) printf(\"-1\\n\");\n        else printf(\"%lld\\n\", ((x % m) + m) % m);\n    }\n    return 0;\n}\n"
+ },
+ {
+  "code": "d933",
+  "title": "模質數下的單位根",
+  "topic": "number-theory",
+  "level": "medium",
+  "concept": "模質數的乘法群是循環群：x^k≡1 的解數 = gcd(k, p−1)",
+  "goal": "(Z/pZ)* 是 p−1 階循環群，方程 x^k=1 的解數恰為 gcd(k,p−1)。",
+  "explanation": [
+   "對質數 p，模 p 的非零剩餘形成一個 p−1 階的循環群（存在原根 g，每個非零元素都是 g^t）。令 x=g^t，則 x^k≡1 ⟺ g^{tk}≡1 ⟺ (p−1)|tk，也就是 tk≡0 (mod p−1)。這個線性同餘式在 t∈[0,p−2] 的解數為 gcd(k,p−1)（令 g'=gcd(k,p−1)，需要 t 是 (p−1)/g' 的倍數，共 g' 個）。",
+   "所以答案就是 gcd(k,p−1)，不需要找原根，也不需要任何質因數分解。範例：p=7,k=2：gcd(2,6)=2（x=1,6）；p=7,k=3：gcd(3,6)=3（x=1,2,4）；p=13,k=6：gcd(6,12)=6。p=2 時 p−1=1，答案恆為 1（x=1）。數值達 10^18，用 64 位元整數的 gcd 即可。已對小質數以暴力枚舉驗證公式。"
+  ],
+  "complexity": "每筆 O(log min(k,p))。",
+  "pitfall": "答案是 gcd(k, p−1)，不是 gcd(k,p)；p=2 時 p−1=1，答案 1；數值到 10^18，C++ 使用 long long（__gcd 或 std::gcd）。",
+  "sampleInput": "3\n7 2\n7 3\n13 6\n",
+  "sampleOutput": "2\n3\n6\n",
+  "traceLabel": "以範例一 (7,2)、(7,3)、(13,6) 追蹤",
+  "trace": [
+   {
+    "title": "步驟 1：p=7,k=2",
+    "description": "p−1=6，gcd(2,6)=2，解為 1 與 6。",
+    "cells": [
+     "gcd(2,6)=2"
+    ],
+    "active": [
+     0
+    ],
+    "variables": [
+     [
+      "p,k",
+      "7,2"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 2：p=7,k=3",
+    "description": "gcd(3,6)=3，解為 1,2,4（立方都是 1 mod 7）。",
+    "cells": [
+     "gcd(3,6)=3"
+    ],
+    "active": [
+     0
+    ],
+    "variables": [
+     [
+      "p,k",
+      "7,3"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 3：p=13,k=6",
+    "description": "gcd(6,12)=6。輸出 2 3 6。",
+    "cells": [
+     "gcd(6,12)=6"
+    ],
+    "active": [
+     0
+    ],
+    "variables": [
+     [
+      "答案",
+      "2 3 6"
+     ]
+    ]
+   }
+  ],
+  "python": "import sys\nfrom math import gcd\n\nd = sys.stdin.read().split()\nQ = int(d[0])\nprint(\"\\n\".join(str(gcd(int(d[2 + 2 * i]), int(d[1 + 2 * i]) - 1)) for i in range(Q)))\n",
+  "cpp": "#include <bits/stdc++.h>\nusing namespace std;\ntypedef long long ll;\nint main() {\n    int Q;\n    cin >> Q;\n    while (Q--) {\n        ll p, k;\n        cin >> p >> k;\n        cout << std::gcd(k, p - 1) << \"\\n\";\n    }\n    return 0;\n}\n"
+ },
+ {
+  "code": "d934",
+  "title": "環形石墩跳躍",
+  "topic": "number-theory",
+  "level": "easy",
+  "concept": "圓環上的跳躍：可到達的位置恰為 gcd(n,s) 的倍數",
+  "goal": "令 g=gcd(n,s)，青蛙到過的位置是 0,g,2g,…,n−g，共 c=n/g 個，編號總和為 g·c(c−1)/2。",
+  "explanation": [
+   "青蛙第 t 次跳完在位置 (t·s) mod n。根據裴蜀定理，{t·s mod n} 的集合恰好是 gcd(n,s) 的所有倍數（模 n）：既不會超出 g 的倍數（因 g|s、g|n），又能走遍它們（因為 t 從 0 到 n/g−1 時 t·s/g 在模 n/g 下互不相同）。所以到過的不同石墩有 n/g 個，編號為 0,g,2g,…,(n/g−1)g。",
+   "編號總和為 g·(0+1+…+(c−1))=g·c(c−1)/2，c=n/g。範例 n=12,s=8：g=4,c=3，總和 4·3=12；n=7,s=3：g=1,c=7，總和 21；n=1 時 g=1,c=1，總和 0，輸出「1 0」。s 可達 10^18，gcd(n,s) 用 64 位元 gcd 即可；總和最大約 n²/2=5×10^17，也在 long long 範圍內。"
+  ],
+  "complexity": "O(log n)。",
+  "pitfall": "s 可以是 10^18，gcd 用 long long；總和 c(c−1)/2 先算整除再乘 g 避免溢位（c(c−1) 最大 10^18，也還在範圍內但需謹慎）；n=1 時輸出 1 0。",
+  "sampleInput": "12 8\n",
+  "sampleOutput": "3 12\n",
+  "traceLabel": "以範例一 n=12, s=8 追蹤",
+  "trace": [
+   {
+    "title": "步驟 1：gcd",
+    "description": "gcd(12,8)=4，位置為 4 的倍數。",
+    "cells": [
+     "g=4"
+    ],
+    "active": [
+     0
+    ],
+    "variables": [
+     [
+      "n,s",
+      "12,8"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 2：位置集合",
+    "description": "到過 0,4,8 三個石墩。",
+    "cells": [
+     "0",
+     "4",
+     "8"
+    ],
+    "active": [
+     0,
+     1,
+     2
+    ],
+    "variables": [
+     [
+      "c",
+      "3"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 3：總和",
+    "description": "0+4+8=12，輸出 3 12。",
+    "cells": [
+     "3",
+     "12"
+    ],
+    "active": [
+     0,
+     1
+    ],
+    "variables": [
+     [
+      "答案",
+      "3 12"
+     ]
+    ]
+   }
+  ],
+  "python": "from math import gcd\n\nn, s = map(int, input().split())\ng = gcd(n, s)\nc = n // g\nprint(c, g * (c * (c - 1) // 2))\n",
+  "cpp": "#include <bits/stdc++.h>\nusing namespace std;\ntypedef long long ll;\nint main() {\n    ll n, s;\n    cin >> n >> s;\n    ll g = std::gcd(n, s);\n    ll c = n / g;\n    cout << c << \" \" << g * (c * (c - 1) / 2) << \"\\n\";\n    return 0;\n}\n"
+ },
+ {
+  "code": "d935",
+  "title": "超大階乘的餘數",
+  "topic": "number-theory",
+  "level": "easy",
+  "concept": "n≥p 時 n! 含因數 p，餘數為 0；否則 n<p≤10^6 直接累乘",
+  "goal": "若 n≥p，n! 中有因數 p，答案 0；若 n<p，直接 O(n) 累乘並取模。",
+  "explanation": [
+   "p 是質數，n! = 1·2·…·n。若 n≥p，乘積裡必有因數 p，所以 n! mod p = 0，與 n 多大無關（n 可達 10^18，不能真的乘）。若 n<p，因為 p≤10^6，n<10^6，逐一累乘並每次取模即可，最壞 10^6 次乘法。",
+   "例：5! mod 7 = 120 mod 7 = 1（範例一）；10^18! mod 7=0（範例二）。同時 Wilson 定理給出 (p−1)! ≡ −1 (mod p)，可作為 n=p−1 時的驗算（例如 6! mod 7 = 6）。n=0 時乘積為空，0!=1，答案 1 mod p=1（p≥2，所以 1）。"
+  ],
+  "complexity": "時間 O(min(n,p))≤10^6，空間 O(1)。",
+  "pitfall": "n 可以是 10^18，必須先判斷 n≥p；0!=1，對 p≥2 餘數 1；每次乘法後立即取模（C++ 用 long long，r<p≤10^6，乘 i<10^6 不會溢位）。",
+  "sampleInput": "5 7\n",
+  "sampleOutput": "1\n",
+  "traceLabel": "以範例一 n=5, p=7 追蹤",
+  "trace": [
+   {
+    "title": "步驟 1：判斷 n 與 p",
+    "description": "n=5<7，不能直接說 0，需要累乘。",
+    "cells": [
+     "n=5",
+     "p=7"
+    ],
+    "active": [
+     0,
+     1
+    ],
+    "variables": [
+     [
+      "n≥p",
+      "否"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 2：累乘取模",
+    "description": "1·2=2；·3=6；·4=24≡3；·5=15≡1。",
+    "cells": [
+     "2",
+     "6",
+     "3",
+     "1"
+    ],
+    "active": [
+     3
+    ],
+    "variables": [
+     [
+      "r",
+      "1"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 3：輸出",
+    "description": "5! mod 7 = 1。",
+    "cells": [
+     "1"
+    ],
+    "active": [
+     0
+    ],
+    "variables": [
+     [
+      "答案",
+      "1"
+     ]
+    ]
+   }
+  ],
+  "python": "n, p = map(int, input().split())\nif n >= p:\n    print(0)\nelse:\n    r = 1\n    for i in range(2, n + 1):\n        r = r * i % p\n    print(r % p)\n",
+  "cpp": "#include <bits/stdc++.h>\nusing namespace std;\ntypedef long long ll;\nint main() {\n    ll n, p;\n    cin >> n >> p;\n    if (n >= p) { cout << 0 << \"\\n\"; return 0; }\n    ll r = 1 % p;\n    for (ll i = 2; i <= n; i++) r = r * i % p;\n    cout << r << \"\\n\";\n    return 0;\n}\n"
+ },
+ {
+  "code": "d936",
+  "title": "貝祖等式的最小係數",
+  "topic": "number-theory",
+  "level": "easy",
+  "concept": "擴展歐幾里得 + 將 x 調整到最小非負（模 b/g）",
+  "goal": "用擴展 gcd 求出一組解 x0，則所有解的 x 形如 x0+t·(b/g)，最小非負者為 x0 mod (b/g)，再由 y=(g−ax)/b 得到 y。",
+  "explanation": [
+   "令 g=gcd(a,b)，裴蜀等式 ax+by=g 的通解是 x=x0+t·(b/g)、y=y0−t·(a/g)。x 每次以 b/g 為間隔改變，所以最小的非負 x 就是 x0 對 b/g 取模後的結果（若 b/g=1 則 x=0）。有了 x 之後，y 由 y=(g−a·x)/b 唯一決定（可能為負）。",
+   "實作：用擴展歐幾里得得到 (g,x0,y0)，令 x=((x0 mod (b/g))+(b/g)) mod (b/g)，y=(g−a·x)/b。範例 a=6,b=4：g=2，b/g=2，x0 可為 1（6·1+4·(−1)=2），x=1，y=−1；a=b=5：g=5，b/g=1，x=0，y=(5−0)/5=1。a·x 最大約 10^9·10^9=10^18，在 long long 範圍內。"
+  ],
+  "complexity": "O(log min(a,b))。",
+  "pitfall": "取模的基底是 b/g（不是 b）；負數取模要補一個基底；當 b/g=1 時 x=0；y 的算式要用調整後的 x，不是 x0 對應的 y0。",
+  "sampleInput": "6 4\n",
+  "sampleOutput": "1 -1\n",
+  "traceLabel": "以範例一 a=6, b=4 追蹤",
+  "trace": [
+   {
+    "title": "步驟 1：gcd",
+    "description": "gcd(6,4)=2，b/g=2。",
+    "cells": [
+     "g=2",
+     "b/g=2"
+    ],
+    "active": [
+     0,
+     1
+    ],
+    "variables": [
+     [
+      "a,b",
+      "6,4"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 2：一組解",
+    "description": "6·1+4·(−1)=2，x0=1，已在 [0,2)。",
+    "cells": [
+     "x0=1",
+     "y0=-1"
+    ],
+    "active": [
+     0,
+     1
+    ],
+    "variables": [
+     [
+      "x",
+      "1"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 3：輸出",
+    "description": "y=(2−6·1)/4=−1，輸出 1 −1。",
+    "cells": [
+     "1",
+     "-1"
+    ],
+    "active": [
+     0,
+     1
+    ],
+    "variables": [
+     [
+      "答案",
+      "1 -1"
+     ]
+    ]
+   }
+  ],
+  "python": "from math import gcd\n\na, b = map(int, input().split())\ng = gcd(a, b)\nbb = b // g\nx = pow(a // g, -1, bb) if bb > 1 else 0\ny = (g - a * x) // b\nprint(x, y)\n",
+  "cpp": "#include <bits/stdc++.h>\nusing namespace std;\ntypedef long long ll;\nll egcd(ll a, ll b, ll &x, ll &y) {\n    if (b == 0) { x = 1; y = 0; return a; }\n    ll x1, y1;\n    ll g = egcd(b, a % b, x1, y1);\n    x = y1;\n    y = x1 - (a / b) * y1;\n    return g;\n}\nint main() {\n    ll a, b, x0, y0;\n    cin >> a >> b;\n    ll g = egcd(a, b, x0, y0);\n    ll bb = b / g;\n    ll x = ((x0 % bb) + bb) % bb;\n    ll y = (g - a * x) / b;\n    cout << x << \" \" << y << \"\\n\";\n    return 0;\n}\n"
+ }
+]

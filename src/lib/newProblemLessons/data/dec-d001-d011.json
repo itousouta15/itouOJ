@@ -1,0 +1,976 @@
+[
+  {
+    "code": "d001",
+    "title": "固定樣本數讓兩人的納入事件不獨立",
+    "topic": "number-theory",
+    "level": "hard",
+    "concept": "固定樣本數抽樣：用基本對稱多項式求納入機率，再以精確分數算 HT 估計量與變異數",
+    "goal": "每個大小 k 集合的機率正比於權重乘積，因此 π_i、π_ij 可由基本對稱多項式 e_k 算出；之後以精確分數計算 H、V、U，不能用浮點。",
+    "explanation": [
+      "所有大小 k 的集合 T 被選中的機率是 ∏_{i∈T}w_i／Z，其中 Z＝e_k(w)＝所有大小 k 子集的權重乘積和（基本對稱多項式，可用 O(nk) 的 DP 求出）。包含 i 的集合貢獻 w_i·e_{k−1}(去掉 i 後的權重)，所以 π_i＝w_i·e_{k−1}(w\\i)／Z；同時包含 i、j 的集合貢獻 w_i·w_j·e_{k−2}(w\\i\\j)，所以 π_ij＝w_i·w_j·e_{k−2}(w\\{i,j})／Z。k=1 時任兩個不同單位不可能同時被選，π_ij＝0。這些量是精確的有理數，用整數（Python 的 Fraction）計算並約成最簡分數，分母為正，整數也寫成 p/1。",
+      "接著 H(S)＝Σ_{i∈S}y_i/π_i；真實變異數 V＝Σ_{i,j}(π_ij−π_iπ_j)(y_i/π_i)(y_j/π_j)（含對角線，π_ii＝π_i）；樣本變異數估計 U(S)＝Σ_{i,j∈S}(π_ij−π_iπ_j)/π_ij·(y_i/π_i)(y_j/π_j)。題目文字最後一個因子只寫了 (y_j/π_j)，但依範例二（U＝3/4）驗算，正確的是兩個因子 (y_i/π_i)(y_j/π_j) 的乘積，本解以公開範例為準。k=1 時 π_ij 為 0，題目固定輸出 ESTVAR NA，不嘗試除以零。範例二三個等權單位選兩個：Z＝3，π_i＝2/3，π_ij＝1/3；樣本 {1,2}：H＝3/2＋3＝9/2；V＝3/2；U＝15/4−3＝3/4。C++ 版本因為分母可能遠超過 128 位元，自行實作了大整數（含乘法、長除法與 gcd）來輸出最簡分數；並把 π 與 π_ij 只依權重值分類，使運算項數降到至多約 90 項。"
+    ],
+    "complexity": "Python：O(n²·n·k)（每對重新求 e 值，但只依權重值快取，至多 45 種），再加 O(n²) 次分數運算；n≤30 時很快。C++ 大整數版本約數十毫秒到百毫秒。",
+    "pitfall": "題目對 U 的敘述漏了 y_i/π_i 因子，依公開範例二（U＝3/4）應為 (y_i/π_i)(y_j/π_j) 兩項乘積；k=1 一律輸出 ESTVAR NA（即使 n=1）；π_ii＝π_i，對角線不可漏；所有輸出都要最簡分數且分母為正，零要寫成 0/1。分子分母會遠超 64 位元，C++ 必須用大整數或 128 位元以上的精確運算，不能用浮點。",
+    "sampleInput": "2 1\n1 3\n2 6\n1\n",
+    "sampleOutput": "FIRST\n1 1/4\n2 3/4\nSECOND\n1 2 0/1\nTOTAL 8/1\nVAR 0/1\nESTVAR NA\n",
+    "traceLabel": "依範例二（三個等權單位選兩個）追蹤",
+    "trace": [
+      {
+        "title": "步驟 1：Z 與 π_i",
+        "description": "權重 1,1,1，e_2＝3，所以 Z＝3。π_i＝1·e_1(其餘兩個)/3＝2/3。",
+        "cells": [
+          "Z=3",
+          "π1=2/3",
+          "π2=2/3",
+          "π3=2/3"
+        ],
+        "active": [
+          0
+        ],
+        "variables": [
+          [
+            "k",
+            "2"
+          ],
+          [
+            "n",
+            "3"
+          ]
+        ]
+      },
+      {
+        "title": "步驟 2：π_ij",
+        "description": "π_ij＝1·1·e_0/3＝1/3，三對相同。",
+        "cells": [
+          "π12=1/3",
+          "π13=1/3",
+          "π23=1/3"
+        ],
+        "active": [
+          0,
+          1,
+          2
+        ],
+        "variables": [
+          [
+            "SECOND",
+            "每對 1/3"
+          ]
+        ]
+      },
+      {
+        "title": "步驟 3：H",
+        "description": "樣本 {1,2}：y/π＝3/2 與 3，H＝9/2。",
+        "cells": [
+          "3/2",
+          "3",
+          "H=9/2"
+        ],
+        "active": [
+          2
+        ],
+        "variables": [
+          [
+            "TOTAL",
+            "9/2"
+          ]
+        ]
+      },
+      {
+        "title": "步驟 4：V 與 U",
+        "description": "對角每項 (2/3−4/9)(y/π)²，非對角 (1/3−4/9)；加總得 V＝3/2；U＝15/4−3＝3/4。",
+        "cells": [
+          "VAR 3/2",
+          "ESTVAR 3/4"
+        ],
+        "active": [
+          0,
+          1
+        ],
+        "variables": [
+          [
+            "答案",
+            "TOTAL 9/2 / VAR 3/2 / ESTVAR 3/4"
+          ]
+        ]
+      }
+    ],
+    "python": "import sys\nfrom fractions import Fraction\n\n\ndef elem(ws, kmax):\n    # 基本對稱多項式 e_0..e_kmax\n    e = [1] + [0] * kmax\n    for w in ws:\n        for j in range(kmax, 0, -1):\n            e[j] += e[j - 1] * w\n    return e\n\n\ndef fmt(x):\n    return f\"{x.numerator}/{x.denominator}\"\n\n\ndef main():\n    data = sys.stdin.read().split()\n    n, k = int(data[0]), int(data[1])\n    w = [int(t) for t in data[2:2 + n]]\n    y = [int(t) for t in data[2 + n:2 + 2 * n]]\n    S = [int(t) - 1 for t in data[2 + 2 * n:2 + 2 * n + k]]\n    Z = elem(w, k)[k]                         # 所有大小 k 集合的權重乘積總和\n    pi = []\n    for i in range(n):\n        rest = w[:i] + w[i + 1:]\n        pi.append(Fraction(w[i] * elem(rest, k - 1)[k - 1], Z))\n    cache = {}\n\n    def pair(i, j):\n        if i == j:\n            return pi[i]\n        if k == 1:\n            return Fraction(0)\n        key = (min(w[i], w[j]), max(w[i], w[j]))\n        if key not in cache:                   # 只與兩個權重值有關\n            rest = [w[t] for t in range(n) if t != i and t != j]\n            cache[key] = Fraction(w[i] * w[j] * elem(rest, k - 2)[k - 2], Z)\n        return cache[key]\n\n    P = [[pair(i, j) for j in range(n)] for i in range(n)]\n    t = [Fraction(y[i]) / pi[i] for i in range(n)]       # y_i / pi_i\n    H = sum(t[i] for i in S)\n    V = sum((P[i][j] - pi[i] * pi[j]) * t[i] * t[j] for i in range(n) for j in range(n))\n    out = [\"FIRST\"] + [f\"{i + 1} {fmt(pi[i])}\" for i in range(n)] + [\"SECOND\"]\n    for i in range(n):\n        for j in range(i + 1, n):\n            out.append(f\"{i + 1} {j + 1} {fmt(P[i][j])}\")\n    out.append(f\"TOTAL {fmt(H)}\")\n    out.append(f\"VAR {fmt(V)}\")\n    if k == 1:\n        out.append(\"ESTVAR NA\")\n    else:\n        U = sum((P[i][j] - pi[i] * pi[j]) / P[i][j] * t[i] * t[j] for i in S for j in S)\n        out.append(f\"ESTVAR {fmt(U)}\")\n    print(\"\\n\".join(out))\n\n\nmain()\n",
+    "cpp": "#include <bits/stdc++.h>\nusing namespace std;\ntypedef unsigned __int128 u128;\ntypedef long long ll;\ntypedef vector<uint32_t> Mag;  // 非負大整數，小端、無前導零，零為空\n\n// ---------- 大整數 ----------\nvoid trim(Mag &a) { while (!a.empty() && a.back() == 0) a.pop_back(); }\nint cmpMag(const Mag &a, const Mag &b) {\n    if (a.size() != b.size()) return a.size() < b.size() ? -1 : 1;\n    for (int i = (int)a.size() - 1; i >= 0; i--)\n        if (a[i] != b[i]) return a[i] < b[i] ? -1 : 1;\n    return 0;\n}\nMag addMag(const Mag &a, const Mag &b) {\n    Mag r;\n    uint64_t c = 0;\n    for (size_t i = 0; i < max(a.size(), b.size()); i++) {\n        c += (i < a.size() ? a[i] : 0) + (uint64_t)(i < b.size() ? b[i] : 0);\n        r.push_back((uint32_t)c);\n        c >>= 32;\n    }\n    if (c) r.push_back((uint32_t)c);\n    return r;\n}\nMag subMag(const Mag &a, const Mag &b) {  // a >= b\n    Mag r;\n    int64_t br = 0;\n    for (size_t i = 0; i < a.size(); i++) {\n        int64_t v = (int64_t)a[i] - br - (i < b.size() ? b[i] : 0);\n        br = v < 0;\n        if (v < 0) v += (1LL << 32);\n        r.push_back((uint32_t)v);\n    }\n    trim(r);\n    return r;\n}\nMag mulMag(const Mag &a, const Mag &b) {\n    if (a.empty() || b.empty()) return {};\n    vector<uint64_t> t(a.size() + b.size() + 1, 0);\n    for (size_t i = 0; i < a.size(); i++) {\n        uint64_t c = 0;\n        for (size_t j = 0; j < b.size(); j++) {\n            uint64_t cur = t[i + j] + (uint64_t)a[i] * b[j] + c;\n            t[i + j] = cur & 0xffffffffULL;\n            c = cur >> 32;\n        }\n        size_t p = i + b.size();\n        while (c) {\n            uint64_t cur = t[p] + c;\n            t[p] = cur & 0xffffffffULL;\n            c = cur >> 32;\n            p++;\n        }\n    }\n    Mag r(t.size());\n    for (size_t i = 0; i < t.size(); i++) r[i] = (uint32_t)t[i];\n    trim(r);\n    return r;\n}\nMag fromU128(u128 v) {\n    Mag r;\n    while (v) { r.push_back((uint32_t)(v & 0xffffffffULL)); v >>= 32; }\n    return r;\n}\nMag fromU64(uint64_t v) { return fromU128(v); }\nint bitLen(const Mag &a) {\n    if (a.empty()) return 0;\n    return (int)(a.size() - 1) * 32 + (32 - __builtin_clz(a.back()));\n}\nMag shl(const Mag &a, int s) {\n    if (a.empty()) return a;\n    Mag r(s / 32, 0);\n    int b = s % 32;\n    uint32_t c = 0;\n    for (uint32_t x : a) {\n        r.push_back(b ? (x << b) | c : x);\n        c = b ? x >> (32 - b) : 0;\n    }\n    if (c) r.push_back(c);\n    return r;\n}\nMag shr1(const Mag &a) {\n    Mag r(a.size());\n    uint32_t c = 0;\n    for (int i = (int)a.size() - 1; i >= 0; i--) {\n        r[i] = (a[i] >> 1) | (c << 31);\n        c = a[i] & 1;\n    }\n    trim(r);\n    return r;\n}\n// 長除法（逐位移位相減）：回傳商與餘數\nvoid divmod(const Mag &a, const Mag &b, Mag &q, Mag &r) {\n    q.clear();\n    if (cmpMag(a, b) < 0) { r = a; return; }\n    int shift = bitLen(a) - bitLen(b);\n    r = a;\n    q.assign(shift / 32 + 1, 0);\n    Mag bs = shl(b, shift);\n    for (int j = shift; j >= 0; j--) {\n        if (cmpMag(r, bs) >= 0) {\n            r = subMag(r, bs);\n            q[j / 32] |= 1u << (j % 32);\n        }\n        bs = shr1(bs);\n    }\n    trim(q);\n}\nMag gcdMag(Mag a, Mag b) {\n    while (!b.empty()) {\n        Mag q, r;\n        divmod(a, b, q, r);\n        a = b;\n        b = r;\n    }\n    return a;\n}\nstring toStr(Mag a) {\n    if (a.empty()) return \"0\";\n    string s;\n    while (!a.empty()) {  // 反覆除以 10^9\n        uint64_t rem = 0;\n        for (int i = (int)a.size() - 1; i >= 0; i--) {\n            uint64_t cur = (rem << 32) | a[i];\n            a[i] = (uint32_t)(cur / 1000000000ULL);\n            rem = cur % 1000000000ULL;\n        }\n        trim(a);\n        for (int d = 0; d < 9; d++) {\n            s += char('0' + rem % 10);\n            rem /= 10;\n            if (a.empty() && rem == 0) break;\n        }\n    }\n    while (s.size() > 1 && s.back() == '0') s.pop_back();\n    reverse(s.begin(), s.end());\n    return s;\n}\n// 帶號整數\nstruct SB {\n    bool neg = false;\n    Mag m;\n};\nSB sbAdd(const SB &a, const SB &b) {\n    SB r;\n    if (a.neg == b.neg) { r.neg = a.neg; r.m = addMag(a.m, b.m); }\n    else {\n        int c = cmpMag(a.m, b.m);\n        if (c >= 0) { r.neg = a.neg; r.m = subMag(a.m, b.m); }\n        else { r.neg = b.neg; r.m = subMag(b.m, a.m); }\n    }\n    if (r.m.empty()) r.neg = false;\n    return r;\n}\nSB sbNeg(SB a) { if (!a.m.empty()) a.neg = !a.neg; return a; }\nSB sbMulMag(const SB &a, const Mag &b) {\n    SB r;\n    r.m = mulMag(a.m, b);\n    r.neg = a.neg && !r.m.empty();\n    return r;\n}\nSB sbMulLL(const SB &a, ll v) {\n    SB r = sbMulMag(a, fromU64(v < 0 ? -v : v));\n    if (v < 0 && !r.m.empty()) r.neg = !r.neg;\n    return r;\n}\nSB sbFromMag(const Mag &m) { SB r; r.m = m; return r; }\n\n// 未約分的有理數累加：N/D\nstruct Rat {\n    SB N;\n    Mag D = {1};\n    void add(const SB &n, const Mag &d) {\n        N = sbAdd(sbMulMag(N, d), sbMulMag(n, D));\n        D = mulMag(D, d);\n    }\n};\nstring fmtRat(const SB &N, const Mag &D) {\n    if (N.m.empty()) return \"0/1\";\n    Mag g = gcdMag(N.m, D), q, r, q2;\n    divmod(N.m, g, q, r);\n    divmod(D, g, q2, r);\n    return string(N.neg ? \"-\" : \"\") + toStr(q) + \"/\" + toStr(q2);\n}\nstring fmtU128(u128 a, u128 b) {  // 最簡分數 a/b\n    u128 x = a, y = b;\n    while (y) { u128 t = x % y; x = y; y = t; }\n    if (x == 0) x = 1;\n    return toStr(fromU128(a / x)) + \"/\" + toStr(fromU128(b / x));\n}\n\nvector<u128> elem(const vector<int> &ws, int kmax) {\n    vector<u128> e(kmax + 1, 0);\n    e[0] = 1;\n    for (int w : ws)\n        for (int j = kmax; j >= 1; j--) e[j] += e[j - 1] * (u128)w;\n    return e;\n}\n\nint main() {\n    int n, k;\n    cin >> n >> k;\n    vector<int> w(n), y(n), S(k);\n    for (auto &x : w) cin >> x;\n    for (auto &x : y) cin >> x;\n    for (auto &x : S) { cin >> x; x--; }\n    u128 Z = elem(w, k)[k];\n    vector<u128> a(n);  // a_i = w_i * e_{k-1}(去掉 i)；pi_i = a_i / Z\n    for (int i = 0; i < n; i++) {\n        vector<int> rest;\n        for (int t = 0; t < n; t++) if (t != i) rest.push_back(w[t]);\n        a[i] = (u128)w[i] * elem(rest, k - 1)[k - 1];\n    }\n    // 兩兩的 b_ij = w_i w_j e_{k-2}(去掉 i, j)；只與兩個權重值有關，用 map 快取\n    map<pair<int, int>, u128> bc;\n    auto bOf = [&](int i, int j) -> u128 {\n        if (k == 1) return 0;\n        pair<int, int> key = {min(w[i], w[j]), max(w[i], w[j])};\n        auto it = bc.find(key);\n        if (it != bc.end()) return it->second;\n        vector<int> rest;\n        for (int t = 0; t < n; t++) if (t != i && t != j) rest.push_back(w[t]);\n        u128 v = (u128)w[i] * w[j] * elem(rest, k - 2)[k - 2];\n        bc[key] = v;\n        return v;\n    };\n    cout << \"FIRST\\n\";\n    for (int i = 0; i < n; i++) cout << i + 1 << \" \" << fmtU128(a[i], Z) << \"\\n\";\n    cout << \"SECOND\\n\";\n    for (int i = 0; i < n; i++)\n        for (int j = i + 1; j < n; j++) cout << i + 1 << \" \" << j + 1 << \" \" << fmtU128(bOf(i, j), Z) << \"\\n\";\n    // 依權重值分類：代表元素、全體 y 總和、y 平方和；以及樣本內的總和\n    vector<int> rep(10, -1);\n    vector<ll> Y(10, 0), Y2(10, 0), YS(10, 0), Y2S(10, 0);\n    vector<char> inS(n, 0);\n    for (int i : S) inS[i] = 1;\n    for (int i = 0; i < n; i++) {\n        int u = w[i];\n        if (rep[u] < 0) rep[u] = i;\n        Y[u] += y[i];\n        Y2[u] += (ll)y[i] * y[i];\n        if (inS[i]) { YS[u] += y[i]; Y2S[u] += (ll)y[i] * y[i]; }\n    }\n    Mag magZ = fromU128(Z);\n    // TOTAL H = sum_u YS_u * Z / a_u\n    Rat H, V, U;\n    for (int u = 1; u <= 9; u++) {\n        if (rep[u] < 0 || YS[u] == 0) continue;\n        H.add(sbMulLL(sbFromMag(magZ), YS[u]), fromU128(a[rep[u]]));\n    }\n    // 找各權重值的第二個元素（用於同權重兩兩的 b）\n    vector<int> rep2(10, -1);\n    for (int i = 0; i < n; i++) if (i != rep[w[i]] && rep2[w[i]] < 0) rep2[w[i]] = i;\n    for (int u = 1; u <= 9; u++) {\n        if (rep[u] < 0) continue;\n        Mag au = fromU128(a[rep[u]]);\n        // 對角項：(Z - a_u)/a_u * Y2_u\n        if (Y2[u] != 0) {\n            SB num = sbAdd(sbFromMag(magZ), sbNeg(sbFromMag(au)));\n            V.add(sbMulLL(num, Y2[u]), au);\n        }\n        if (k >= 2 && Y2S[u] != 0) {   // U 對角：Z(Z a - a^2)/a^3 * Y2S\n            SB inner = sbAdd(sbMulMag(sbFromMag(magZ), au), sbNeg(sbFromMag(mulMag(au, au))));\n            SB num = sbMulMag(inner, magZ);\n            U.add(sbMulLL(num, Y2S[u]), mulMag(au, mulMag(au, au)));\n        }\n        for (int v = 1; v <= 9; v++) {\n            if (rep[v] < 0) continue;\n            Mag av = fromU128(a[rep[v]]);\n            int i = rep[u], j = rep[v];\n            if (u == v) {\n                if (rep2[u] < 0) continue;   // 只有一個元素：沒有 i≠j 的配對\n                j = rep2[u];\n            }\n            ll M = (u == v) ? Y[u] * Y[u] - Y2[u] : Y[u] * Y[v];\n            ll MS = (u == v) ? YS[u] * YS[u] - Y2S[u] : YS[u] * YS[v];\n            Mag b = fromU128(bOf(i, j));\n            Mag aa = mulMag(au, av);\n            if (M != 0) {\n                SB num = sbAdd(sbMulMag(sbFromMag(b), magZ), sbNeg(sbFromMag(aa)));   // b Z - a_u a_v\n                V.add(sbMulLL(num, M), aa);\n            }\n            if (k >= 2 && MS != 0) {\n                // Z (Z b - a_u a_v) / (a_u a_v b)\n                SB inner = sbAdd(sbMulMag(sbFromMag(b), magZ), sbNeg(sbFromMag(aa)));\n                SB num = sbMulMag(inner, magZ);\n                U.add(sbMulLL(num, MS), mulMag(aa, b));\n            }\n        }\n    }\n    cout << \"TOTAL \" << fmtRat(H.N, H.D) << \"\\n\";\n    cout << \"VAR \" << fmtRat(V.N, V.D) << \"\\n\";\n    if (k == 1) cout << \"ESTVAR NA\\n\";\n    else cout << \"ESTVAR \" << fmtRat(U.N, U.D) << \"\\n\";\n    return 0;\n}\n"
+  },
+  {
+    "code": "d002",
+    "title": "整欄一起泛化後才判斷哪些群必須隱去",
+    "topic": "search",
+    "level": "medium",
+    "concept": "枚舉所有全域泛化層數，分群檢查 k-匿名與 ℓ-多樣性，再依題目的平手規則取最佳",
+    "goal": "每欄最多 5 種層數，d≤5，總共至多 3125 種方案；對每個方案分群、判定通過與否、計算成本，最後輸出最佳方案與所有群。",
+    "explanation": [
+      "每欄 j 只能選一個層數 g_j∈[0,h_j]，h_j≤4，d≤5，所以整個方案空間至多 5⁵＝3125 種，直接枚舉。對一個方案，把每一列的各欄葉節點往父節點走 g_j 步，得到泛化後的 d 元組，相同的元組成一群。群通過的條件是列數至少 k 且敏感類別不同值至少 ℓ；不通過的群整群隱去，隱去列數總和不可超過 B，否則這個方案不合法。為了避免每次都沿父指標走，先對每個葉節點預先算好往上 0..h_j 步的祖先表。",
+      "合法方案的成本是 cost＝(保留列數)×Σ c_j·g_j ＋ λ×(隱去列數)；注意保留列數也會隨方案改變，所以成本不一定隨泛化層數單調。平手時依序比較成本、隱去列數、g 元組的字典序，只要把候選寫成 (cost, dropped, g) 取最小就自然符合。輸出最佳方案後，重新分群並按泛化元組的字典序（節點 ID 數值比較）列出每群：元組、KEEP 或 DROP、群列數與升序的列編號。範例一兩列葉節點不同、敏感類別不同，原始兩群都不通過又不可隱去，只有泛化到根才合成一群通過，成本 2×1＝2；範例二允許免費隱去兩列，不泛化就隱去兩群，成本 0，比泛化便宜。沒有任何合法方案時輸出 IMPOSSIBLE。"
+    ],
+    "complexity": "O(Π(h_j+1) × n × d)，最壞約 3125×60×5＝94 萬次元組運算；空間 O(n·d)。",
+    "pitfall": "成本裡的「保留列數」是 n−隱去列數，會隨方案變，不能只比泛化層數；平手規則要依序比較成本、隱去列數、g 的字典序；通過條件是兩個都要滿足（列數≥k 且敏感類別數≥ℓ）；不同欄的相同編號不是同一個分類，元組比較只是逐欄比數字。群的輸出要照元組字典序，列編號從 1 開始升序。",
+    "sampleInput": "2 1 2 2 0 10\n1\n3 1\n0 1 1\n2 1\n3 2\n",
+    "sampleOutput": "BEST 2 0\nLEVELS 1\nGROUPS 1\n1 KEEP 2 1 2\n",
+    "traceLabel": "依範例一比較兩個泛化方案",
+    "trace": [
+      {
+        "title": "步驟 1：g=0（不泛化）",
+        "description": "兩列葉節點 2、3 各成一群，大小 1<k=2，兩群都不通過，要隱去 2 列，但 B=0，方案不合法。",
+        "cells": [
+          "群{2}:1列",
+          "群{3}:1列"
+        ],
+        "active": [
+          0,
+          1
+        ],
+        "variables": [
+          [
+            "g",
+            "0"
+          ],
+          [
+            "隱去列數",
+            "2 > B=0"
+          ]
+        ]
+      },
+      {
+        "title": "步驟 2：g=1（泛化到根）",
+        "description": "兩列都走到根 1，合成一群，大小 2≥k，敏感類別 {1,2} 共 2 種≥ℓ，通過，隱去 0 列。",
+        "cells": [
+          "群{1}:2列",
+          "KEEP"
+        ],
+        "active": [
+          0
+        ],
+        "variables": [
+          [
+            "g",
+            "1"
+          ],
+          [
+            "隱去列數",
+            "0"
+          ]
+        ]
+      },
+      {
+        "title": "步驟 3：計算成本",
+        "description": "保留列數 2，Σ c_j g_j＝1，成本＝2×1＋10×0＝2。",
+        "cells": [
+          "cost=2"
+        ],
+        "active": [
+          0
+        ],
+        "variables": [
+          [
+            "BEST",
+            "2 0"
+          ]
+        ]
+      },
+      {
+        "title": "步驟 4：輸出",
+        "description": "BEST 2 0、LEVELS 1、GROUPS 1，群為「1 KEEP 2 1 2」。",
+        "cells": [
+          "BEST 2 0",
+          "LEVELS 1",
+          "GROUPS 1"
+        ],
+        "active": [
+          0,
+          1,
+          2
+        ],
+        "variables": [
+          [
+            "群",
+            "1 KEEP 2 1 2"
+          ]
+        ]
+      }
+    ],
+    "python": "import sys\nfrom itertools import product\n\n\ndef main():\n    data = sys.stdin.read().split()\n    pos = 0\n\n    def nxt():\n        nonlocal pos\n        pos += 1\n        return int(data[pos - 1])\n\n    n, d, k, ell, B, lam = (nxt() for _ in range(6))\n    c = [nxt() for _ in range(d)]\n    parents, heights = [], []\n    for j in range(d):\n        T, h = nxt(), nxt()\n        parents.append([0] + [nxt() for _ in range(T)])   # parents[j][node]\n        heights.append(h)\n    rows = []\n    for _ in range(n):\n        leaves = [nxt() for _ in range(d)]\n        rows.append((leaves, nxt()))\n    # anc[j][leaf][g]：該欄葉節點往上走 g 步的節點\n    anc = []\n    for j in range(d):\n        table = {}\n        for leaf in set(r[0][j] for r in rows):\n            chain = [leaf]\n            for _ in range(heights[j]):\n                chain.append(parents[j][chain[-1]])\n            table[leaf] = chain\n        anc.append(table)\n\n    def make_groups(g):\n        groups = {}\n        for idx, (leaves, _) in enumerate(rows):\n            key = tuple(anc[j][leaves[j]][g[j]] for j in range(d))\n            groups.setdefault(key, []).append(idx)\n        return groups\n\n    def passes(members):\n        return len(members) >= k and len({rows[i][1] for i in members}) >= ell\n\n    best = None\n    for g in product(*[range(h + 1) for h in heights]):\n        groups = make_groups(g)\n        dropped = sum(len(m) for m in groups.values() if not passes(m))\n        if dropped > B:\n            continue\n        cost = (n - dropped) * sum(c[j] * g[j] for j in range(d)) + lam * dropped\n        cand = (cost, dropped, g)               # 平手：隱去少者，再取 g 字典序小者\n        if best is None or cand < best:\n            best = cand\n    if best is None:\n        print(\"IMPOSSIBLE\")\n        return\n    cost, dropped, g = best\n    groups = make_groups(g)\n    print(\"BEST\", cost, dropped)\n    print(\"LEVELS\", *g)\n    print(\"GROUPS\", len(groups))\n    for key in sorted(groups):\n        m = groups[key]\n        print(*key, \"KEEP\" if passes(m) else \"DROP\", len(m), *[i + 1 for i in m])\n\n\nmain()\n",
+    "cpp": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    int n, d, k, ell, B;\n    long long lam;\n    cin >> n >> d >> k >> ell >> B >> lam;\n    vector<int> c(d);\n    for (auto &x : c) cin >> x;\n    vector<vector<int>> par(d);\n    vector<int> hgt(d);\n    for (int j = 0; j < d; j++) {\n        int T;\n        cin >> T >> hgt[j];\n        par[j].assign(T + 1, 0);\n        for (int i = 1; i <= T; i++) cin >> par[j][i];\n    }\n    vector<vector<int>> leaf(n, vector<int>(d));\n    vector<int> sens(n);\n    for (int i = 0; i < n; i++) {\n        for (int j = 0; j < d; j++) cin >> leaf[i][j];\n        cin >> sens[i];\n    }\n    auto up = [&](int j, int node, int g) {\n        while (g--) node = par[j][node];\n        return node;\n    };\n    auto makeGroups = [&](const vector<int> &g) {\n        map<vector<int>, vector<int>> groups;\n        for (int i = 0; i < n; i++) {\n            vector<int> key(d);\n            for (int j = 0; j < d; j++) key[j] = up(j, leaf[i][j], g[j]);\n            groups[key].push_back(i);\n        }\n        return groups;\n    };\n    auto passes = [&](const vector<int> &m) {\n        if ((int)m.size() < k) return false;\n        set<int> s;\n        for (int i : m) s.insert(sens[i]);\n        return (int)s.size() >= ell;\n    };\n    bool found = false;\n    long long bestCost = 0;\n    int bestDropped = 0;\n    vector<int> bestG;\n    vector<int> g(d, 0);\n    while (true) {  // 枚舉所有 g tuple（字典序遞增）\n        auto groups = makeGroups(g);\n        int dropped = 0;\n        for (auto &kv : groups)\n            if (!passes(kv.second)) dropped += kv.second.size();\n        if (dropped <= B) {\n            long long s = 0;\n            for (int j = 0; j < d; j++) s += (long long)c[j] * g[j];\n            long long cost = (long long)(n - dropped) * s + lam * dropped;\n            if (!found || cost < bestCost || (cost == bestCost && dropped < bestDropped)) {\n                found = true;\n                bestCost = cost;\n                bestDropped = dropped;\n                bestG = g;\n            }\n        }\n        int j = d - 1;\n        while (j >= 0 && g[j] == hgt[j]) { g[j] = 0; j--; }\n        if (j < 0) break;\n        g[j]++;\n    }\n    if (!found) { cout << \"IMPOSSIBLE\\n\"; return 0; }\n    cout << \"BEST \" << bestCost << \" \" << bestDropped << \"\\n\";\n    cout << \"LEVELS\";\n    for (int x : bestG) cout << \" \" << x;\n    cout << \"\\n\";\n    auto groups = makeGroups(bestG);\n    cout << \"GROUPS \" << groups.size() << \"\\n\";\n    for (auto &kv : groups) {\n        for (int x : kv.first) cout << x << \" \";\n        cout << (passes(kv.second) ? \"KEEP\" : \"DROP\") << \" \" << kv.second.size();\n        for (int i : kv.second) cout << \" \" << i + 1;\n        cout << \"\\n\";\n    }\n    return 0;\n}\n"
+  },
+  {
+    "code": "d003",
+    "title": "小棋盤王車對王的強制將死距離",
+    "topic": "search",
+    "level": "hard",
+    "concept": "兩人博弈的逆向分析（retrograde analysis）：由將死局面往回推出最短強制將死步數",
+    "goal": "把所有（走子方、白王、白車、黑王）局面列成圖，從將死局面開始逐層倒推「白方一步到達勝局」與「黑方所有步都輸」，其餘局面都是和棋。",
+    "explanation": [
+      "棋盤最大 4×4，局面（誰走、三顆棋子的位置）總共不到 1 萬個，可以全部列舉並預先算好每個局面的合法步。先分別寫好黑方與白方的合法走法：黑王走八鄰格，不能踩白王、不能和白王相鄰、不能走進車攻擊的格（車的射線只被白王擋住，黑王自己不擋，所以黑王沿射線退後仍然被攻擊）；黑王若能合法吃車（吃完不與白王相鄰），這步通向 DRAW。白方的王走八鄰格不能踩子、不能與黑王相鄰；車沿行列走任意步，不可穿過或踩上任何王。黑方無步可走時，若被車將軍即為將死（距離 0），否則是無子可動的 stalemate，視為和棋。",
+      "再逐層倒推：令 dist 表示「白方強制將死所需半步數」。第 p 層（p 為奇數）時，輪白走的局面只要有一步通向距離為 p−1 的黑走局面，就是 WIN p；p 為偶數時，輪黑走的局面只有在「有合法步、不能吃車、且所有後繼都已確定是勝局」時才是 WIN，距離為後繼最大值加一（黑方盡量拖延）。沒有新增局面時停止，剩下沒被標記的局面都是 DRAW（包含可無限循環的局面）。輸出時，WIN 局面列出所有達成最優距離的第一步（白取後繼距離 D−1、黑也取最大的後繼 D−1），DRAW 局面列出所有仍能保證和棋的步（含吃車）；步按棋子字母 K 再 R、目的列、行排序。範例一黑王被車將軍且所有鄰格不可走，直接 WIN 0；範例二黑王可吃車，局面是 DRAW，只有吃車這一步還能保住和棋。"
+    ],
+    "complexity": "局面數 2×16³＝8192，每層掃描一次，至多約三十層，每個局面最多十幾步，總運算在百萬等級。",
+    "pitfall": "車的射線只被白王擋住：黑王本身不擋射線，所以黑王沿射線「遠離」車的方向走仍會被將軍；被將軍的局面不能直接當作將死，必須確認黑方真的沒有合法步（包含吃車）。吃車後直接是 DRAW。白走局面的輸入保證黑王沒有被將軍，內部也只生成這種局面；只靠「路徑重複」判 DRAW 是錯的，必須用逆向分析確認所有走法。",
+    "sampleInput": "3 1\nB 3 2 1 3 1 1\n",
+    "sampleOutput": "QUERY 1 WIN 0\nMOVES 0\n",
+    "traceLabel": "依範例二追蹤吃車逃生",
+    "trace": [
+      {
+        "title": "步驟 1：局面",
+        "description": "3×3：白王 (3,3)、白車 (1,2)、黑王 (1,1)，輪黑走。黑王與車相鄰。",
+        "cells": [
+          "WK(3,3)",
+          "WR(1,2)",
+          "BK(1,1)"
+        ],
+        "active": [
+          2
+        ],
+        "variables": [
+          [
+            "走子方",
+            "黑"
+          ],
+          [
+            "N",
+            "3"
+          ]
+        ]
+      },
+      {
+        "title": "步驟 2：黑方合法步",
+        "description": "黑王可去 (1,2) 吃車（不與白王相鄰，合法），或去 (2,1)（不在車攻擊線上）；(2,2) 與白王相鄰不可走。",
+        "cells": [
+          "吃車 (1,2)",
+          "走 (2,1)"
+        ],
+        "active": [
+          0,
+          1
+        ],
+        "variables": [
+          [
+            "合法步",
+            "2"
+          ]
+        ]
+      },
+      {
+        "title": "步驟 3：評價後繼",
+        "description": "吃車直接和棋；走 (2,1) 後白方可以強制將死，所以對黑方是敗局，不是保證和棋的步。",
+        "cells": [
+          "吃車:DRAW",
+          "(2,1):WIN"
+        ],
+        "active": [
+          0
+        ],
+        "variables": [
+          [
+            "局面",
+            "DRAW"
+          ]
+        ]
+      },
+      {
+        "title": "步驟 4：輸出",
+        "description": "輸出 QUERY 1 DRAW，MOVES 1，唯一的最優步是「K 1 2」。",
+        "cells": [
+          "QUERY 1 DRAW",
+          "MOVES 1",
+          "K 1 2"
+        ],
+        "active": [
+          0,
+          1,
+          2
+        ],
+        "variables": [
+          [
+            "答案",
+            "DRAW，吃車"
+          ]
+        ]
+      }
+    ],
+    "python": "import sys\n\n\ndef main():\n    data = sys.stdin.read().split()\n    N, Q = int(data[0]), int(data[1])\n    S = N * N\n\n    def rc(s):\n        return divmod(s, N)\n\n    def adjacent(a, b):\n        ar, ac = rc(a)\n        br, bc = rc(b)\n        return a != b and abs(ar - br) <= 1 and abs(ac - bc) <= 1\n\n    nbrs = [[t for t in range(S) if adjacent(s, t)] for s in range(S)]\n    DIRS = [(1, 0), (-1, 0), (0, 1), (0, -1)]\n\n    def attacked(wr, wk):\n        # 車的攻擊格：沿四個方向延伸，只有白王會擋住射線（黑王不擋）\n        res = set()\n        r, c = rc(wr)\n        for dr, dc in DIRS:\n            rr, cc = r + dr, c + dc\n            while 0 <= rr < N and 0 <= cc < N:\n                s = rr * N + cc\n                if s == wk:\n                    break\n                res.add(s)\n                rr += dr\n                cc += dc\n        return res\n\n    def black_moves(wk, wr, bk):\n        att = attacked(wr, wk)\n        out = []\n        for t in nbrs[bk]:\n            if t == wk or adjacent(t, wk):\n                continue\n            if t == wr:\n                out.append((\"K\", t, None))        # 合法吃車：DRAW\n            elif t not in att:\n                out.append((\"K\", t, (0, wk, wr, t)))\n        return out, bk in att\n\n    def white_moves(wk, wr, bk):\n        out = []\n        for t in nbrs[wk]:\n            if t != wr and t != bk and not adjacent(t, bk):\n                out.append((\"K\", t, (1, t, wr, bk)))\n        r, c = rc(wr)\n        for dr, dc in DIRS:\n            rr, cc = r + dr, c + dc\n            while 0 <= rr < N and 0 <= cc < N:\n                s = rr * N + cc\n                if s == wk or s == bk:\n                    break                          # 不可穿過也不可踩到任一個王\n                out.append((\"R\", s, (1, wk, s, bk)))\n                rr += dr\n                cc += dc\n        return out\n\n    # 列出所有合法局面（side：0 黑走、1 白走；為了簡潔，下面統一 side=1 表示白走）\n    moves = {}\n    checks = {}\n    states = []\n    for wk in range(S):\n        for wr in range(S):\n            for bk in range(S):\n                if len({wk, wr, bk}) < 3 or adjacent(wk, bk):\n                    continue\n                bm, chk = black_moves(wk, wr, bk)\n                moves[(0, wk, wr, bk)] = bm\n                checks[(0, wk, wr, bk)] = chk\n                states.append((0, wk, wr, bk))\n                if not chk:\n                    moves[(1, wk, wr, bk)] = white_moves(wk, wr, bk)\n                    states.append((1, wk, wr, bk))\n    # side=0 黑走、side=1 白走。後繼的 side 已在上面標好：黑走完變白走(1)，白走完變黑走(0)\n    # 修正：black_moves 產生的後繼應為白走狀態 (1,...)，white_moves 的後繼為黑走 (0,...)\n    for key in list(moves):\n        side = key[0]\n        fixed = []\n        for piece, dest, succ in moves[key]:\n            if succ is not None:\n                succ = (1 - side, succ[1], succ[2], succ[3])\n            fixed.append((piece, dest, succ))\n        moves[key] = fixed\n\n    dist = {}\n    for st in states:\n        if st[0] == 0 and not moves[st] and checks[st]:\n            dist[st] = 0                          # 將死\n    p = 1\n    while True:\n        new = {}\n        for st in states:\n            if st in dist:\n                continue\n            if st[0] == 1 and p % 2 == 1:         # 白走：有一步能到距離 p-1 的黑走局面\n                if any(s in dist and dist[s] == p - 1 for _, _, s in moves[st]):\n                    new[st] = p\n            elif st[0] == 0 and p % 2 == 0:       # 黑走：所有步都輸，且不能吃車\n                mv = moves[st]\n                if mv and all(s is not None and s in dist for _, _, s in mv):\n                    new[st] = max(dist[s] for _, _, s in mv) + 1\n        if not new:\n            break\n        dist.update(new)\n        p += 1\n\n    out = []\n    ptr = 2\n    for q in range(1, Q + 1):\n        side = 1 if data[ptr] == \"W\" else 0\n        vals = [int(x) - 1 for x in data[ptr + 1:ptr + 7]]\n        ptr += 7\n        wk, wr, bk = vals[0] * N + vals[1], vals[2] * N + vals[3], vals[4] * N + vals[5]\n        st = (side, wk, wr, bk)\n        mv = moves[st]\n        if st in dist:\n            D = dist[st]\n            out.append(f\"QUERY {q} WIN {D}\")\n            best = [m for m in mv if m[2] in dist and dist[m[2]] == D - 1] if D > 0 else []\n        else:\n            out.append(f\"QUERY {q} DRAW\")\n            best = [m for m in mv if m[2] is None or m[2] not in dist]\n        best.sort(key=lambda m: (m[0], rc(m[1])))\n        out.append(f\"MOVES {len(best)}\")\n        for piece, dest, _ in best:\n            r, c = rc(dest)\n            out.append(f\"{piece} {r + 1} {c + 1}\")\n    print(\"\\n\".join(out))\n\n\nmain()\n",
+    "cpp": "#include <bits/stdc++.h>\nusing namespace std;\n\nint N, S;\nstruct Mv { char piece; int dest; int succ; };  // succ = -1 表示黑王吃車（DRAW）\nint R(int s) { return s / N; }\nint Cc(int s) { return s % N; }\nbool adj(int a, int b) { return a != b && abs(R(a) - R(b)) <= 1 && abs(Cc(a) - Cc(b)) <= 1; }\nint sid(int side, int wk, int wr, int bk) { return ((side * S + wk) * S + wr) * S + bk; }  // side 0 黑走、1 白走\nconst int DR[4] = {1, -1, 0, 0}, DC[4] = {0, 0, 1, -1};\nvector<int> nb[16];\n\n// 車攻擊的格子：只有白王擋射線\nvoid attacked(int wr, int wk, vector<char> &att) {\n    att.assign(S, 0);\n    for (int d = 0; d < 4; d++) {\n        int r = R(wr) + DR[d], c = Cc(wr) + DC[d];\n        while (r >= 0 && r < N && c >= 0 && c < N) {\n            int s = r * N + c;\n            if (s == wk) break;\n            att[s] = 1;\n            r += DR[d];\n            c += DC[d];\n        }\n    }\n}\n\nvector<Mv> genMoves(int side, int wk, int wr, int bk, bool &check) {\n    vector<Mv> out;\n    check = false;\n    if (side == 0) {  // 黑走\n        vector<char> att;\n        attacked(wr, wk, att);\n        check = att[bk];\n        for (int t : nb[bk]) {\n            if (t == wk || adj(t, wk)) continue;\n            if (t == wr) out.push_back({'K', t, -1});\n            else if (!att[t]) out.push_back({'K', t, sid(1, wk, wr, t)});\n        }\n    } else {  // 白走\n        for (int t : nb[wk])\n            if (t != wr && t != bk && !adj(t, bk)) out.push_back({'K', t, sid(0, t, wr, bk)});\n        for (int d = 0; d < 4; d++) {\n            int r = R(wr) + DR[d], c = Cc(wr) + DC[d];\n            while (r >= 0 && r < N && c >= 0 && c < N) {\n                int s = r * N + c;\n                if (s == wk || s == bk) break;  // 不可穿過、不可踩王\n                out.push_back({'R', s, sid(0, wk, s, bk)});\n                r += DR[d];\n                c += DC[d];\n            }\n        }\n    }\n    return out;\n}\n\nint main() {\n    int Q;\n    cin >> N >> Q;\n    S = N * N;\n    for (int s = 0; s < S; s++)\n        for (int t = 0; t < S; t++)\n            if (adj(s, t)) nb[s].push_back(t);\n    int total = 2 * S * S * S;\n    vector<vector<Mv>> moves(total);\n    vector<char> valid(total, 0), chk(total, 0);\n    for (int wk = 0; wk < S; wk++)\n        for (int wr = 0; wr < S; wr++)\n            for (int bk = 0; bk < S; bk++) {\n                if (wk == wr || wk == bk || wr == bk || adj(wk, bk)) continue;\n                bool c;\n                int b = sid(0, wk, wr, bk);\n                moves[b] = genMoves(0, wk, wr, bk, c);\n                valid[b] = 1;\n                chk[b] = c;\n                if (!c) {  // 白走局面要求黑王未被將軍\n                    int w = sid(1, wk, wr, bk);\n                    bool dummy;\n                    moves[w] = genMoves(1, wk, wr, bk, dummy);\n                    valid[w] = 1;\n                }\n            }\n    vector<int> dist(total, -1);\n    for (int s = 0; s < total; s++)\n        if (valid[s] && s < total / 2 && moves[s].empty() && chk[s]) dist[s] = 0;  // 將死\n    for (int p = 1;; p++) {\n        vector<pair<int, int>> upd;\n        for (int s = 0; s < total; s++) {\n            if (!valid[s] || dist[s] >= 0) continue;\n            bool white = s >= total / 2;\n            if (white && p % 2 == 1) {\n                for (auto &m : moves[s])\n                    if (dist[m.succ] == p - 1) { upd.push_back({s, p}); break; }\n            } else if (!white && p % 2 == 0) {\n                if (moves[s].empty()) continue;\n                bool all = true;\n                int mx = 0;\n                for (auto &m : moves[s]) {\n                    if (m.succ < 0 || dist[m.succ] < 0) { all = false; break; }\n                    mx = max(mx, dist[m.succ]);\n                }\n                if (all) upd.push_back({s, mx + 1});\n            }\n        }\n        if (upd.empty()) break;\n        for (auto &u : upd) dist[u.first] = u.second;\n    }\n    for (int q = 1; q <= Q; q++) {\n        char sd;\n        int a[6];\n        cin >> sd;\n        for (int i = 0; i < 6; i++) { cin >> a[i]; a[i]--; }\n        int side = sd == 'W' ? 1 : 0;\n        int wk = a[0] * N + a[1], wr = a[2] * N + a[3], bk = a[4] * N + a[5];\n        int st = sid(side, wk, wr, bk);\n        vector<Mv> best;\n        if (dist[st] >= 0) {\n            int D = dist[st];\n            cout << \"QUERY \" << q << \" WIN \" << D << \"\\n\";\n            if (D > 0)\n                for (auto &m : moves[st])\n                    if (m.succ >= 0 && dist[m.succ] == D - 1) best.push_back(m);\n        } else {\n            cout << \"QUERY \" << q << \" DRAW\\n\";\n            for (auto &m : moves[st])\n                if (m.succ < 0 || dist[m.succ] < 0) best.push_back(m);\n        }\n        sort(best.begin(), best.end(), [](const Mv &x, const Mv &y) {\n            if (x.piece != y.piece) return x.piece < y.piece;\n            return x.dest < y.dest;\n        });\n        cout << \"MOVES \" << best.size() << \"\\n\";\n        for (auto &m : best) cout << m.piece << \" \" << R(m.dest) + 1 << \" \" << Cc(m.dest) + 1 << \"\\n\";\n    }\n    return 0;\n}\n"
+  },
+  {
+    "code": "d004",
+    "title": "先除掉質數冪再把座標取模的進位環",
+    "topic": "number-theory",
+    "level": "hard",
+    "concept": "Witt 向量的幽靈分量公式：逐項求 s_n，並用 Teichmüller 映射把整數與座標互換",
+    "goal": "照題目給的 W_n 公式逐項算出和與積的座標（暫存整數 s_n 不能先取模），反元素用枚舉，image 用 Teichmüller 代表元。",
+    "explanation": [
+      "題目把加法與乘法定義成「幽靈分量」：W_n(a)＝Σ_{i≤n} p^i·a_i^(p^(n−i))。要算 a+b，就依 n＝0,1,…,L−1 解出 s_n，使 W_n(s)＝W_n(a)＋W_n(b)，也就是 s_n＝[W_n(a)＋W_n(b)−Σ_{i<n} p^i·s_i^(p^(n−i))]／p^n。這個除法一定整除，而且右邊用的 s_i 必須是尚未取模的整數（Python 直接用大整數），全部算完才對每個 s_i 取 mod p；乘法只是把 W_n(a)＋W_n(b) 換成 W_n(a)·W_n(b)。範例一 p=2：s_0=1+1=2，s_1=[(1)+(1)−2²]/2=−1，取模得 (0,1)。",
+      "加法逆與乘法逆唯一，座標組合只有 p^L≤625 種，直接枚舉每個候選 c，檢查 a+c 是否等於零元素、a×c 是否等於 (1,0,…)；a_0=0 時沒有乘法逆，輸出 NONUNIT。IMAGE 要用 Teichmüller 代表元：Teich(u) 是模 p^L 下唯一滿足 z≡u (mod p)、z^p≡z 的整數，可用 u^(p^(L−1)) mod p^L 算出（p=3 時 Teich(2)=8，而不是 2）；image(a)＝Σ p^i·Teich(a_i) mod p^L。這是環同構，所以我們也能用它獨立驗證加法與乘法的結果。C++ 版本不需要大整數：因為 s_i^(p^(n−i)) 只需要 mod p^(n+1−i) 的精度，而它只取決於 s_i mod p，所以整個計算可以放在模 p^L 下進行。"
+    ],
+    "complexity": "每次加減乘為 O(L²) 次冪運算；枚舉反元素最多 p^L≤625 組，整體遠小於 1 毫秒量級。",
+    "pitfall": "s_n 的遞推中，被減去的 p^i·s_i^(p^(n−i)) 必須用 s_i 的精確整數（或至少 mod p 後保持足夠精度），絕不能把 s_i 先當成座標取模後用在別處；Teichmüller 代表元不是座標本身，p=3 時 2 要換成 8；a_0=0 的元素沒有乘法逆，要輸出 INV NONUNIT；IMAGE 的和不是把座標當 p 進位數字。",
+    "sampleInput": "2 2\n1 0\n1 0\n",
+    "sampleOutput": "ADD 0 1\nMUL 1 0\nNEG 1 1\nINV 1 0\nIMAGE 1 1\n",
+    "traceLabel": "依範例一（p=2, L=2）追蹤 (1,0)+(1,0)",
+    "trace": [
+      {
+        "title": "步驟 1：s_0",
+        "description": "W_0(a)=1，W_0(b)=1，s_0=(1+1)/2^0=2，取模前保留 2。",
+        "cells": [
+          "s_0=2"
+        ],
+        "active": [
+          0
+        ],
+        "variables": [
+          [
+            "p",
+            "2"
+          ],
+          [
+            "L",
+            "2"
+          ]
+        ]
+      },
+      {
+        "title": "步驟 2：s_1",
+        "description": "W_1(a)=1²+2·0=1，W_1(b)=1；s_1=[W_1(a)+W_1(b)−s_0²]/2=(1+1−4)/2=−1。",
+        "cells": [
+          "s_0=2",
+          "s_1=-1"
+        ],
+        "active": [
+          1
+        ],
+        "variables": [
+          [
+            "分子",
+            "-2"
+          ],
+          [
+            "除以",
+            "2"
+          ]
+        ]
+      },
+      {
+        "title": "步驟 3：取模",
+        "description": "全部算完再取 mod 2：s_0→0，s_1→1，得 ADD＝(0,1)。",
+        "cells": [
+          "0",
+          "1"
+        ],
+        "active": [
+          0,
+          1
+        ],
+        "variables": [
+          [
+            "ADD",
+            "0 1"
+          ]
+        ]
+      },
+      {
+        "title": "步驟 4：其他輸出",
+        "description": "乘法為 (1,0)，加法逆 (1,1)，乘法逆 (1,0)，Teich(1)=1，兩個 IMAGE 都是 1。",
+        "cells": [
+          "MUL 1 0",
+          "NEG 1 1",
+          "INV 1 0",
+          "IMAGE 1 1"
+        ],
+        "active": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "variables": [
+          [
+            "答案",
+            "見輸出"
+          ]
+        ]
+      }
+    ],
+    "python": "import sys\nfrom itertools import product\n\n\ndef witt(p, L, a, b, mul):\n    # 依題目的幽靈分量公式逐項求 s_n，全程使用精確整數，最後才取模\n    def W(vec, n):\n        return sum(p ** i * vec[i] ** (p ** (n - i)) for i in range(n + 1))\n\n    s = []\n    for n in range(L):\n        left = W(a, n) * W(b, n) if mul else W(a, n) + W(b, n)\n        num = left - sum(p ** i * s[i] ** (p ** (n - i)) for i in range(n))\n        s.append(num // p ** n)          # 一定整除\n    return tuple(x % p for x in s)\n\n\ndef main():\n    data = sys.stdin.read().split()\n    p, L = int(data[0]), int(data[1])\n    a = tuple(int(t) for t in data[2:2 + L])\n    b = tuple(int(t) for t in data[2 + L:2 + 2 * L])\n    zero = (0,) * L\n    one = (1,) + (0,) * (L - 1)\n    add = witt(p, L, a, b, False)\n    mul = witt(p, L, a, b, True)\n    neg = next(c for c in product(range(p), repeat=L) if witt(p, L, a, c, False) == zero)\n    if a[0] == 0:\n        inv = None\n    else:\n        inv = next(c for c in product(range(p), repeat=L) if witt(p, L, a, c, True) == one)\n    mod = p ** L\n\n    def image(v):\n        # Teichmüller 代表元：u^(p^(L-1)) mod p^L\n        return sum(p ** i * pow(v[i], p ** (L - 1), mod) for i in range(L)) % mod\n\n    print(\"ADD\", *add)\n    print(\"MUL\", *mul)\n    print(\"NEG\", *neg)\n    print(\"INV\", *inv) if inv else print(\"INV NONUNIT\")\n    print(\"IMAGE\", image(a), image(b))\n\n\nmain()\n",
+    "cpp": "#include <bits/stdc++.h>\nusing namespace std;\ntypedef long long ll;\n\nint p, L;\nll M;  // p^L\n\nll mpow(ll b, ll e) {\n    ll r = 1 % M;\n    b %= M;\n    while (e) {\n        if (e & 1) r = r * b % M;\n        b = b * b % M;\n        e >>= 1;\n    }\n    return r;\n}\nll ipow(ll b, int e) {\n    ll r = 1;\n    while (e--) r *= b;\n    return r;\n}\n\n// 幽靈分量 W_n 對 p^L 取模\nll W(const vector<int> &v, int n) {\n    ll s = 0;\n    for (int i = 0; i <= n; i++) s = (s + ipow(p, i) * mpow(v[i], ipow(p, n - i))) % M;\n    return s;\n}\n\n// 只需要保留 s_i 對 p 的餘數：p^i * s_i^(p^(n-i)) 在 mod p^(n+1) 下只取決於 s_i mod p\nvector<int> witt(const vector<int> &a, const vector<int> &b, bool mul) {\n    vector<int> s(L);\n    for (int n = 0; n < L; n++) {\n        ll left = mul ? W(a, n) * W(b, n) % M : (W(a, n) + W(b, n)) % M;\n        ll num = left;\n        for (int i = 0; i < n; i++) num = ((num - ipow(p, i) * mpow(s[i], ipow(p, n - i))) % M + M) % M;\n        s[n] = (int)((num / ipow(p, n)) % p);  // num 必為 p^n 的倍數\n    }\n    return s;\n}\n\nint main() {\n    cin >> p >> L;\n    M = ipow(p, L);\n    vector<int> a(L), b(L);\n    for (auto &x : a) cin >> x;\n    for (auto &x : b) cin >> x;\n    vector<int> zero(L, 0), one(L, 0);\n    one[0] = 1;\n    auto add = witt(a, b, false), mul = witt(a, b, true);\n    vector<int> neg, inv;\n    bool hasInv = false;\n    int total = (int)M;\n    for (int code = 0; code < total; code++) {  // 枚舉所有座標組合\n        vector<int> c(L);\n        int t = code;\n        for (int i = L - 1; i >= 0; i--) { c[i] = t % p; t /= p; }\n        if (neg.empty() && witt(a, c, false) == zero) neg = c;\n        if (!hasInv && a[0] != 0 && witt(a, c, true) == one) { inv = c; hasInv = true; }\n    }\n    auto pr = [&](const char *name, const vector<int> &v) {\n        cout << name;\n        for (int x : v) cout << \" \" << x;\n        cout << \"\\n\";\n    };\n    pr(\"ADD\", add);\n    pr(\"MUL\", mul);\n    pr(\"NEG\", neg);\n    if (hasInv) pr(\"INV\", inv);\n    else cout << \"INV NONUNIT\\n\";\n    auto image = [&](const vector<int> &v) {\n        ll r = 0;\n        for (int i = 0; i < L; i++) r = (r + ipow(p, i) * mpow(v[i], ipow(p, L - 1))) % M;\n        return r;\n    };\n    cout << \"IMAGE \" << image(a) << \" \" << image(b) << \"\\n\";\n    return 0;\n}\n"
+  },
+  {
+    "code": "d006",
+    "title": "從游標終點找回製表寬度",
+    "topic": "simulation",
+    "level": "easy",
+    "concept": "枚舉寬度 w，逐份紀錄模擬游標並比對終點",
+    "goal": "寬度範圍只有 2000：對每個候選 w 重播所有紀錄，只要有一份終點不符就淘汰。",
+    "explanation": [
+      "每份紀錄只涉及兩種動作：'.' 讓游標加一；'T' 把游標移到嚴格大於目前位置的最小 w 的倍數，也就是 (floor(x/w)+1)×w，即使游標已經在 w 的倍數上也必須往右移。對固定的 w，游標位置完全由這兩個規則決定，所以只要重播字串就能得到終點。W 最多 2000，所有字串總長至多 5000，直接枚舉每個 w 並逐份驗證，最壞約 1000 萬次基本動作，C++ 很快；Python 先把連續的點壓縮成一個整數，並在第一份不符時就淘汰這個 w，通常遠少於最壞情形。",
+      "範例一 W=6：記錄 .T. 與 TT。寬度 4 時，.T. 的位置依序是 1、4、5，終點 5 符合；TT 依序 4、8，終點 8 符合，所以 4 可行；其他寬度中，TT 的終點是 2w，只有 w=4 滿足 2w=8。故輸出 1 4。範例二兩份紀錄都沒有 T，不論寬度終點都等於點數，1..5 全都可行，個數 5、總和 15。觀測不保證相容，沒有可行寬度時輸出 0 0。"
+    ],
+    "complexity": "O(W × 全部字串長度)，最壞約 2000×5000＝1000 萬次；Python 因壓縮連續點與提早淘汰，實測遠快於此。",
+    "pitfall": "T 一定要移動：即使位置已經是 w 的倍數也要走到下一個倍數，所以是 (x//w+1)*w，不是向上取整；p 可達 10⁷ 但位置不會超過 5000×2000，因此用 32 位元也足夠，但 C++ 建議用 64 位元。若輸入的 s 含有 T 與點混雜，壓縮連續點時要在遇到 T 時先結算前面的點。",
+    "sampleInput": "2 6\n.T. 5\nTT 8\n",
+    "sampleOutput": "1 4\n",
+    "traceLabel": "依範例一（寬度 4）追蹤兩份紀錄",
+    "trace": [
+      {
+        "title": "步驟 1：.T. 的第一步",
+        "description": "起點 0，'.' 使位置變 1。",
+        "cells": [
+          ".",
+          "T",
+          "."
+        ],
+        "active": [
+          0
+        ],
+        "variables": [
+          [
+            "w",
+            "4"
+          ],
+          [
+            "位置",
+            "1"
+          ]
+        ]
+      },
+      {
+        "title": "步驟 2：T",
+        "description": "位置 1 的下一個 4 的倍數是 (1//4+1)×4=4。",
+        "cells": [
+          ".",
+          "T",
+          "."
+        ],
+        "active": [
+          1
+        ],
+        "variables": [
+          [
+            "w",
+            "4"
+          ],
+          [
+            "位置",
+            "4"
+          ]
+        ]
+      },
+      {
+        "title": "步驟 3：最後的 '.'",
+        "description": "位置 5，等於觀測 5，第一份紀錄符合。",
+        "cells": [
+          ".",
+          "T",
+          "."
+        ],
+        "active": [
+          2
+        ],
+        "variables": [
+          [
+            "w",
+            "4"
+          ],
+          [
+            "位置",
+            "5"
+          ]
+        ]
+      },
+      {
+        "title": "步驟 4：TT",
+        "description": "0→4→8，終點 8 等於觀測 8；其他寬度 w 的 TT 終點是 2w，只有 w=4 符合，輸出 1 4。",
+        "cells": [
+          "T",
+          "T"
+        ],
+        "active": [
+          0,
+          1
+        ],
+        "variables": [
+          [
+            "終點",
+            "8"
+          ],
+          [
+            "答案",
+            "1 4"
+          ]
+        ]
+      }
+    ],
+    "python": "import sys\n\n\ndef main():\n    data = sys.stdin.read().split()\n    n, W = int(data[0]), int(data[1])\n    records = []\n    for i in range(n):\n        s, p = data[2 + 2 * i], int(data[3 + 2 * i])\n        ops = []            # 連續的點壓縮成正整數，T 記成 0\n        run = 0\n        for ch in s:\n            if ch == \".\":\n                run += 1\n            else:\n                if run:\n                    ops.append(run)\n                    run = 0\n                ops.append(0)\n        if run:\n            ops.append(run)\n        records.append((ops, p))\n    count = total = 0\n    for w in range(1, W + 1):\n        ok = True\n        for ops, p in records:\n            pos = 0\n            for o in ops:\n                if o:\n                    pos += o                      # 一段連續的點\n                else:\n                    pos = (pos // w + 1) * w      # T：移到嚴格大於目前位置的最小 w 倍數\n            if pos != p:\n                ok = False\n                break                              # 已有一份紀錄不符，這個寬度淘汰\n        if ok:\n            count += 1\n            total += w\n    print(count, total)\n\n\nmain()\n",
+    "cpp": "#include <bits/stdc++.h>\nusing namespace std;\ntypedef long long ll;\n\nint main() {\n    int n, W;\n    cin >> n >> W;\n    vector<string> s(n);\n    vector<ll> p(n);\n    for (int i = 0; i < n; i++) cin >> s[i] >> p[i];\n    int count = 0;\n    ll total = 0;\n    for (int w = 1; w <= W; w++) {\n        bool ok = true;\n        for (int i = 0; i < n && ok; i++) {\n            ll pos = 0;\n            for (char ch : s[i]) {\n                if (ch == '.') pos++;\n                else pos = (pos / w + 1) * w;  // T：下一個嚴格更大的 w 倍數\n            }\n            if (pos != p[i]) ok = false;\n        }\n        if (ok) { count++; total += w; }\n    }\n    cout << count << \" \" << total << \"\\n\";\n    return 0;\n}\n"
+  },
+  {
+    "code": "d007",
+    "title": "成批對消以前累積的等待量",
+    "topic": "simulation",
+    "level": "medium",
+    "concept": "只需數量不需身分：用「離開時刻和 − 到達時刻和」算總等待量",
+    "goal": "發現總等待量只和「每個時刻配走幾人、最後剩幾人」有關，因此不必記每個人，維護兩類目前的等待人數即可。",
+    "explanation": [
+      "一個人的等待時間是（離開時刻或 T）減到達時刻，所以一類的總等待量＝Σ（離開時刻）＋T×剩餘人數 − Σ（到達時刻）。哪個人先配走並不影響這個和：每個時刻有多少人離開、剩多少人，決定了第一部分；到達時刻之和是固定值。因此只要記錄目前仍在等待的 A 人數 sa、B 人數 sb（其中一個一定是 0，因為會立即配對），以及累計「配對數×時刻」與「到達人數×時刻」即可，連隊列都不用建。",
+      "處理流程：把同一時刻的紀錄合併成一批，加入 sa、sb，立即配對 m=min(sa,sb) 對，sa、sb 各減 m，兩類各累計 m×t 的離開時刻和，並累計 a×t、b×t 的到達時刻和。全部處理完後，A 類總等待＝離開和＋T×sa−到達和，B 類同理。範例一：A 在時刻 1 來 3 人，時刻 4 配走 2 人、時刻 6 配走 1 人，離開和 2×4+1×6＝14，到達和 3×1＝3，A 總等待 11；B 在 4 來 2 人、6 來 3 人，離開和同為 14，到達和 2×4+3×6＝26，剩 2 人到 T=10，加 2×10＝20，B 總等待 14−26+20＝8，餘 0 與 2。數值可超過 64 位元，需 128 位元整數。"
+    ],
+    "complexity": "O(n) 時間、O(1) 額外空間；n=200000。",
+    "pitfall": "同一時刻的多筆紀錄要先合併再配對；T 時刻到達的人也要加入並配對；答案可超過 64 位元（例如 2×10¹¹ 人乘上 10⁹ 時間），Python 沒問題，C++ 要用 __int128 並自行輸出。剩餘者的等待是 T 減到達時刻，不是 0。",
+    "sampleInput": "3 10\n1 3 0\n4 0 2\n6 0 3\n",
+    "sampleOutput": "11 8 0 2\n",
+    "traceLabel": "依範例一追蹤 A、B 的等待人數與累計量",
+    "trace": [
+      {
+        "title": "步驟 1：時刻 1",
+        "description": "來 3 個 A，無 B，不能配對：sa=3、sb=0，到達和 A=3。",
+        "cells": [
+          "sa=3",
+          "sb=0"
+        ],
+        "active": [
+          0
+        ],
+        "variables": [
+          [
+            "離開和",
+            "0"
+          ],
+          [
+            "到達和A",
+            "3"
+          ]
+        ]
+      },
+      {
+        "title": "步驟 2：時刻 4",
+        "description": "來 2 個 B，配走 2 對，sa=1、sb=0，離開和加 2×4＝8。",
+        "cells": [
+          "sa=1",
+          "sb=0"
+        ],
+        "active": [
+          0
+        ],
+        "variables": [
+          [
+            "離開和",
+            "8"
+          ],
+          [
+            "到達和B",
+            "8"
+          ]
+        ]
+      },
+      {
+        "title": "步驟 3：時刻 6",
+        "description": "來 3 個 B，配走 1 對，sa=0、sb=2，離開和變 8＋6＝14，到達和 B＝8＋18＝26。",
+        "cells": [
+          "sa=0",
+          "sb=2"
+        ],
+        "active": [
+          1
+        ],
+        "variables": [
+          [
+            "離開和",
+            "14"
+          ],
+          [
+            "到達和B",
+            "26"
+          ]
+        ]
+      },
+      {
+        "title": "步驟 4：結算 T=10",
+        "description": "A 等待 14−3＝11；B 等待 14＋10×2−26＝8；餘 0 個 A、2 個 B，輸出 11 8 0 2。",
+        "cells": [
+          "11",
+          "8",
+          "0",
+          "2"
+        ],
+        "active": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "variables": [
+          [
+            "答案",
+            "11 8 0 2"
+          ]
+        ]
+      }
+    ],
+    "python": "import sys\n\n\ndef main():\n    data = sys.stdin.read().split()\n    n, T = int(data[0]), int(data[1])\n    sa = sb = 0              # 目前還在等的 A、B 人數（其中至少一個為 0）\n    pairs_time = 0           # 所有配對在離開時刻 t 的 t×配對數 之和\n    arrive_a = arrive_b = 0  # 所有人到達時刻之和\n    i = 0\n    while i < n:\n        t = int(data[2 + 3 * i])\n        a = b = 0\n        while i < n and int(data[2 + 3 * i]) == t:   # 同一時刻的紀錄視為同一批\n            a += int(data[3 + 3 * i])\n            b += int(data[4 + 3 * i])\n            i += 1\n        arrive_a += a * t\n        arrive_b += b * t\n        sa += a\n        sb += b\n        m = min(sa, sb)       # 立即盡量配對\n        sa -= m\n        sb -= m\n        pairs_time += m * t\n    # 等待總和 = 離開時刻總和 + T×尚未配走人數 − 到達時刻總和\n    wait_a = pairs_time + T * sa - arrive_a\n    wait_b = pairs_time + T * sb - arrive_b\n    print(wait_a, wait_b, sa, sb)\n\n\nmain()\n",
+    "cpp": "#include <bits/stdc++.h>\nusing namespace std;\ntypedef long long ll;\ntypedef __int128 LL;\n\nvoid printLL(LL v) {\n    if (v == 0) { cout << 0; return; }\n    string s;\n    while (v > 0) { s += char('0' + (int)(v % 10)); v /= 10; }\n    reverse(s.begin(), s.end());\n    cout << s;\n}\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    int n;\n    ll T;\n    cin >> n >> T;\n    vector<ll> t(n), a(n), b(n);\n    for (int i = 0; i < n; i++) cin >> t[i] >> a[i] >> b[i];\n    ll sa = 0, sb = 0;\n    LL pairsTime = 0, arriveA = 0, arriveB = 0;\n    int i = 0;\n    while (i < n) {\n        ll tt = t[i], na = 0, nb = 0;\n        while (i < n && t[i] == tt) { na += a[i]; nb += b[i]; i++; }  // 同一時刻視為同一批\n        arriveA += (LL)na * tt;\n        arriveB += (LL)nb * tt;\n        sa += na;\n        sb += nb;\n        ll m = min(sa, sb);  // 立刻盡量配對\n        sa -= m;\n        sb -= m;\n        pairsTime += (LL)m * tt;\n    }\n    LL waitA = pairsTime + (LL)T * sa - arriveA;\n    LL waitB = pairsTime + (LL)T * sb - arriveB;\n    printLL(waitA); cout << \" \";\n    printLL(waitB); cout << \" \" << sa << \" \" << sb << \"\\n\";\n    return 0;\n}\n"
+  },
+  {
+    "code": "d008",
+    "title": "限幅記錄容許的起始刻度",
+    "topic": "simulation",
+    "level": "medium",
+    "concept": "單調函數的原像是區間：由後往前倒推允許的區間",
+    "goal": "看出夾限相加與反射都是單調函數，因此每一步的合法值集合都是區間，只要由最後一次觀測往前推原像並取交集。",
+    "explanation": [
+      "操作 A（v→max(0,min(B,v+a)））不減，操作 R（v→B−v）不增，單調函數的合成仍是單調的，所以「做完第 i 步後落在區間內」的初始值集合是一個區間，多個條件的交集也是區間。於是不必枚舉初值：令 [lo,hi] 是第 i 步之後必須落入的區間（先設為最後一次觀測），往前一步求原像：對 R，v 的區間是 [B−hi, B−lo]；對 A，clamp(v+a)≤hi 在 hi<B 時等價於 v≤hi−a（hi=B 時無限制），clamp(v+a)≥lo 在 lo≥1 時等價於 v≥lo−a（lo=0 時無限制）。再與 [0,B] 及上一步的觀測區間取交集。",
+      "任何時候區間為空就輸出 NONE；倒推到最前面後得到的區間就是所有可行初值，輸出最小值、最大值與個數。n=0 時沒有任何限制，輸出 0 B B+1。範例一 B=10：最後觀測 [0,0]，A −2 的原像是 [0,2]，與上一步觀測 [0,3] 的交集為 [0,2]；R 的原像是 [8,10]，與觀測 [5,10] 交集為 [8,10]；A 5 的原像是 v≥8−5＝3、上界無限制，得 [3,10]，共 8 個。範例二 A 5 使任何初值都成為 5，R 後必為 0，與觀測 [1,5] 矛盾，所以 NONE。"
+    ],
+    "complexity": "O(n) 時間、O(n) 空間（或只存操作），數值最大 10¹⁸，64 位元足夠。",
+    "pitfall": "夾限造成「無限制」的邊界要特判：lo=0 時下界不能寫成 lo−a，hi=B 時上界不能寫成 hi−a，否則會錯誤地縮小原像；原像之後還要與 [0,B] 取交集；n=0 時第二行起沒有操作，答案是整個 [0,B]。|a| 與 B 可達 10¹⁸，lo−a 最多 2×10¹⁸，仍在 64 位元內。",
+    "sampleInput": "3 10\nA 5 5 10\nR 0 0 3\nA -2 0 0\n",
+    "sampleOutput": "3 10 8\n",
+    "traceLabel": "依範例一由後往前倒推區間",
+    "trace": [
+      {
+        "title": "步驟 1：最後觀測",
+        "description": "第 3 步後必須是 [0,0]。",
+        "cells": [
+          "lo=0",
+          "hi=0"
+        ],
+        "active": [
+          0,
+          1
+        ],
+        "variables": [
+          [
+            "步",
+            "3"
+          ],
+          [
+            "區間",
+            "[0,0]"
+          ]
+        ]
+      },
+      {
+        "title": "步驟 2：A −2 的原像",
+        "description": "hi=0<B，上界 0−(−2)＝2；lo=0 無下限，原像 [0,2]；與第 2 步觀測 [0,3] 交集得 [0,2]。",
+        "cells": [
+          "lo=0",
+          "hi=2"
+        ],
+        "active": [
+          0,
+          1
+        ],
+        "variables": [
+          [
+            "步",
+            "2"
+          ],
+          [
+            "區間",
+            "[0,2]"
+          ]
+        ]
+      },
+      {
+        "title": "步驟 3：R 的原像",
+        "description": "反射：[B−2, B−0]＝[8,10]，與第 1 步觀測 [5,10] 交集得 [8,10]。",
+        "cells": [
+          "lo=8",
+          "hi=10"
+        ],
+        "active": [
+          0,
+          1
+        ],
+        "variables": [
+          [
+            "步",
+            "1"
+          ],
+          [
+            "區間",
+            "[8,10]"
+          ]
+        ]
+      },
+      {
+        "title": "步驟 4：A 5 的原像",
+        "description": "lo=8≥1，下界 8−5＝3；hi=10=B 無上限，原像 [3,10]，共 8 個。輸出 3 10 8。",
+        "cells": [
+          "lo=3",
+          "hi=10"
+        ],
+        "active": [
+          0,
+          1
+        ],
+        "variables": [
+          [
+            "答案",
+            "3 10 8"
+          ]
+        ]
+      }
+    ],
+    "python": "import sys\n\n\ndef main():\n    data = sys.stdin.read().split()\n    n, B = int(data[0]), int(data[1])\n    ops = []\n    for i in range(n):\n        ops.append((data[2 + 4 * i], int(data[3 + 4 * i]), int(data[4 + 4 * i]), int(data[5 + 4 * i])))\n    if n == 0:\n        print(0, B, B + 1)\n        return\n    lo, hi = ops[-1][2], ops[-1][3]            # 最後一次操作後允許的值\n    for i in range(n, 0, -1):\n        op, a, _, _ = ops[i - 1]\n        if op == \"A\":\n            # clamp(v + a) 落在 [lo, hi] 的 v：下界只有在 lo>=1 時有限制，上界只有在 hi<B 時有限制\n            nlo = lo - a if lo >= 1 else 0\n            nhi = hi - a if hi < B else B\n        else:\n            nlo, nhi = B - hi, B - lo           # 反射：v -> B - v\n        nlo, nhi = max(nlo, 0), min(nhi, B)     # 值域必須在 [0, B]\n        if i > 1:                                # 再與上一個操作後的觀測取交集\n            nlo, nhi = max(nlo, ops[i - 2][2]), min(nhi, ops[i - 2][3])\n        if nlo > nhi:\n            print(\"NONE\")\n            return\n        lo, hi = nlo, nhi\n    print(lo, hi, hi - lo + 1)\n\n\nmain()\n",
+    "cpp": "#include <bits/stdc++.h>\nusing namespace std;\ntypedef long long ll;\n\nint main() {\n    int n;\n    ll B;\n    cin >> n >> B;\n    vector<char> op(n);\n    vector<ll> a(n), l(n), r(n);\n    for (int i = 0; i < n; i++) cin >> op[i] >> a[i] >> l[i] >> r[i];\n    if (n == 0) {\n        cout << 0 << \" \" << B << \" \" << B + 1 << \"\\n\";\n        return 0;\n    }\n    ll lo = l[n - 1], hi = r[n - 1];  // 最後一次操作後的允許區間\n    for (int i = n - 1; i >= 0; i--) {\n        ll nlo, nhi;\n        if (op[i] == 'A') {\n            nlo = lo >= 1 ? lo - a[i] : 0;   // lo=0 時下界無限制\n            nhi = hi < B ? hi - a[i] : B;    // hi=B 時上界無限制\n        } else {\n            nlo = B - hi;\n            nhi = B - lo;\n        }\n        nlo = max(nlo, 0LL);\n        nhi = min(nhi, B);\n        if (i > 0) { nlo = max(nlo, l[i - 1]); nhi = min(nhi, r[i - 1]); }\n        if (nlo > nhi) { cout << \"NONE\\n\"; return 0; }\n        lo = nlo;\n        hi = nhi;\n    }\n    cout << lo << \" \" << hi << \" \" << hi - lo + 1 << \"\\n\";\n    return 0;\n}\n"
+  },
+  {
+    "code": "d009",
+    "title": "三條環弧共同留下的連續格",
+    "topic": "simulation",
+    "level": "easy",
+    "concept": "環上的弧拆成區間求交，再合併相鄰並處理接縫",
+    "goal": "N 高達 10^18，不能建陣列：把每條弧拆成最多兩段線性區間，三弧求交後以區間運算計數，並處理 0 與 N−1 相鄰。",
+    "explanation": [
+      "一條弧 (s,l) 在環上是 s、s+1、…、s+l−1（模 N）。把它展開到線性區間 [0,N−1]：l=0 為空；l=N 為整個 [0,N−1]；若 s+l≤N 是單一區間 [s,s+l−1]；否則跨越接縫，拆成 [s,N−1] 與 [0,s+l−N−1] 兩段。三條弧各拆成最多兩段後逐一求交（兩區間交集是 [max(左端), min(右端)]，非空才保留），結果是若干條互不重疊的閉區間，總格數就是各區間長度和。",
+      "分量數：把區間排序後，若前一段的右端加一等於下一段的左端就併成同一段；最後還要處理環的接縫：若至少有兩段，且第一段從 0 開始、最後一段到 N−1 結束，它們其實相連，要少算一段。沒有保留格時分量數為 0；整個環都保留時只有一段 [0,N−1]，分量數 1（不會被接縫規則減掉，因為此時只有一段）。範例一 N=10：三弧交集為 [0,3] 與 [9,9]，共 5 格；排序後兩段在接縫相連，所以分量為 1，輸出 5 1。範例二三條長 11 的弧各漏一格，交集 [1,3]、[5,7]、[9,11]，共 9 格 3 段。"
+    ],
+    "complexity": "O(1)（每條弧最多兩段，交集最多十來段），與 N 的大小無關。",
+    "pitfall": "l=N 的弧覆蓋整環，與起點無關，不能用 s+l 拆段；l=0 的弧是空集，整個交集為空。接縫合併只在「至少兩段、第一段起於 0、最後一段止於 N−1」時發生；只有一段且覆蓋整環時分量是 1。N=10¹⁸ 時 s+l 最多 2×10¹⁸，64 位元足夠。",
+    "sampleInput": "10\n8 6\n9 5\n0 10\n",
+    "sampleOutput": "5 1\n",
+    "traceLabel": "依範例一追蹤三條弧的交集",
+    "trace": [
+      {
+        "title": "步驟 1：拆弧",
+        "description": "弧 (8,6) 跨接縫拆成 [8,9]、[0,3]；弧 (9,5) 拆成 [9,9]、[0,3]；弧 (0,10) 是整環 [0,9]。",
+        "cells": [
+          "[8,9][0,3]",
+          "[9,9][0,3]",
+          "[0,9]"
+        ],
+        "active": [
+          0,
+          1,
+          2
+        ],
+        "variables": [
+          [
+            "N",
+            "10"
+          ]
+        ]
+      },
+      {
+        "title": "步驟 2：求交",
+        "description": "前兩弧交集為 [9,9] 與 [0,3]，再與整環交集不變。",
+        "cells": [
+          "[0,3]",
+          "[9,9]"
+        ],
+        "active": [
+          0,
+          1
+        ],
+        "variables": [
+          [
+            "總格數",
+            "5"
+          ]
+        ]
+      },
+      {
+        "title": "步驟 3：分量",
+        "description": "排序後 [0,3]、[9,9] 不相鄰，但第一段從 0 開始、最後一段到 N−1=9 結束，在接縫相連，分量 2−1＝1。輸出 5 1。",
+        "cells": [
+          "5",
+          "1"
+        ],
+        "active": [
+          0,
+          1
+        ],
+        "variables": [
+          [
+            "答案",
+            "5 1"
+          ]
+        ]
+      }
+    ],
+    "python": "import sys\n\n\ndef arc_pieces(N, s, l):\n    # 把環上的弧拆成線段 [0, N-1] 上的閉區間\n    if l == 0:\n        return []\n    if l >= N:\n        return [(0, N - 1)]\n    if s + l <= N:\n        return [(s, s + l - 1)]\n    return [(s, N - 1), (0, s + l - N - 1)]   # 跨過接縫，分成兩段\n\n\ndef intersect(A, B):\n    out = []\n    for a1, a2 in A:\n        for b1, b2 in B:\n            lo, hi = max(a1, b1), min(a2, b2)\n            if lo <= hi:\n                out.append((lo, hi))\n    return out\n\n\ndef main():\n    data = sys.stdin.read().split()\n    N = int(data[0])\n    cur = None\n    for i in range(3):\n        pieces = arc_pieces(N, int(data[1 + 2 * i]), int(data[2 + 2 * i]))\n        cur = pieces if cur is None else intersect(cur, pieces)\n    cur.sort()\n    merged = []\n    for lo, hi in cur:\n        if merged and merged[-1][1] + 1 == lo:   # 相鄰就併成同一段\n            merged[-1] = (merged[-1][0], hi)\n        else:\n            merged.append((lo, hi))\n    total = sum(hi - lo + 1 for lo, hi in cur)\n    comps = len(merged)\n    # 環的接縫：N-1 與 0 相鄰\n    if comps >= 2 and merged[0][0] == 0 and merged[-1][1] == N - 1:\n        comps -= 1\n    print(total, comps)\n\n\nmain()\n",
+    "cpp": "#include <bits/stdc++.h>\nusing namespace std;\ntypedef long long ll;\ntypedef vector<pair<ll, ll>> Pieces;\n\nPieces arcPieces(ll N, ll s, ll l) {\n    if (l == 0) return {};\n    if (l >= N) return {{0, N - 1}};\n    if (s + l <= N) return {{s, s + l - 1}};\n    return {{s, N - 1}, {0, s + l - N - 1}};  // 跨過接縫\n}\n\nPieces inter(const Pieces &A, const Pieces &B) {\n    Pieces out;\n    for (auto &a : A)\n        for (auto &b : B) {\n            ll lo = max(a.first, b.first), hi = min(a.second, b.second);\n            if (lo <= hi) out.push_back({lo, hi});\n        }\n    return out;\n}\n\nint main() {\n    ll N;\n    cin >> N;\n    Pieces cur;\n    for (int i = 0; i < 3; i++) {\n        ll s, l;\n        cin >> s >> l;\n        Pieces p = arcPieces(N, s, l);\n        cur = i == 0 ? p : inter(cur, p);\n    }\n    sort(cur.begin(), cur.end());\n    Pieces merged;\n    ll total = 0;\n    for (auto &p : cur) {\n        total += p.second - p.first + 1;\n        if (!merged.empty() && merged.back().second + 1 == p.first) merged.back().second = p.second;  // 相鄰併段\n        else merged.push_back(p);\n    }\n    ll comps = merged.size();\n    if (comps >= 2 && merged.front().first == 0 && merged.back().second == N - 1) comps--;  // 接縫處相連\n    cout << total << \" \" << comps << \"\\n\";\n    return 0;\n}\n"
+  },
+  {
+    "code": "d010",
+    "title": "究竟漏蓋了哪一次黑色印章",
+    "topic": "simulation",
+    "level": "easy",
+    "concept": "覆蓋次數表：拿掉一次蓋章只需把該次的黑格減一",
+    "goal": "維護每格被幾次蓋章塗黑，對每個候選漏蓋次數暫時扣掉它的貢獻，再與觀測畫面比對。",
+    "explanation": [
+      "印章只會把格子變黑、不會擦除，所以最後一格是黑色，當且僅當至少有一次蓋章在該格留下黑色。先對所有 n 次蓋章累計 cover[r][c]（該格被幾次蓋章塗黑）。對每個候選「漏掉第 k 次」：把第 k 次的黑格各減一，此時 cover>0 的格子就是漏蓋後的黑格，與觀測畫面逐格比較（黑對 1、白對 0），完全相同就記入答案，再把第 k 次加回。這樣不需要為每個 k 重蓋 n−1 次。",
+      "每次比對 R×C≤2500 格，加上減／加印章的 H×W 格，n=100 總共約 50 萬次運算。漏蓋的印章如果被其他次完全覆蓋，畫面不會有缺口，這種 k 同樣符合；若所有 k 都不符合，輸出 0 與 NONE。範例二單格黑印章蓋在 (1,1)、(1,1)、(1,3)，畫面 101：漏第 1 次時 (1,1) 仍被第 2 次塗黑，(1,3) 被第 3 次塗黑，得 101，符合；漏第 2 次同理；漏第 3 次則沒有右端黑格，不符合。答案 2 種，編號 1 與 2。"
+    ],
+    "complexity": "O(n·(H·W + R·C))，約 50 萬次運算；空間 O(R·C)。",
+    "pitfall": "一定要用「次數」而不是布林值：兩次蓋章覆蓋同一格時，拿掉其中一次該格仍是黑色。印章全透明（沒有 1）也合法，這時每個 k 的畫面都相同。輸出格式：個數為 0 時第二行輸出 NONE；編號從 1 開始且遞增。",
+    "sampleInput": "2 3 1 2 2\n11\n1 1\n2 2\n000\n011\n",
+    "sampleOutput": "1\n1\n",
+    "traceLabel": "依範例二追蹤 cover 與各候選",
+    "trace": [
+      {
+        "title": "步驟 1：累計覆蓋",
+        "description": "單格黑印章蓋 (1,1)、(1,1)、(1,3)：cover=[2,0,1]。",
+        "cells": [
+          "2",
+          "0",
+          "1"
+        ],
+        "active": [
+          0,
+          2
+        ],
+        "variables": [
+          [
+            "觀測",
+            "101"
+          ]
+        ]
+      },
+      {
+        "title": "步驟 2：漏第 1 次",
+        "description": "(1,1) 減一變 1，cover=[1,0,1]，與 101 相同，符合。",
+        "cells": [
+          "1",
+          "0",
+          "1"
+        ],
+        "active": [
+          0
+        ],
+        "variables": [
+          [
+            "結果",
+            "符合"
+          ]
+        ]
+      },
+      {
+        "title": "步驟 3：漏第 2 次",
+        "description": "同樣 cover=[1,0,1]，符合。",
+        "cells": [
+          "1",
+          "0",
+          "1"
+        ],
+        "active": [
+          0
+        ],
+        "variables": [
+          [
+            "結果",
+            "符合"
+          ]
+        ]
+      },
+      {
+        "title": "步驟 4：漏第 3 次",
+        "description": "(1,3) 減一變 0，cover=[2,0,0]，對應 100 與觀測 101 不同，不符。輸出 2 與「1 2」。",
+        "cells": [
+          "2",
+          "0",
+          "0"
+        ],
+        "active": [
+          2
+        ],
+        "variables": [
+          [
+            "答案",
+            "2 / 1 2"
+          ]
+        ]
+      }
+    ],
+    "python": "import sys\n\n\ndef main():\n    data = sys.stdin.read().split()\n    R, C, H, W, n = (int(t) for t in data[:5])\n    p = 5\n    stamp = data[p:p + H]\n    p += H\n    pos = []\n    for i in range(n):\n        pos.append((int(data[p]) - 1, int(data[p + 1]) - 1))\n        p += 2\n    photo = data[p:p + R]\n    ones = [(i, j) for i in range(H) for j in range(W) if stamp[i][j] == \"1\"]\n    # cover[r][c]：有幾次蓋章在 (r,c) 留下黑色\n    cover = [[0] * C for _ in range(R)]\n    for r0, c0 in pos:\n        for i, j in ones:\n            cover[r0 + i][c0 + j] += 1\n    ans = []\n    for k in range(n):\n        r0, c0 = pos[k]\n        for i, j in ones:\n            cover[r0 + i][c0 + j] -= 1          # 暫時拿掉第 k 次\n        ok = all((cover[r][c] > 0) == (photo[r][c] == \"1\") for r in range(R) for c in range(C))\n        for i, j in ones:\n            cover[r0 + i][c0 + j] += 1          # 還原\n        if ok:\n            ans.append(k + 1)\n    print(len(ans))\n    print(\" \".join(map(str, ans)) if ans else \"NONE\")\n\n\nmain()\n",
+    "cpp": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    int R, C, H, W, n;\n    cin >> R >> C >> H >> W >> n;\n    vector<string> stamp(H), photo(R);\n    for (auto &s : stamp) cin >> s;\n    vector<int> pr(n), pc(n);\n    for (int i = 0; i < n; i++) { cin >> pr[i] >> pc[i]; pr[i]--; pc[i]--; }\n    for (auto &s : photo) cin >> s;\n    vector<pair<int, int>> ones;\n    for (int i = 0; i < H; i++)\n        for (int j = 0; j < W; j++)\n            if (stamp[i][j] == '1') ones.push_back({i, j});\n    vector<vector<int>> cover(R, vector<int>(C, 0));\n    for (int k = 0; k < n; k++)\n        for (auto &o : ones) cover[pr[k] + o.first][pc[k] + o.second]++;\n    vector<int> ans;\n    for (int k = 0; k < n; k++) {\n        for (auto &o : ones) cover[pr[k] + o.first][pc[k] + o.second]--;  // 拿掉第 k 次\n        bool ok = true;\n        for (int r = 0; r < R && ok; r++)\n            for (int c = 0; c < C; c++)\n                if ((cover[r][c] > 0) != (photo[r][c] == '1')) { ok = false; break; }\n        for (auto &o : ones) cover[pr[k] + o.first][pc[k] + o.second]++;  // 還原\n        if (ok) ans.push_back(k + 1);\n    }\n    cout << ans.size() << \"\\n\";\n    if (ans.empty()) cout << \"NONE\\n\";\n    else for (size_t i = 0; i < ans.size(); i++) cout << ans[i] << (i + 1 == ans.size() ? \"\\n\" : \" \");\n    return 0;\n}\n"
+  },
+  {
+    "code": "d011",
+    "title": "移位相減後最長的非零次方帶",
+    "topic": "data-structures",
+    "level": "medium",
+    "concept": "稀疏多項式乘以 (x^K−1)：只有 e 與 e+K 可能非零，排序後掃連續段",
+    "goal": "Q 的次方 t 的係數是 P[t−K]−P[t]，所以只需檢查 2n 個候選指數，再找最長連續非零段。",
+    "explanation": [
+      "展開 (x^K−1)·P(x)＝x^K·P(x) − P(x)，次方 t 的係數是 c[t−K] − c[t]，其中 c 是 P 的係數（沒列出的項為 0）。若 t 既不是某個 e，也不是 e+K，兩項都是 0，係數必為 0，所以非零項只可能出現在候選集合 {e_i} ∪ {e_i+K}，至多 2n 個。指數高達 10^18，完全不能開陣列，用字典（或排序陣列加二分搜尋）查係數就好。",
+      "把候選指數排序，逐一計算 c[t−K]−c[t]，保留係數不為 0 的指數（相同次方的係數已經相消）。再掃描這串遞增的指數，相鄰差為 1 就屬於同一段連續帶，否則開新段；記錄最長的段，長度相同時保留起點較小者（掃描時用「嚴格更長才更新」自然成立）。範例一 P=1+x+x²、K=1：候選指數 0,1,2,3，係數 c[t−1]−c[t] 依序為 −1、0、0、1，非零指數為 0 與 3，各自為長度 1 的段，輸出 1 0。範例二 P=2−3x²：Q=−2+2x+3x²−3x³，四個連續次方都非零，輸出 4 0。"
+    ],
+    "complexity": "O(n log n)（排序與查詢），空間 O(n)；指數大小無關。",
+    "pitfall": "必須先檢查係數是否真的非零：候選指數的係數可能互相抵消（如 1+x+x² 乘 x−1）。連續段只算「指數相差 1 且皆非零」；兩段之間只要有一個零係數就必須斷開。指數 e+K 最多 2×10¹⁸，仍在 64 位元內；係數相減最多 2×10⁹，要用 64 位元避免溢位。",
+    "sampleInput": "3 1\n0 1\n1 1\n2 1\n",
+    "sampleOutput": "1 0\n",
+    "traceLabel": "依範例二追蹤 Q 的係數",
+    "trace": [
+      {
+        "title": "步驟 1：候選指數",
+        "description": "P 的指數為 0 與 2，K=1，候選集合 {0,2,1,3}，排序為 0,1,2,3。",
+        "cells": [
+          "0",
+          "1",
+          "2",
+          "3"
+        ],
+        "active": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "variables": [
+          [
+            "K",
+            "1"
+          ]
+        ]
+      },
+      {
+        "title": "步驟 2：計算係數",
+        "description": "c[t−1]−c[t]：t=0 為 0−2＝−2；t=1 為 2−0＝2；t=2 為 0−(−3)＝3；t=3 為 −3−0＝−3，全部非零。",
+        "cells": [
+          "-2",
+          "2",
+          "3",
+          "-3"
+        ],
+        "active": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "variables": [
+          [
+            "非零個數",
+            "4"
+          ]
+        ]
+      },
+      {
+        "title": "步驟 3：找連續段",
+        "description": "指數 0,1,2,3 兩兩相差 1，是一段，長度 4、起點 0。輸出 4 0。",
+        "cells": [
+          "4",
+          "0"
+        ],
+        "active": [
+          0,
+          1
+        ],
+        "variables": [
+          [
+            "答案",
+            "4 0"
+          ]
+        ]
+      }
+    ],
+    "python": "import sys\n\n\ndef main():\n    data = sys.stdin.read().split()\n    n, K = int(data[0]), int(data[1])\n    coef = {}\n    for i in range(n):\n        coef[int(data[2 + 2 * i])] = int(data[3 + 2 * i])\n    # Q = x^K * P - P：次方 t 的係數 = coef[t-K] - coef[t]；只有 e 與 e+K 可能非零\n    cand = set()\n    for e in coef:\n        cand.add(e)\n        cand.add(e + K)\n    nonzero = [t for t in sorted(cand) if coef.get(t - K, 0) - coef.get(t, 0) != 0]\n    best_len, best_start = 0, 0\n    run_start = prev = None\n    for t in nonzero:\n        if prev is not None and t == prev + 1:\n            pass                                  # 連續，繼續延伸\n        else:\n            run_start = t                         # 斷開，新的一段\n        length = t - run_start + 1\n        if length > best_len:                     # 嚴格更長才更新，同長度保留較小起點\n            best_len, best_start = length, run_start\n        prev = t\n    print(best_len, best_start)\n\n\nmain()\n",
+    "cpp": "#include <bits/stdc++.h>\nusing namespace std;\ntypedef long long ll;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    int n;\n    ll K;\n    cin >> n >> K;\n    vector<ll> e(n), c(n);\n    for (int i = 0; i < n; i++) cin >> e[i] >> c[i];  // e 嚴格遞增\n    auto coef = [&](ll t) -> ll {\n        int idx = lower_bound(e.begin(), e.end(), t) - e.begin();\n        return (idx < n && e[idx] == t) ? c[idx] : 0;\n    };\n    vector<ll> cand;\n    for (int i = 0; i < n; i++) { cand.push_back(e[i]); cand.push_back(e[i] + K); }\n    sort(cand.begin(), cand.end());\n    cand.erase(unique(cand.begin(), cand.end()), cand.end());\n    ll bestLen = 0, bestStart = 0, runStart = 0, prev = 0;\n    bool first = true;\n    for (ll t : cand) {\n        if (coef(t - K) - coef(t) == 0) continue;  // 係數為 0，不是非零項\n        if (first || t != prev + 1) runStart = t;   // 與前一個非零項不連續，開新段\n        first = false;\n        ll len = t - runStart + 1;\n        if (len > bestLen) { bestLen = len; bestStart = runStart; }\n        prev = t;\n    }\n    cout << bestLen << \" \" << bestStart << \"\\n\";\n    return 0;\n}\n"
+  }
+]

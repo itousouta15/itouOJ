@@ -1,0 +1,1487 @@
+[
+ {
+  "code": "d977",
+  "title": "不可拆分的排列",
+  "topic": "dp",
+  "level": "medium",
+  "concept": "不可拆分排列：n! = Σ a(k)·(n−k)!，由第一個可切開位置遞推",
+  "goal": "令 a(n) 為長度 n 的不可拆分排列數，每個排列恰有『最小的切點 k』，前 k 個是不可拆分的 k 階排列，後面是任意 (n−k) 階排列，所以 a(n)=n!−Σ_{k=1}^{n−1} a(k)·(n−k)!。",
+  "explanation": [
+   "對任一長度 n 的排列，找出最小的 k（1≤k≤n）使前 k 個數恰為 {1..k}（k=n 一定成立）。前 k 個數構成一個『不可拆分』的 k 階排列（因為 k 是最小切點），後 n−k 個數（重新編號後）是任意的 n−k 階排列，兩者相互獨立。因此 n! = Σ_{k=1}^{n} a(k)·(n−k)!，其中 k=n 那一項就是 a(n)·0! = a(n)，移項得 a(n)=n!−Σ_{k=1}^{n−1} a(k)·(n−k)!。",
+   "例：a(1)=1；a(2)=2−a(1)·1!=1；a(3)=6−(a(1)·2!+a(2)·1!)=6−3=3；a(4)=24−(1·6+1·2+3·1)=13，與範例一致。n≤2000 時雙重迴圈約 2×10^6 次乘加，預處理階乘後 Python 也能輕鬆完成。已用 n≤8 的完整排列枚舉驗證遞推。"
+  ],
+  "complexity": "O(n²)。",
+  "pitfall": "k 只能到 n−1（k=n 是整個排列本身，不算『可拆分』）；n=1 時沒有任何切點，答案為 1；每次乘加後取模，避免負數。",
+  "sampleInput": "3\n",
+  "sampleOutput": "3\n",
+  "traceLabel": "以範例二 n=4 追蹤",
+  "trace": [
+   {
+    "title": "步驟 1：已知小值",
+    "description": "a(1)=1，a(2)=1，a(3)=3。",
+    "cells": [
+     "a1=1",
+     "a2=1",
+     "a3=3"
+    ],
+    "active": [
+     0,
+     1,
+     2
+    ],
+    "variables": [
+     [
+      "n",
+      "4"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 2：扣除可拆分",
+    "description": "Σ a(k)(4−k)! = 1·3!+1·2!+3·1! = 6+2+3 = 11。",
+    "cells": [
+     "6",
+     "2",
+     "3",
+     "11"
+    ],
+    "active": [
+     3
+    ],
+    "variables": [
+     [
+      "和",
+      "11"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 3：相減",
+    "description": "a(4)=4!−11=24−11=13。",
+    "cells": [
+     "24",
+     "−11",
+     "13"
+    ],
+    "active": [
+     2
+    ],
+    "variables": [
+     [
+      "答案",
+      "13"
+     ]
+    ]
+   }
+  ],
+  "python": "MOD = 10 ** 9 + 7\nn = int(input())\nfact = [1] * (n + 1)\nfor i in range(1, n + 1):\n    fact[i] = fact[i - 1] * i % MOD\na = [0] * (n + 1)\nfor m in range(1, n + 1):\n    s = fact[m]\n    for k in range(1, m):\n        s -= a[k] * fact[m - k]\n    a[m] = s % MOD\nprint(a[n])\n",
+  "cpp": "#include <bits/stdc++.h>\nusing namespace std;\ntypedef long long ll;\nint main() {\n    const ll MOD = 1000000007;\n    int n;\n    cin >> n;\n    vector<ll> fact(n + 1, 1), a(n + 1, 0);\n    for (int i = 1; i <= n; i++) fact[i] = fact[i - 1] * i % MOD;\n    for (int m = 1; m <= n; m++) {\n        ll s = fact[m];\n        for (int k = 1; k < m; k++) s = (s - a[k] * fact[m - k]) % MOD;\n        a[m] = (s % MOD + MOD) % MOD;\n    }\n    cout << a[n] << \"\\n\";\n    return 0;\n}\n"
+ },
+ {
+  "code": "d978",
+  "title": "把森林接成一棵樹",
+  "topic": "number-theory",
+  "level": "medium",
+  "concept": "把森林連成樹的方法數：n^{m−2}·Π s_i（Cayley 公式的推廣）",
+  "goal": "m 個連通塊（大小 s_i）合成一棵樹的新增邊集合數是 n^{m−2}·s_1·s_2·…·s_m（m≥2），m=1 時為 1。",
+  "explanation": [
+   "這是 Cayley 公式的推廣：把每個連通塊縮成一個點，要連成樹需加 m−1 條邊，而連接塊 i 與塊 j 的邊有 s_i·s_j 種端點選擇。對縮點後的 m 個點，以 Prüfer 序列可證明，所有生成樹中每個點 i 的度數為 d_i 時，邊的選擇權重乘積為 Π s_i^{d_i}，總和為 Π s_i · (Σ s_i)^{m−2} = n^{m−2}·Π s_i。例：兩塊大小 2,2：n^0·2·2=4；三個單點：3^1·1=3，與範例相符。",
+   "實作很簡單：n=Σ s_i 可達 8×10^12，先對 10^9+7 取模再快速冪，其餘依序相乘取模。注意 n 可能是 10^9+7 的倍數，這時 n^{m−2} 在 m≥3 時為 0，m=2 時指數為 0 結果為 1，快速冪自然處理。m=1 要單獨輸出 1（公式的 n^{−1}·s_1 等於 1，但沒有必要用逆元）。已用 n≤9 的『枚舉所有 m−1 條新邊並檢查是否成樹』驗證。"
+  ],
+  "complexity": "O(m + log m)。",
+  "pitfall": "m=1 要特判輸出 1；n 是所有 s_i 的總和（不是 m）；n 的取模後可能為 0；m=2 時指數 m−2=0，n 取模為 0 也要得到 1；用 64 位元避免總和溢位（總和可達 8×10^12）。",
+  "sampleInput": "2\n2 2\n",
+  "sampleOutput": "4\n",
+  "traceLabel": "以範例二 3 個單點追蹤",
+  "trace": [
+   {
+    "title": "步驟 1：n 與 m",
+    "description": "n=3，m=3，每塊大小 1。",
+    "cells": [
+     "s=1",
+     "s=1",
+     "s=1"
+    ],
+    "active": [
+     0,
+     1,
+     2
+    ],
+    "variables": [
+     [
+      "n",
+      "3"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 2：n^{m−2}",
+    "description": "3^1=3。",
+    "cells": [
+     "3"
+    ],
+    "active": [
+     0
+    ],
+    "variables": [
+     [
+      "n^(m-2)",
+      "3"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 3：乘上大小的積",
+    "description": "3×(1·1·1)=3。",
+    "cells": [
+     "3"
+    ],
+    "active": [
+     0
+    ],
+    "variables": [
+     [
+      "答案",
+      "3"
+     ]
+    ]
+   }
+  ],
+  "python": "import sys\n\nMOD = 10 ** 9 + 7\nd = sys.stdin.read().split()\nm = int(d[0])\ns = [int(x) for x in d[1:1 + m]]\nif m == 1:\n    print(1)\nelse:\n    n = sum(s)\n    ans = pow(n % MOD, m - 2, MOD)\n    for x in s:\n        ans = ans * (x % MOD) % MOD\n    print(ans)\n",
+  "cpp": "#include <bits/stdc++.h>\nusing namespace std;\ntypedef long long ll;\nconst ll MOD = 1000000007;\nll pw(ll b, ll e) {\n    ll r = 1;\n    b %= MOD;\n    if (b < 0) b += MOD;\n    while (e) {\n        if (e & 1) r = r * b % MOD;\n        b = b * b % MOD;\n        e >>= 1;\n    }\n    return r;\n}\nvector<ll> f, inv;\nvoid initFact(int N) {\n    f.assign(N + 1, 1);\n    inv.assign(N + 1, 1);\n    for (int i = 1; i <= N; i++) f[i] = f[i - 1] * i % MOD;\n    inv[N] = pw(f[N], MOD - 2);\n    for (int i = N; i >= 1; i--) inv[i - 1] = inv[i] * i % MOD;\n}\nll C(ll n, ll k) {\n    if (k < 0 || n < 0 || k > n) return 0;\n    return f[n] * inv[k] % MOD * inv[n - k] % MOD;\n}\n\nint main() {\n    int m;\n    scanf(\"%d\", &m);\n    vector<ll> s(m);\n    ll n = 0;\n    for (auto &x : s) { scanf(\"%lld\", &x); n += x; }\n    if (m == 1) { printf(\"1\\n\"); return 0; }\n    ll ans = pw(n % MOD, m - 2);\n    for (ll x : s) ans = ans * (x % MOD) % MOD;\n    printf(\"%lld\\n\", ans);\n    return 0;\n}\n"
+ },
+ {
+  "code": "d979",
+  "title": "恰有 k 處上坡的排列",
+  "topic": "number-theory",
+  "level": "hard",
+  "concept": "歐拉數 A(n,k) = Σ_{j=0}^{k} (−1)^j C(n+1,j)(k+1−j)^n",
+  "goal": "恰有 k 處上坡的排列數是歐拉數 A(n,k)，用容斥公式在 O(k log n) 內算出。",
+  "explanation": [
+   "遞推 A(n,k)=(k+1)·A(n−1,k)+(n−k)·A(n−1,k−1) 是 O(n²)，n=2×10^5 太慢，需要封閉式：A(n,k)=Σ_{j=0}^{k}(−1)^j·C(n+1,j)·(k+1−j)^n。其意義是『把 n 個元素放進 k+1 個有序的上升段的函數數量』減去重疊，屬於標準的容斥。n=3,k=1：C(4,0)·2^3 − C(4,1)·1^3 = 8−4 = 4；n=4,k=2：3^4 − 5·2^4 + 10·1 = 81−80+10 = 11，與範例相同。",
+   "預處理階乘到 n+1 計算組合數，每個 j 做一次快速冪 (k+1−j)^n，總共 k+1 次 O(log n)，約 2×10^5×18 次乘法，Python 在 1 秒內完成。k=0 時答案為 1（全降序）。已用 n≤8 的排列窮舉與 n≤1500 的 O(n²) 遞推驗證。"
+  ],
+  "complexity": "O(n + k log n)。",
+  "pitfall": "排列的『上坡』是 p_i<p_{i+1}，與下降數對稱，A(n,k)=A(n,n−1−k)；公式的指數是 n，底數是 (k+1−j)；符號 (−1)^j 要取模後處理；階乘要開到 n+1。",
+  "sampleInput": "3 1\n",
+  "sampleOutput": "4\n",
+  "traceLabel": "以範例二 n=4, k=2 追蹤",
+  "trace": [
+   {
+    "title": "步驟 1：j=0",
+    "description": "C(5,0)·3^4 = 81。",
+    "cells": [
+     "+81"
+    ],
+    "active": [
+     0
+    ],
+    "variables": [
+     [
+      "n,k",
+      "4,2"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 2：j=1,2",
+    "description": "−C(5,1)·2^4 = −80；+C(5,2)·1^4 = +10。",
+    "cells": [
+     "+81",
+     "−80",
+     "+10"
+    ],
+    "active": [
+     1,
+     2
+    ],
+    "variables": [
+     [
+      "sum",
+      "11"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 3：輸出",
+    "description": "81−80+10=11。",
+    "cells": [
+     "11"
+    ],
+    "active": [
+     0
+    ],
+    "variables": [
+     [
+      "答案",
+      "11"
+     ]
+    ]
+   }
+  ],
+  "python": "MOD = 10 ** 9 + 7\n\n\ndef init_fact(N):\n    f = [1] * (N + 1)\n    for i in range(1, N + 1):\n        f[i] = f[i - 1] * i % MOD\n    inv = [1] * (N + 1)\n    inv[N] = pow(f[N], MOD - 2, MOD)\n    for i in range(N, 0, -1):\n        inv[i - 1] = inv[i] * i % MOD\n    return f, inv\n\n\ndef comb(f, inv, n, k):\n    if k < 0 or n < 0 or k > n:\n        return 0\n    return f[n] * inv[k] % MOD * inv[n - k] % MOD\n\n\nn, k = map(int, input().split())\nf, inv = init_fact(n + 1)\nans = 0\nfor j in range(k + 1):\n    t = comb(f, inv, n + 1, j) * pow(k + 1 - j, n, MOD) % MOD\n    ans += -t if j & 1 else t\nprint(ans % MOD)\n",
+  "cpp": "#include <bits/stdc++.h>\nusing namespace std;\ntypedef long long ll;\nconst ll MOD = 1000000007;\nll pw(ll b, ll e) {\n    ll r = 1;\n    b %= MOD;\n    if (b < 0) b += MOD;\n    while (e) {\n        if (e & 1) r = r * b % MOD;\n        b = b * b % MOD;\n        e >>= 1;\n    }\n    return r;\n}\nvector<ll> f, inv;\nvoid initFact(int N) {\n    f.assign(N + 1, 1);\n    inv.assign(N + 1, 1);\n    for (int i = 1; i <= N; i++) f[i] = f[i - 1] * i % MOD;\n    inv[N] = pw(f[N], MOD - 2);\n    for (int i = N; i >= 1; i--) inv[i - 1] = inv[i] * i % MOD;\n}\nll C(ll n, ll k) {\n    if (k < 0 || n < 0 || k > n) return 0;\n    return f[n] * inv[k] % MOD * inv[n - k] % MOD;\n}\n\nint main() {\n    int n, k;\n    cin >> n >> k;\n    initFact(n + 1);\n    ll ans = 0;\n    for (int j = 0; j <= k; j++) {\n        ll t = C(n + 1, j) * pw(k + 1 - j, n) % MOD;\n        if (j & 1) ans = (ans - t + MOD) % MOD;\n        else ans = (ans + t) % MOD;\n    }\n    cout << ans << \"\\n\";\n    return 0;\n}\n"
+ },
+ {
+  "code": "d980",
+  "title": "凸多邊形的不交叉切割",
+  "topic": "number-theory",
+  "level": "medium",
+  "concept": "凸多邊形不交叉對角線：Kirkman–Cayley 公式 C(n−3,k)·C(n+k−1,k)/(k+1)",
+  "goal": "凸 n 邊形中選 k 條互不交叉的對角線，方法數為 (1/(k+1))·C(n−3,k)·C(n+k−1,k)。",
+  "explanation": [
+   "k=n−3 時是三角剖分，數目為卡塔蘭數 C_{n−2}，公式變成 C(n−3,n−3)·C(2n−4,n−3)/(n−2)=C_{n−2}。一般情況下，這個結果稱為 Kirkman–Cayley 公式（以對角線的『內部不交叉』計數，等價於把多邊形切成 k+1 個區域的方法數）。驗證：n=5,k=2：C(2,2)·C(6,2)/3=15/3=5；n=6,k=3：C(3,3)·C(8,3)/4=56/4=14，皆符合範例；n=4,k=1：C(1,1)·C(4,1)/2=2。",
+   "實作上預處理階乘到 2n，C(n−3,k)·C(n+k−1,k) 乘以 (k+1) 的模逆元（k+1≤n−2<p，必有逆元）。k=0 時答案為 1。已用 n≤9 的『枚舉所有 k 條對角線、檢查兩兩是否內部相交』窮舉驗證，較大的 n 以精確整數 comb 對照。"
+  ],
+  "complexity": "O(n)（預處理階乘）。",
+  "pitfall": "除以 (k+1) 必須用模逆元；階乘要開到 n+k−1（最大約 10^6）；k≤n−3 保證 C(n−3,k) 不為 0；注意對角線不包含相鄰頂點的邊。",
+  "sampleInput": "5 2\n",
+  "sampleOutput": "5\n",
+  "traceLabel": "以範例一 n=5, k=2 追蹤",
+  "trace": [
+   {
+    "title": "步驟 1：兩個組合數",
+    "description": "C(2,2)=1，C(6,2)=15。",
+    "cells": [
+     "1",
+     "15"
+    ],
+    "active": [
+     0,
+     1
+    ],
+    "variables": [
+     [
+      "n,k",
+      "5,2"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 2：相乘",
+    "description": "1×15=15。",
+    "cells": [
+     "15"
+    ],
+    "active": [
+     0
+    ],
+    "variables": [
+     [
+      "積",
+      "15"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 3：除以 k+1",
+    "description": "15/3=5。",
+    "cells": [
+     "5"
+    ],
+    "active": [
+     0
+    ],
+    "variables": [
+     [
+      "答案",
+      "5"
+     ]
+    ]
+   }
+  ],
+  "python": "MOD = 10 ** 9 + 7\n\n\ndef init_fact(N):\n    f = [1] * (N + 1)\n    for i in range(1, N + 1):\n        f[i] = f[i - 1] * i % MOD\n    inv = [1] * (N + 1)\n    inv[N] = pow(f[N], MOD - 2, MOD)\n    for i in range(N, 0, -1):\n        inv[i - 1] = inv[i] * i % MOD\n    return f, inv\n\n\ndef comb(f, inv, n, k):\n    if k < 0 or n < 0 or k > n:\n        return 0\n    return f[n] * inv[k] % MOD * inv[n - k] % MOD\n\n\nn, k = map(int, input().split())\nf, inv = init_fact(2 * n)\nprint(comb(f, inv, n - 3, k) * comb(f, inv, n + k - 1, k) % MOD * pow(k + 1, MOD - 2, MOD) % MOD)\n",
+  "cpp": "#include <bits/stdc++.h>\nusing namespace std;\ntypedef long long ll;\nconst ll MOD = 1000000007;\nll pw(ll b, ll e) {\n    ll r = 1;\n    b %= MOD;\n    if (b < 0) b += MOD;\n    while (e) {\n        if (e & 1) r = r * b % MOD;\n        b = b * b % MOD;\n        e >>= 1;\n    }\n    return r;\n}\nvector<ll> f, inv;\nvoid initFact(int N) {\n    f.assign(N + 1, 1);\n    inv.assign(N + 1, 1);\n    for (int i = 1; i <= N; i++) f[i] = f[i - 1] * i % MOD;\n    inv[N] = pw(f[N], MOD - 2);\n    for (int i = N; i >= 1; i--) inv[i - 1] = inv[i] * i % MOD;\n}\nll C(ll n, ll k) {\n    if (k < 0 || n < 0 || k > n) return 0;\n    return f[n] * inv[k] % MOD * inv[n - k] % MOD;\n}\n\nint main() {\n    int n, k;\n    cin >> n >> k;\n    initFact(2 * n);\n    cout << C(n - 3, k) * C(n + k - 1, k) % MOD * pw(k + 1, MOD - 2) % MOD << \"\\n\";\n    return 0;\n}\n"
+ },
+ {
+  "code": "d981",
+  "title": "三階加權繁殖數列",
+  "topic": "dp",
+  "level": "easy",
+  "concept": "線性遞推的迭代計算（只保留最近三項，逐項取模）",
+  "goal": "n≤10^6，直接從 a_3 迭代到 a_n，每次只保留最近三項並對 998244353 取模。",
+  "explanation": [
+   "遞推式 a_n=a_{n−1}+2a_{n−2}+3a_{n−3} 每項只依賴前三項，因此不需要存整個陣列，用三個變數滾動即可。每一步算出新項後立即取模，避免整數無限成長（Python 雖然支援大整數，但不取模會使運算越來越慢）。n<3 時直接輸出 1、2、3。",
+   "範例：a_3=3+4+3=10，a_4=10+6+6=22，a_5=22+20+9=51。n 最大 10^6，迴圈 10^6 次在 Python 約 0.3 秒內完成；若 n 更大則改用 3×3 矩陣快速冪（已在驗證時用矩陣冪對照大 n）。"
+  ],
+  "complexity": "O(n) 時間，O(1) 空間。",
+  "pitfall": "模數是 998244353（不是 10^9+7）；n=0,1,2 要直接輸出初始值；每一步都要取模；滾動變數更新順序要正確（同時賦值）。",
+  "sampleInput": "3\n",
+  "sampleOutput": "10\n",
+  "traceLabel": "以範例一 n=3 追蹤",
+  "trace": [
+   {
+    "title": "步驟 1：初始",
+    "description": "a_0=1，a_1=2，a_2=3。",
+    "cells": [
+     "1",
+     "2",
+     "3"
+    ],
+    "active": [
+     2
+    ],
+    "variables": [
+     [
+      "n",
+      "3"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 2：算 a_3",
+    "description": "3+2·2+3·1=10。",
+    "cells": [
+     "10"
+    ],
+    "active": [
+     0
+    ],
+    "variables": [
+     [
+      "a3",
+      "10"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 3：輸出",
+    "description": "n=3，輸出 10。",
+    "cells": [
+     "10"
+    ],
+    "active": [
+     0
+    ],
+    "variables": [
+     [
+      "答案",
+      "10"
+     ]
+    ]
+   }
+  ],
+  "python": "MOD = 998244353\nn = int(input())\na0, a1, a2 = 1, 2, 3\nif n == 0:\n    print(a0)\nelif n == 1:\n    print(a1)\nelse:\n    for _ in range(n - 2):\n        a0, a1, a2 = a1, a2, (a2 + 2 * a1 + 3 * a0) % MOD\n    print(a2 % MOD)\n",
+  "cpp": "#include <bits/stdc++.h>\nusing namespace std;\ntypedef long long ll;\nint main() {\n    const ll MOD = 998244353;\n    int n;\n    cin >> n;\n    ll a0 = 1, a1 = 2, a2 = 3;\n    if (n == 0) { cout << a0 << \"\\n\"; return 0; }\n    if (n == 1) { cout << a1 << \"\\n\"; return 0; }\n    for (int i = 0; i < n - 2; i++) {\n        ll nx = (a2 + 2 * a1 + 3 * a0) % MOD;\n        a0 = a1; a1 = a2; a2 = nx;\n    }\n    cout << a2 % MOD << \"\\n\";\n    return 0;\n}\n"
+ },
+ {
+  "code": "d982",
+  "title": "費氏數列裡的偶數",
+  "topic": "number-theory",
+  "level": "easy",
+  "concept": "費氏數列的奇偶週期為 3：F_k 為偶數 ⇔ 3 | k",
+  "goal": "奇偶性的週期是 1,1,0，所以 F_1..F_n 中偶數的個數是 ⌊n/3⌋。",
+  "explanation": [
+   "只看奇偶：F_1=1(奇)、F_2=1(奇)、F_3=2(偶)，之後 F_k 的奇偶等於前兩項奇偶之和（mod 2）：奇+奇=偶、偶+奇=奇、奇+偶=奇、奇+奇=偶……所以奇偶序列是 1,1,0,1,1,0,…，週期 3。F_k 為偶數當且僅當 k 是 3 的倍數。",
+   "因此 1..n 中 3 的倍數有 ⌊n/3⌋ 個，就是答案：n=10 → 3（F_3,F_6,F_9），n=100 → 33，n=1 → 0。n 可達 10^18，Python 整數除法直接處理，C++ 用 long long（也可用 unsigned long long）。每筆查詢 O(1)。已用 n≤10^6 的奇偶遞推驗證。"
+  ],
+  "complexity": "O(Q)。",
+  "pitfall": "n 最大 10^18，C++ 要用 long long；不要試圖計算真正的費氏數；n<3 時答案為 0；輸出每筆一行。",
+  "sampleInput": "4\n1\n3\n10\n100\n",
+  "sampleOutput": "0\n1\n3\n33\n",
+  "traceLabel": "以範例 n=10 追蹤",
+  "trace": [
+   {
+    "title": "步驟 1：奇偶序列",
+    "description": "F1..F10 奇偶：奇 奇 偶 奇 奇 偶 奇 奇 偶 奇。",
+    "cells": [
+     "奇",
+     "奇",
+     "偶",
+     "奇",
+     "奇",
+     "偶",
+     "奇",
+     "奇",
+     "偶",
+     "奇"
+    ],
+    "active": [
+     2,
+     5,
+     8
+    ],
+    "variables": [
+     [
+      "n",
+      "10"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 2：數偶數",
+    "description": "偶數出現在 k=3,6,9。",
+    "cells": [
+     "3",
+     "6",
+     "9"
+    ],
+    "active": [
+     0,
+     1,
+     2
+    ],
+    "variables": [
+     [
+      "個數",
+      "3"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 3：公式",
+    "description": "⌊10/3⌋=3。",
+    "cells": [
+     "3"
+    ],
+    "active": [
+     0
+    ],
+    "variables": [
+     [
+      "答案",
+      "3"
+     ]
+    ]
+   }
+  ],
+  "python": "import sys\n\nd = sys.stdin.read().split()\nq = int(d[0])\nprint(\"\\n\".join(str(int(x) // 3) for x in d[1:1 + q]))\n",
+  "cpp": "#include <bits/stdc++.h>\nusing namespace std;\nint main() {\n    int q;\n    scanf(\"%d\", &q);\n    while (q--) {\n        long long n;\n        scanf(\"%lld\", &n);\n        printf(\"%lld\\n\", n / 3);\n    }\n    return 0;\n}\n"
+ },
+ {
+  "code": "d983",
+  "title": "六步一輪迴的數列",
+  "topic": "number-theory",
+  "level": "easy",
+  "concept": "週期為 6 的遞推：a_n = a_{n−1} − a_{n−2} 前 6 項為 a1, a2, a2−a1, −a1, −a2, a1−a2",
+  "goal": "算出前 6 項，之後每 6 項重複，用 (n−1) mod 6 取出對應項（精確整數，不取餘）。",
+  "explanation": [
+   "逐項展開：a_3=a_2−a_1，a_4=a_3−a_2=−a_1，a_5=a_4−a_3=−a_2，a_6=a_5−a_4=a_1−a_2，a_7=a_6−a_5=a_1，a_8=a_7−a_6=a_2。因此 a_{n+6}=a_n，週期為 6，所有項都是 a_1、a_2 的整係數線性組合，絕對值不超過 2×10^9，64 位元整數就夠。",
+   "答案為 [a1, a2, a2−a1, −a1, −a2, a1−a2] 中第 (n−1) mod 6 項（0 起算）。範例二 n=10^18，10^18 mod 6=4，取 a_4=−a_1=−2。n=1 時取第 0 項 a_1。已用直接迭代（n≤10^5）驗證週期與公式。"
+  ],
+  "complexity": "O(1)。",
+  "pitfall": "索引是 (n−1) mod 6，不是 n mod 6；題目要求精確整數，不取餘；C++ 注意負數的輸出；n 達 10^18 要用 long long。",
+  "sampleInput": "2 5 3\n",
+  "sampleOutput": "3\n",
+  "traceLabel": "以範例一 a1=2, a2=5, n=3 追蹤",
+  "trace": [
+   {
+    "title": "步驟 1：前 6 項",
+    "description": "2, 5, 3, −2, −5, −3。",
+    "cells": [
+     "2",
+     "5",
+     "3",
+     "-2",
+     "-5",
+     "-3"
+    ],
+    "active": [
+     2
+    ],
+    "variables": [
+     [
+      "週期",
+      "6"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 2：索引",
+    "description": "(3−1) mod 6 = 2。",
+    "cells": [
+     "idx=2"
+    ],
+    "active": [
+     0
+    ],
+    "variables": [
+     [
+      "n",
+      "3"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 3：輸出",
+    "description": "第 2 項（0 起算）為 3。",
+    "cells": [
+     "3"
+    ],
+    "active": [
+     0
+    ],
+    "variables": [
+     [
+      "答案",
+      "3"
+     ]
+    ]
+   }
+  ],
+  "python": "a1, a2, n = map(int, input().split())\nseq = [a1, a2, a2 - a1, -a1, -a2, a1 - a2]\nprint(seq[(n - 1) % 6])\n",
+  "cpp": "#include <bits/stdc++.h>\nusing namespace std;\ntypedef long long ll;\nint main() {\n    ll a1, a2, n;\n    cin >> a1 >> a2 >> n;\n    ll seq[6] = {a1, a2, a2 - a1, -a1, -a2, a1 - a2};\n    cout << seq[(n - 1) % 6] << \"\\n\";\n    return 0;\n}\n"
+ },
+ {
+  "code": "d984",
+  "title": "互相推演的兩個數列",
+  "topic": "number-theory",
+  "level": "easy",
+  "concept": "佩爾數列（Pell）：一次迭代更新兩個互相依賴的變數",
+  "goal": "每一天同時由 (x,y) 算出新的 (x',y')=(x+2y, x+y)，迭代 n 次並取模。",
+  "explanation": [
+   "兩個數列互相依賴，所以每一步要『同時』由舊值算出兩個新值：(x,y) → (x+2y, x+y)。這在 Python 可以用多重賦值 x, y = (x+2*y)%MOD, (x+y)%MOD 完成，C++ 則需先存暫存變數。這對應矩陣 [[1,2],[1,1]]，x_n/y_n 即 √2 的漸近分數（1/1,3/2,7/5,17/12,…）。",
+   "n≤10^6，直接迭代 10^6 次，每次兩個加法與取模，Python 約 0.3 秒。範例：n=3 → (7,5)；n=4 → (17,12)。n=0 時輸出 1 0。已用 2×2 矩陣快速冪（獨立的算法）驗證所有測資。"
+  ],
+  "complexity": "O(n)。",
+  "pitfall": "更新時要同時使用『舊的』x 和 y（不可先改 x 再用新 x 算 y）；n=0 時輸出 1 0；輸出兩個整數以空白分隔；每次取模。",
+  "sampleInput": "3\n",
+  "sampleOutput": "7 5\n",
+  "traceLabel": "以範例二 n=4 追蹤",
+  "trace": [
+   {
+    "title": "步驟 1：n=1,2",
+    "description": "(1,0) → (1,1) → (3,2)。",
+    "cells": [
+     "(1,1)",
+     "(3,2)"
+    ],
+    "active": [
+     1
+    ],
+    "variables": [
+     [
+      "n",
+      "4"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 2：n=3",
+    "description": "(3,2) → (3+4, 3+2) = (7,5)。",
+    "cells": [
+     "(7,5)"
+    ],
+    "active": [
+     0
+    ],
+    "variables": [
+     [
+      "x,y",
+      "7,5"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 3：n=4",
+    "description": "(7,5) → (7+10, 7+5) = (17,12)。",
+    "cells": [
+     "(17,12)"
+    ],
+    "active": [
+     0
+    ],
+    "variables": [
+     [
+      "答案",
+      "17 12"
+     ]
+    ]
+   }
+  ],
+  "python": "MOD = 10 ** 9 + 7\nn = int(input())\nx, y = 1, 0\nfor _ in range(n):\n    x, y = (x + 2 * y) % MOD, (x + y) % MOD\nprint(x, y)\n",
+  "cpp": "#include <bits/stdc++.h>\nusing namespace std;\ntypedef long long ll;\nint main() {\n    const ll MOD = 1000000007;\n    int n;\n    cin >> n;\n    ll x = 1, y = 0;\n    for (int i = 0; i < n; i++) {\n        ll nx = (x + 2 * y) % MOD, ny = (x + y) % MOD;\n        x = nx;\n        y = ny;\n    }\n    cout << x << \" \" << y << \"\\n\";\n    return 0;\n}\n"
+ },
+ {
+  "code": "d985",
+  "title": "費氏數的收藏上限",
+  "topic": "number-theory",
+  "level": "easy",
+  "concept": "產生不超過上限的費氏數：數列成長很快，N=10^18 時僅約 87 項",
+  "goal": "從 1, 2 開始迭代 a, b = b, a+b，直到超過 N，累計個數與總和。",
+  "explanation": [
+   "費氏數呈指數成長，不超過 10^18 的相異費氏數只有約 86 個，所以直接逐項產生即可。要注意題目的『相異』：序列是 1, 2, 3, 5, 8, …（開頭兩個 1 只算一個），所以從 (a,b)=(1,2) 開始。",
+   "迴圈：while a ≤ N：個數+1，總和+=a，(a,b)=(b,a+b)。N=10：1,2,3,5,8 → 5 個、總和 19；N=1：只有 1 → 1 1。Python 整數沒有溢位問題；C++ 的最大值 a+b 在迴圈中最大約 2.9×10^18（<9.2×10^18），long long 足夠。已用另一種產生方式（從 F_0=0 開始、用集合去重）驗證。"
+  ],
+  "complexity": "O(log N)。",
+  "pitfall": "兩個 1 只算一次（從 1, 2 開始，不是 1, 1）；總和可達約 4.6×10^18，C++ 要用 long long（仍不溢位）；N=1 的邊界要輸出 1 1。",
+  "sampleInput": "10\n",
+  "sampleOutput": "5 19\n",
+  "traceLabel": "以範例一 N=10 追蹤",
+  "trace": [
+   {
+    "title": "步驟 1：產生",
+    "description": "1, 2, 3, 5, 8（下一個 13 > 10 停止）。",
+    "cells": [
+     "1",
+     "2",
+     "3",
+     "5",
+     "8"
+    ],
+    "active": [
+     0,
+     1,
+     2,
+     3,
+     4
+    ],
+    "variables": [
+     [
+      "N",
+      "10"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 2：個數",
+    "description": "共 5 個。",
+    "cells": [
+     "5"
+    ],
+    "active": [
+     0
+    ],
+    "variables": [
+     [
+      "個數",
+      "5"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 3：總和",
+    "description": "1+2+3+5+8=19。",
+    "cells": [
+     "19"
+    ],
+    "active": [
+     0
+    ],
+    "variables": [
+     [
+      "答案",
+      "5 19"
+     ]
+    ]
+   }
+  ],
+  "python": "N = int(input())\na, b = 1, 2\ncnt = total = 0\nwhile a <= N:\n    cnt += 1\n    total += a\n    a, b = b, a + b\nprint(cnt, total)\n",
+  "cpp": "#include <bits/stdc++.h>\nusing namespace std;\ntypedef long long ll;\nint main() {\n    ll N;\n    cin >> N;\n    ll a = 1, b = 2, cnt = 0, total = 0;\n    while (a <= N) {\n        cnt++;\n        total += a;\n        ll nx = a + b;\n        a = b;\n        b = nx;\n    }\n    cout << cnt << \" \" << total << \"\\n\";\n    return 0;\n}\n"
+ },
+ {
+  "code": "d986",
+  "title": "線性同餘數列的循環",
+  "topic": "simulation",
+  "level": "easy",
+  "concept": "循環偵測：記錄每個值第一次出現的索引，遇到重複即得 μ 與 λ",
+  "goal": "模擬數列並用陣列／字典記錄 first[x]；第一次遇到已出現的值 x 時，μ=first[x]，λ=當前索引−first[x]。",
+  "explanation": [
+   "數列的每一項只在 0..M−1 之間，所以最多 M+1 步就一定會重複。若第 i 項的值 x 以前在第 j 項出現過，這就是第一次重複，則從第 j 項開始進入循環，所以 μ=j，循環長度 λ=i−j（因為前面沒有重複，j 是最早進入循環的位置）。",
+   "用一個長度 M 的陣列 first（初始 −1）記錄首次出現位置，逐項遞推到重複為止，時間與空間都是 O(M)，M≤2×10^5。範例一：0,1,4,3,0 → 第 4 項值 0 首次出現於索引 0 → μ=0,λ=4；範例二：3,6,2,4,8,6 → 第 5 項值 6 首次出現於索引 1 → μ=1,λ=4。已用 Floyd 龜兔賽跑（獨立算法）驗證。"
+  ],
+  "complexity": "O(M) 時間與空間。",
+  "pitfall": "乘法 A·x 最大約 4×10^10，C++ 要用 long long；索引從 0 起算；M=1 時第 0 項與第 1 項相同，μ=0,λ=1。",
+  "sampleInput": "10 3 1 0\n",
+  "sampleOutput": "0 4\n",
+  "traceLabel": "以範例二 M=10, A=2, B=0, x0=3 追蹤",
+  "trace": [
+   {
+    "title": "步驟 1：逐項記錄",
+    "description": "x0=3,x1=6,x2=2,x3=4,x4=8，首次索引各自記錄。",
+    "cells": [
+     "3",
+     "6",
+     "2",
+     "4",
+     "8"
+    ],
+    "active": [
+     0,
+     1,
+     2,
+     3,
+     4
+    ],
+    "variables": [
+     [
+      "M",
+      "10"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 2：第 5 項",
+    "description": "x5=6，已出現於索引 1。",
+    "cells": [
+     "x5=6",
+     "first=1"
+    ],
+    "active": [
+     0,
+     1
+    ],
+    "variables": [
+     [
+      "重複",
+      "6"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 3：計算",
+    "description": "μ=1，λ=5−1=4。",
+    "cells": [
+     "1",
+     "4"
+    ],
+    "active": [
+     0,
+     1
+    ],
+    "variables": [
+     [
+      "答案",
+      "1 4"
+     ]
+    ]
+   }
+  ],
+  "python": "M, A, B, x0 = map(int, input().split())\nfirst = {}\nx = x0\ni = 0\nwhile x not in first:\n    first[x] = i\n    x = (A * x + B) % M\n    i += 1\nprint(first[x], i - first[x])\n",
+  "cpp": "#include <bits/stdc++.h>\nusing namespace std;\ntypedef long long ll;\nint main() {\n    ll M, A, B, x0;\n    cin >> M >> A >> B >> x0;\n    vector<int> first(M, -1);\n    ll x = x0;\n    int i = 0;\n    while (first[x] < 0) {\n        first[x] = i;\n        x = (A * x + B) % M;\n        i++;\n    }\n    cout << first[x] << \" \" << i - first[x] << \"\\n\";\n    return 0;\n}\n"
+ },
+ {
+  "code": "d987",
+  "title": "十階以內的遞推第 n 項",
+  "topic": "number-theory",
+  "level": "medium",
+  "concept": "線性遞推的矩陣快速冪：companion matrix 的 n 次方",
+  "goal": "把 k 階遞推寫成 k×k 的友矩陣 M，狀態向量 (a_i,…,a_{i+k−1}) 乘以 M 即前進一步，用快速冪算 M^n。",
+  "explanation": [
+   "令狀態向量 v_i=(a_i, a_{i+1}, …, a_{i+k−1})ᵀ，則 v_{i+1}=M·v_i，其中 M 的第 r 列（r<k−1）在第 r+1 欄為 1（平移），最後一列為 (c_k, c_{k−1}, …, c_1)（依 a_{i+k}=c_1 a_{i+k−1}+…+c_k a_i 排列）。於是 v_n=M^n·v_0，而 a_n 就是 v_n 的第一個分量，即 Σ_j (M^n)[0][j]·a_j。",
+   "M^n 用二進位快速冪：約 60 次平方，每次 k³=1000 次乘加，總共約 10^5 次運算，Python 完全可行。範例一為費氏（k=2）a_10=55，範例二 a_n=a_{n−3}，a_7=a_1=2。n<k 時 M^n 自然給出 a_n。已用兩種獨立方式驗證：n≤3000 直接迭代，大 n 用 Kitamasa（x^n mod 特徵多項式）。"
+  ],
+  "complexity": "O(k³ log n)。",
+  "pitfall": "友矩陣最後一列的係數順序是 (c_k, …, c_1)（最舊的項對應 c_k）；乘法取模；n=0 時 M^0 為單位矩陣；係數可能為 0，不可假設首項非零。",
+  "sampleInput": "2\n1 1\n0 1\n10\n",
+  "sampleOutput": "55\n",
+  "traceLabel": "以範例二 k=3, c=(0,0,1), a=(1,2,3), n=7 追蹤",
+  "trace": [
+   {
+    "title": "步驟 1：矩陣",
+    "description": "M=[[0,1,0],[0,0,1],[1,0,0]]（最後一列 c3,c2,c1=1,0,0）。",
+    "cells": [
+     "[0,1,0]",
+     "[0,0,1]",
+     "[1,0,0]"
+    ],
+    "active": [
+     2
+    ],
+    "variables": [
+     [
+      "k",
+      "3"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 2：M^7",
+    "description": "M^3=I，所以 M^7=M^1。",
+    "cells": [
+     "M^7=M"
+    ],
+    "active": [
+     0
+    ],
+    "variables": [
+     [
+      "n",
+      "7"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 3：取第一列",
+    "description": "第一列 (0,1,0)·(1,2,3)=2。",
+    "cells": [
+     "2"
+    ],
+    "active": [
+     0
+    ],
+    "variables": [
+     [
+      "答案",
+      "2"
+     ]
+    ]
+   }
+  ],
+  "python": "import sys\n\nMOD = 10 ** 9 + 7\n\n\ndef mul(A, B):\n    k = len(A)\n    return [[sum(A[i][t] * B[t][j] for t in range(k)) % MOD for j in range(k)] for i in range(k)]\n\n\nd = sys.stdin.read().split()\nk = int(d[0])\nc = [int(x) for x in d[1:1 + k]]\na = [int(x) for x in d[1 + k:1 + 2 * k]]\nn = int(d[1 + 2 * k])\nM = [[0] * k for _ in range(k)]\nfor r in range(k - 1):\n    M[r][r + 1] = 1\nfor j in range(k):\n    M[k - 1][j] = c[k - 1 - j]\nres = [[int(i == j) for j in range(k)] for i in range(k)]\nwhile n:\n    if n & 1:\n        res = mul(res, M)\n    M = mul(M, M)\n    n >>= 1\nprint(sum(res[0][j] * a[j] for j in range(k)) % MOD)\n",
+  "cpp": "#include <bits/stdc++.h>\nusing namespace std;\ntypedef long long ll;\ntypedef vector<vector<ll>> Mat;\nconst ll MOD = 1000000007;\nint k;\nMat mul(const Mat &A, const Mat &B) {\n    Mat C(k, vector<ll>(k, 0));\n    for (int i = 0; i < k; i++)\n        for (int t = 0; t < k; t++) {\n            if (!A[i][t]) continue;\n            for (int j = 0; j < k; j++) C[i][j] = (C[i][j] + A[i][t] * B[t][j]) % MOD;\n        }\n    return C;\n}\nint main() {\n    cin >> k;\n    vector<ll> c(k), a(k);\n    for (auto &x : c) cin >> x;\n    for (auto &x : a) cin >> x;\n    ll n;\n    cin >> n;\n    Mat M(k, vector<ll>(k, 0)), res(k, vector<ll>(k, 0));\n    for (int r = 0; r + 1 < k; r++) M[r][r + 1] = 1;\n    for (int j = 0; j < k; j++) M[k - 1][j] = c[k - 1 - j];\n    for (int i = 0; i < k; i++) res[i][i] = 1;\n    while (n) {\n        if (n & 1) res = mul(res, M);\n        M = mul(M, M);\n        n >>= 1;\n    }\n    ll ans = 0;\n    for (int j = 0; j < k; j++) ans = (ans + res[0][j] * a[j]) % MOD;\n    cout << ans << \"\\n\";\n    return 0;\n}\n"
+ },
+ {
+  "code": "d988",
+  "title": "二階遞推的前綴總和",
+  "topic": "number-theory",
+  "level": "medium",
+  "concept": "把前綴和納入狀態：3×3 矩陣同時推進 a_{i+1}、a_i 與 S_i",
+  "goal": "狀態 (a_{i+1}, a_i, S_i)；每步 → (p·a_{i+1}+q·a_i, a_{i+1}, S_i+a_{i+1})。矩陣 [[p,q,0],[1,0,0],[1,0,1]] 的 n 次方作用在 (a1,a0,a0) 上得到 S_n。",
+  "explanation": [
+   "二階遞推的前綴和本身是三階遞推：S_n=(p+1)S_{n−1}+(q−p)S_{n−2}−qS_{n−3}。但更直觀的做法是直接擴張狀態：令 v_i=(a_{i+1}, a_i, S_i)ᵀ，其中 S_i=a_0+…+a_i。一步後 a_{i+2}=p·a_{i+1}+q·a_i，a_{i+1} 變成第二分量，S_{i+1}=S_i+a_{i+1}。這是線性變換，矩陣 M=[[p,q,0],[1,0,0],[1,0,1]]。",
+   "初始 v_0=(a_1, a_0, a_0)（S_0=a_0），所求 S_n 是 M^n·v_0 的第三個分量。用快速冪 O(27·log n)。範例一 p=q=1,a_0=0,a_1=1,n=5：前 6 項 0,1,1,2,3,5，總和 12；範例二 61。n=0 時 M^0=I，答案 a_0。已用 n≤10^5 直接加總與 S_n 的三階遞推（另一種矩陣）驗證。"
+  ],
+  "complexity": "O(27·log n)。",
+  "pitfall": "S_n 包含 a_0 到 a_n 共 n+1 項；初始 S_0=a_0（不是 0）；n=0 要輸出 a_0（M^0 為單位矩陣）；輸入值可達 10^9+6，不是小整數，乘法要取模。",
+  "sampleInput": "1 1 0 1 5\n",
+  "sampleOutput": "12\n",
+  "traceLabel": "以範例二 p=2,q=3,a0=a1=1,n=4 追蹤",
+  "trace": [
+   {
+    "title": "步驟 1：初始狀態",
+    "description": "v_0=(a1,a0,S0)=(1,1,1)。",
+    "cells": [
+     "1",
+     "1",
+     "1"
+    ],
+    "active": [
+     2
+    ],
+    "variables": [
+     [
+      "n",
+      "4"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 2：每步",
+    "description": "v1=(5,1,2)，v2=(13,5,7)，v3=(41,13,20)。",
+    "cells": [
+     "(5,1,2)",
+     "(13,5,7)",
+     "(41,13,20)"
+    ],
+    "active": [
+     0,
+     1,
+     2
+    ],
+    "variables": [
+     [
+      "S",
+      "20"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 3：第 4 步",
+    "description": "v4=(2·41+3·13, 41, 20+41)=(121,41,61)，S_4=61。",
+    "cells": [
+     "61"
+    ],
+    "active": [
+     0
+    ],
+    "variables": [
+     [
+      "答案",
+      "61"
+     ]
+    ]
+   }
+  ],
+  "python": "MOD = 10 ** 9 + 7\n\n\ndef mul(A, B):\n    return [[sum(A[i][t] * B[t][j] for t in range(3)) % MOD for j in range(3)] for i in range(3)]\n\n\np, q, a0, a1, n = map(int, input().split())\nM = [[p % MOD, q % MOD, 0], [1, 0, 0], [1, 0, 1]]\nres = [[1, 0, 0], [0, 1, 0], [0, 0, 1]]\ne = n\nwhile e:\n    if e & 1:\n        res = mul(res, M)\n    M = mul(M, M)\n    e >>= 1\nv = [a1, a0, a0]\nprint(sum(res[2][j] * v[j] for j in range(3)) % MOD)\n",
+  "cpp": "#include <bits/stdc++.h>\nusing namespace std;\ntypedef long long ll;\ntypedef array<array<ll, 3>, 3> Mat;\nconst ll MOD = 1000000007;\nMat mul(const Mat &A, const Mat &B) {\n    Mat C{};\n    for (int i = 0; i < 3; i++)\n        for (int t = 0; t < 3; t++)\n            for (int j = 0; j < 3; j++) C[i][j] = (C[i][j] + A[i][t] * B[t][j]) % MOD;\n    return C;\n}\nint main() {\n    ll p, q, a0, a1, n;\n    cin >> p >> q >> a0 >> a1 >> n;\n    Mat M = {{{p % MOD, q % MOD, 0}, {1, 0, 0}, {1, 0, 1}}};\n    Mat res = {{{1, 0, 0}, {0, 1, 0}, {0, 0, 1}}};\n    while (n) {\n        if (n & 1) res = mul(res, M);\n        M = mul(M, M);\n        n >>= 1;\n    }\n    ll v[3] = {a1, a0, a0};\n    ll ans = 0;\n    for (int j = 0; j < 3; j++) ans = (ans + res[2][j] * (v[j] % MOD)) % MOD;\n    cout << ans << \"\\n\";\n    return 0;\n}\n"
+ },
+ {
+  "code": "d989",
+  "title": "兩個費氏編號的公因數",
+  "topic": "number-theory",
+  "level": "medium",
+  "concept": "gcd(F_a,F_b)=F_{gcd(a,b)}，再以快速倍增算 F_g mod 10^9+7",
+  "goal": "費氏數的整除性質：gcd(F_a, F_b) = F_{gcd(a,b)}。先對 a,b 求 gcd，再算第 g 個費氏數取模。",
+  "explanation": [
+   "費氏數列是強可整除數列：gcd(F_a,F_b)=F_{gcd(a,b)}。證明概要：F_{m+n}=F_{m+1}F_n+F_mF_{n−1}，結合 gcd(F_m,F_{m−1})=1，可得 gcd(F_a,F_b) 的歐幾里得過程與 (a,b) 的歐幾里得過程對應。例如 gcd(F_6,F_9)=F_3=2，gcd(F_10,F_15)=F_5=5，a=b=7 時為 F_7=13，與範例一致。",
+   "因此每筆查詢只需 g=gcd(a,b)（Python 內建 math.gcd），再用快速倍增 F_{2k}=F_k(2F_{k+1}−F_k)、F_{2k+1}=F_k²+F_{k+1}² 在 O(log g) 內算出 F_g mod 10^9+7。注意：必須先對『下標』取 gcd，再對費氏數取模；先取模再 gcd 是錯的（題目也特別提醒）。已用 a,b≤400 的精確整數 gcd 驗證，大值以 2×2 矩陣快速冪對照 F_g。"
+  ],
+  "complexity": "O(Q·log 10^18)。",
+  "pitfall": "不要對 F_a mod p 與 F_b mod p 求 gcd；下標 gcd 後再算 F；F_1=F_2=1；遞迴深度約 60，不需擔心；C++ 的 2b−a 要補正避免負數。",
+  "sampleInput": "3\n6 9\n10 15\n7 7\n",
+  "sampleOutput": "2\n5\n13\n",
+  "traceLabel": "以範例 (10, 15) 追蹤",
+  "trace": [
+   {
+    "title": "步驟 1：下標 gcd",
+    "description": "gcd(10,15)=5。",
+    "cells": [
+     "gcd=5"
+    ],
+    "active": [
+     0
+    ],
+    "variables": [
+     [
+      "a,b",
+      "10,15"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 2：算 F_5",
+    "description": "F_5=5。",
+    "cells": [
+     "1",
+     "1",
+     "2",
+     "3",
+     "5"
+    ],
+    "active": [
+     4
+    ],
+    "variables": [
+     [
+      "g",
+      "5"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 3：輸出",
+    "description": "gcd(F_10=55, F_15=610)=5。",
+    "cells": [
+     "5"
+    ],
+    "active": [
+     0
+    ],
+    "variables": [
+     [
+      "答案",
+      "5"
+     ]
+    ]
+   }
+  ],
+  "python": "MOD = 10 ** 9 + 7\n\ndef fib(n):\n    \"\"\"回傳 (F_n, F_{n+1}) mod MOD，快速倍增法。\"\"\"\n    if n == 0:\n        return 0, 1\n    a, b = fib(n >> 1)\n    c = a * (2 * b - a) % MOD\n    d = (a * a + b * b) % MOD\n    if n & 1:\n        return d, (c + d) % MOD\n    return c, d\n\n\nimport sys\nfrom math import gcd\n\nd = sys.stdin.read().split()\nq = int(d[0])\nout = []\nfor i in range(q):\n    a, b = int(d[1 + 2 * i]), int(d[2 + 2 * i])\n    out.append(fib(gcd(a, b))[0])\nprint(\"\\n\".join(map(str, out)))\n",
+  "cpp": "#include <bits/stdc++.h>\nusing namespace std;\ntypedef long long ll;\nconst ll MOD = 1000000007;\n\npair<ll, ll> fib(ll n) {\n    if (n == 0) return {0, 1};\n    auto ab = fib(n >> 1);\n    ll a = ab.first, b = ab.second;\n    ll c = a * ((2 * b - a % MOD + MOD) % MOD) % MOD;\n    ll d = (a * a + b * b) % MOD;\n    if (n & 1) return {d, (c + d) % MOD};\n    return {c, d};\n}\n\nint main() {\n    int q;\n    scanf(\"%d\", &q);\n    while (q--) {\n        ll a, b;\n        scanf(\"%lld %lld\", &a, &b);\n        printf(\"%lld\\n\", fib(std::gcd(a, b)).first);\n    }\n    return 0;\n}\n"
+ },
+ {
+  "code": "d990",
+  "title": "圓桌上互不相鄰的賓客",
+  "topic": "number-theory",
+  "level": "medium",
+  "concept": "環上互不相鄰的選取數為 Lucas 數 L_n = F_{n−1}+F_{n+1}",
+  "goal": "n 個座位的環上選出互不相鄰座位（可為空）的方法數是 Lucas 數 L_n，用快速倍增計算 F_{n+1} 與 F_n。",
+  "explanation": [
+   "先看直線：n 個位置選互不相鄰的子集數為 g(n)=F_{n+2}（g(1)=2、g(2)=3，g(n)=g(n−1)+g(n−2)）。環上額外限制座位 n 與座位 1 不可同時選：分成『座位 1 不選』→ 剩下座位 2..n 成一條直線 g(n−1)=F_{n+1}；『座位 1 選』→ 座位 2 與 n 都不能選，剩 3..n−1 共 n−3 個位置，g(n−3)=F_{n−1}。總數 F_{n+1}+F_{n−1}=L_n。n=3：F_4+F_2=3+1=4；n=4：5+2=7；n=5：8+3=11，與範例一致。",
+   "計算：用快速倍增得 (F_n,F_{n+1})，則 F_{n−1}=F_{n+1}−F_n，答案 L_n=2F_{n+1}−F_n（mod 10^9+7）。n 達 10^18，每筆 O(log n)，Q≤1000。已用 n≤20 的子集枚舉、n≤3000 的『首位選或不選』DP，以及 Lucas 數的矩陣（trace M^n）驗證。"
+  ],
+  "complexity": "O(Q·log n)。",
+  "pitfall": "環上要處理首尾相鄰；結果包含空集；n≥3 才適用 F_{n−1} 的拆分（本題 n≥3）；差 2F_{n+1}−F_n 取模後要補 MOD。",
+  "sampleInput": "3\n3\n4\n5\n",
+  "sampleOutput": "4\n7\n11\n",
+  "traceLabel": "以範例 n=5 追蹤",
+  "trace": [
+   {
+    "title": "步驟 1：費氏數",
+    "description": "F_5=5，F_6=8。",
+    "cells": [
+     "F5=5",
+     "F6=8"
+    ],
+    "active": [
+     0,
+     1
+    ],
+    "variables": [
+     [
+      "n",
+      "5"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 2：套公式",
+    "description": "L_5=2·8−5=11。",
+    "cells": [
+     "16",
+     "−5",
+     "11"
+    ],
+    "active": [
+     2
+    ],
+    "variables": [
+     [
+      "L5",
+      "11"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 3：輸出",
+    "description": "輸出 11。",
+    "cells": [
+     "11"
+    ],
+    "active": [
+     0
+    ],
+    "variables": [
+     [
+      "答案",
+      "11"
+     ]
+    ]
+   }
+  ],
+  "python": "MOD = 10 ** 9 + 7\n\ndef fib(n):\n    \"\"\"回傳 (F_n, F_{n+1}) mod MOD，快速倍增法。\"\"\"\n    if n == 0:\n        return 0, 1\n    a, b = fib(n >> 1)\n    c = a * (2 * b - a) % MOD\n    d = (a * a + b * b) % MOD\n    if n & 1:\n        return d, (c + d) % MOD\n    return c, d\n\n\nimport sys\n\nd = sys.stdin.read().split()\nq = int(d[0])\nout = []\nfor i in range(q):\n    n = int(d[1 + i])\n    a, b = fib(n)\n    out.append((2 * b - a) % MOD)\nprint(\"\\n\".join(map(str, out)))\n",
+  "cpp": "#include <bits/stdc++.h>\nusing namespace std;\ntypedef long long ll;\nconst ll MOD = 1000000007;\n\npair<ll, ll> fib(ll n) {\n    if (n == 0) return {0, 1};\n    auto ab = fib(n >> 1);\n    ll a = ab.first, b = ab.second;\n    ll c = a * ((2 * b - a % MOD + MOD) % MOD) % MOD;\n    ll d = (a * a + b * b) % MOD;\n    if (n & 1) return {d, (c + d) % MOD};\n    return {c, d};\n}\n\nint main() {\n    int q;\n    scanf(\"%d\", &q);\n    while (q--) {\n        ll n;\n        scanf(\"%lld\", &n);\n        auto ab = fib(n);\n        printf(\"%lld\\n\", ((2 * ab.second - ab.first) % MOD + MOD) % MOD);\n    }\n    return 0;\n}\n"
+ },
+ {
+  "code": "d991",
+  "title": "每月複利加存款",
+  "topic": "number-theory",
+  "level": "medium",
+  "concept": "仿射變換 x → p·x+q 的快速冪（函數合成）",
+  "goal": "把『乘 p 再加 q』看成函數 f(x)=px+q；f 重複 n 次仍是仿射函數，用倍增合成 (A,B)∘(C,D)=(AC, AD+B) 在 O(log n) 內求得。",
+  "explanation": [
+   "令 f(x)=p·x+q（mod M）。函數合成 g∘h，其中 g(x)=Ax+B、h(x)=Cx+D，結果為 g(h(x))=A(Cx+D)+B=(AC)x+(AD+B)。因此 f^n 可以用二進位快速冪：維護結果 (R_A,R_B)（初始為恆等函數 (1,0)）與基底 (a,b)（初始 (p,q)），遇到位元 1 就把基底合成進結果，每次把基底與自己合成。最後答案為 R_A·a+R_B。",
+   "這不需要區分 p=1 的特例（等比級數公式需要除以 p−1，p=1 時不能用）。範例一：p=2,q=3,a=1,n=3：1→5→13→29；範例二 p=1：a+5n mod M=252。合成順序因為是同一函數的冪，交換性無影響。已用直接迭代（n≤10^6）與等比級數閉式（模逆元）驗證。"
+  ],
+  "complexity": "O(log n)。",
+  "pitfall": "不要寫等比級數除以 (p−1)，p=1 時除數為 0（模逆元不存在）；合成公式的順序是 (AC, AD+B)；n 可達 10^18，C++ 用 long long；n=0 時答案 a 本身。",
+  "sampleInput": "2 3 1 3\n",
+  "sampleOutput": "29\n",
+  "traceLabel": "以範例一 p=2, q=3, a=1, n=3 追蹤",
+  "trace": [
+   {
+    "title": "步驟 1：n=3 的二進位",
+    "description": "3=11₂：先取 f，再取 f²。",
+    "cells": [
+     "f=(2,3)",
+     "f²=(4,9)"
+    ],
+    "active": [
+     0,
+     1
+    ],
+    "variables": [
+     [
+      "n",
+      "3"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 2：合成",
+    "description": "f∘f²=(2·4, 2·9+3)=(8,21)。",
+    "cells": [
+     "(8,21)"
+    ],
+    "active": [
+     0
+    ],
+    "variables": [
+     [
+      "f^3",
+      "8x+21"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 3：代入 a",
+    "description": "8·1+21=29。",
+    "cells": [
+     "29"
+    ],
+    "active": [
+     0
+    ],
+    "variables": [
+     [
+      "答案",
+      "29"
+     ]
+    ]
+   }
+  ],
+  "python": "MOD = 10 ** 9 + 7\np, q, a, n = map(int, input().split())\nRA, RB = 1, 0\nBA, BB = p, q\nwhile n:\n    if n & 1:\n        RA, RB = RA * BA % MOD, (RA * BB + RB) % MOD  # 先套基底再套結果等價於合成（冪的交換性）\n    BA, BB = BA * BA % MOD, (BA * BB + BB) % MOD\n    n >>= 1\nprint((RA * a + RB) % MOD)\n",
+  "cpp": "#include <bits/stdc++.h>\nusing namespace std;\ntypedef long long ll;\nint main() {\n    const ll MOD = 1000000007;\n    ll p, q, a, n;\n    cin >> p >> q >> a >> n;\n    ll RA = 1, RB = 0, BA = p % MOD, BB = q % MOD;\n    while (n) {\n        if (n & 1) {\n            ll na = RA * BA % MOD, nb = (RA * BB + RB) % MOD;\n            RA = na;\n            RB = nb;\n        }\n        ll ba = BA * BA % MOD, bb = (BA * BB + BB) % MOD;\n        BA = ba;\n        BB = bb;\n        n >>= 1;\n    }\n    cout << (RA * (a % MOD) + RB) % MOD << \"\\n\";\n    return 0;\n}\n"
+ },
+ {
+  "code": "d992",
+  "title": "費氏進位制",
+  "topic": "greedy",
+  "level": "medium",
+  "concept": "齊肯多夫表示法（Zeckendorf）：每次取不超過剩餘值的最大費氏數",
+  "goal": "由大到小掃描費氏數，凡 ≤ 剩餘值就取用並扣除，得到的表示自動不含相鄰項且唯一。",
+  "explanation": [
+   "貪心：令 F 是不超過 N 的最大費氏數，則 N−F < F_{prev}（上一個費氏數，因為 F_next>N 且 F_next=F+F_prev），所以下一輪取到的費氏數一定小於 F_prev，即不會取相鄰項。這同時證明了貪心產生的表示是合法的『互不相鄰』表示，而齊肯多夫定理保證這種表示唯一。",
+   "實作：先產生 1,2,3,5,8,… 至 10^18（約 86 個），由大到小遍歷，剩餘值 ≥ f 時加入答案並扣除。範例：100=89+8+3，4=3+1。輸出第一行項數，第二行由大到小的費氏數。已用『列舉所有互不相鄰的費氏數子集並建立和 → 子集』（N≤3000），以及由隨機互不相鄰費氏數子集建構 N（大值）驗證。"
+  ],
+  "complexity": "O(log N)。",
+  "pitfall": "費氏數列必須從 1,2,3,5 開始（沒有重複的 1）；每個費氏數最多用一次；輸出由大到小；N 至少 1，所以至少 1 項。",
+  "sampleInput": "100\n",
+  "sampleOutput": "3\n89 8 3\n",
+  "traceLabel": "以範例一 N=100 追蹤",
+  "trace": [
+   {
+    "title": "步驟 1：費氏數",
+    "description": "…, 34, 55, 89, 144（144>100）。",
+    "cells": [
+     "34",
+     "55",
+     "89",
+     "144"
+    ],
+    "active": [
+     2
+    ],
+    "variables": [
+     [
+      "N",
+      "100"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 2：取 89",
+    "description": "100−89=11，取 8，剩 3。",
+    "cells": [
+     "89",
+     "8"
+    ],
+    "active": [
+     0,
+     1
+    ],
+    "variables": [
+     [
+      "剩餘",
+      "3"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 3：取 3",
+    "description": "剩 0，結果 89 8 3。",
+    "cells": [
+     "89",
+     "8",
+     "3"
+    ],
+    "active": [
+     0,
+     1,
+     2
+    ],
+    "variables": [
+     [
+      "項數",
+      "3"
+     ]
+    ]
+   }
+  ],
+  "python": "N = int(input())\nfibs = [1, 2]\nwhile fibs[-1] <= N:\n    fibs.append(fibs[-1] + fibs[-2])\nres = []\nfor f in reversed(fibs):\n    if f <= N:\n        res.append(f)\n        N -= f\nprint(len(res))\nprint(*res)\n",
+  "cpp": "#include <bits/stdc++.h>\nusing namespace std;\ntypedef long long ll;\nint main() {\n    ll N;\n    cin >> N;\n    vector<ll> fibs = {1, 2};\n    while (fibs.back() <= N) fibs.push_back(fibs[fibs.size() - 1] + fibs[fibs.size() - 2]);\n    vector<ll> res;\n    for (int i = (int)fibs.size() - 1; i >= 0; i--) {\n        if (fibs[i] <= N) {\n            res.push_back(fibs[i]);\n            N -= fibs[i];\n        }\n    }\n    cout << res.size() << \"\\n\";\n    for (size_t i = 0; i < res.size(); i++) cout << res[i] << (i + 1 < res.size() ? \" \" : \"\\n\");\n    return 0;\n}\n"
+ },
+ {
+  "code": "d993",
+  "title": "費氏字串的第 k 個字",
+  "topic": "data-structures",
+  "level": "medium",
+  "concept": "費氏字串的第 k 個字：沿著 S_n = S_{n−1}+S_{n−2} 的遞迴結構向下找",
+  "goal": "若 k ≤ F_{n−1} 則在 S_{n−1} 內找第 k 個，否則在 S_{n−2} 內找第 k−F_{n−1} 個；直到 n≤2 得到 a 或 b。n 太大時可先截成 90。",
+  "explanation": [
+   "S_n 由 S_{n−1} 後接 S_{n−2} 構成，長度 F_n。要找第 k 個字元：若 k≤F_{n−1}（落在前半），答案是 S_{n−1} 的第 k 個；否則落在後半，答案是 S_{n−2} 的第 k−F_{n−1} 個。每一步 n 至少減 1，所以最多 n 步；但 n 可達 10^18，不能直接走。",
+   "關鍵觀察：S_{n−1} 是 S_n 的前綴，因此對於 k≤10^18，只要 F_m≥k，S_n 的第 k 個字元就等於 S_m 的第 k 個字元。F_88≈1.1×10^18≥10^18，所以先令 n=min(n,90)，再做至多 90 步遞迴。範例：S_6=babbabab 第 5 個為 a；S_5 第 2 個為 a；S_4 第 3 個為 b。已用直接建構 S_n（n≤31，最長約 130 萬字元）逐字驗證，更大的 n 以前綴性質與獨立遞迴對照。"
+  ],
+  "complexity": "O(Q·90)。",
+  "pitfall": "F_{n−1}（前半長度）要用精確整數，Python 無溢位問題；C++ 的 F_90≈2.9×10^18 仍在 long long 範圍（<9.2×10^18）；截斷 n 時要保證 F_{截斷後}≥k；S_1='a'，S_2='b'，不要弄反。",
+  "sampleInput": "3\n6 5\n5 2\n4 3\n",
+  "sampleOutput": "a\na\nb\n",
+  "traceLabel": "以範例一 n=6, k=5 追蹤",
+  "trace": [
+   {
+    "title": "步驟 1：S_6 = S_5 + S_4",
+    "description": "|S_5|=5，k=5 ≤ 5，落在前半。",
+    "cells": [
+     "S5",
+     "S4"
+    ],
+    "active": [
+     0
+    ],
+    "variables": [
+     [
+      "n,k",
+      "6,5"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 2：S_5 = S_4 + S_3",
+    "description": "|S_4|=3，k=5>3，落在後半，k=5−3=2，n=3。",
+    "cells": [
+     "S4",
+     "S3"
+    ],
+    "active": [
+     1
+    ],
+    "variables": [
+     [
+      "n,k",
+      "3,2"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 3：S_3 = S_2 + S_1",
+    "description": "|S_2|=1，k=2>1，落在後半，k=1，n=1，S_1=a。",
+    "cells": [
+     "a"
+    ],
+    "active": [
+     0
+    ],
+    "variables": [
+     [
+      "答案",
+      "a"
+     ]
+    ]
+   }
+  ],
+  "python": "import sys\n\nF = [0, 1, 1]\nwhile len(F) <= 90:\n    F.append(F[-1] + F[-2])\nd = sys.stdin.read().split()\nq = int(d[0])\nout = []\nfor i in range(q):\n    n, k = int(d[1 + 2 * i]), int(d[2 + 2 * i])\n    n = min(n, 90)\n    while n > 2:\n        if k <= F[n - 1]:\n            n -= 1\n        else:\n            k -= F[n - 1]\n            n -= 2\n    out.append(\"a\" if n == 1 else \"b\")\nprint(\"\\n\".join(out))\n",
+  "cpp": "#include <bits/stdc++.h>\nusing namespace std;\ntypedef long long ll;\nint main() {\n    vector<ll> F = {0, 1, 1};\n    while (F.size() <= 90) F.push_back(F[F.size() - 1] + F[F.size() - 2]);\n    int q;\n    scanf(\"%d\", &q);\n    while (q--) {\n        ll n, k;\n        scanf(\"%lld %lld\", &n, &k);\n        n = min(n, 90LL);\n        while (n > 2) {\n            if (k <= F[n - 1]) n--;\n            else { k -= F[n - 1]; n -= 2; }\n        }\n        puts(n == 1 ? \"a\" : \"b\");\n    }\n    return 0;\n}\n"
+ },
+ {
+  "code": "d994",
+  "title": "連乘式數列的指數",
+  "topic": "number-theory",
+  "level": "hard",
+  "concept": "乘法遞推的指數是費氏數列；指數在模 p−1 下運算（費馬小定理）",
+  "goal": "a_n = a_0^{F_{n−1}} · a_1^{F_n}（n≥2），指數 F 用快速倍增在模 p−1 下計算，再各自快速冪；若 a_0 或 a_1 為 0 則 n≥2 時答案為 0。",
+  "explanation": [
+   "把 a_n 寫成 a_0^{u_n}·a_1^{v_n}：每次相乘，指數相加，所以 u_n=u_{n−1}+u_{n−2}、v_n=v_{n−1}+v_{n−2}，兩者都是費氏型的數列：n≥2 時 u_n=F_{n−1}、v_n=F_n（F_1=F_2=1）。例：a_2=a_0·a_1（u=F_1=1,v=F_2=1），a_3=a_0·a_1²（u=F_2=1,v=F_3=2），a_4=a_0²·a_1³（F_3=2,F_4=3），範例 2^2·3^3=108。",
+   "指數可達天文數字，但 p=10^9+7 是質數，若 a_i≠0 則 a^{p−1}≡1，所以指數可以對 p−1=10^9+6 取模：用快速倍增在模 p−1 下求 (F_{n−1},F_n)，再算 pow(a_0,u,p)·pow(a_1,v,p)。若 a_0 或 a_1 為 0（模 p 後），則 n≥2 時兩者指數都≥1，答案為 0（此時不能對指數取模，因為取模後可能得到 0^0）。n=0、n=1 直接輸出 a_0、a_1。已用 n≤10^6 的直接迭代與（n≤10^5 的）精確大整數指數驗證，更大 n 用矩陣冪求指數對照。"
+  ],
+  "complexity": "O(log n)。",
+  "pitfall": "指數要對 p−1 取模，不是對 p 取模；a_0 或 a_1 為 0 時指數取模會造成 0^0，必須先特判輸出 0（n≥2）；n=0、1 要特判；F 的模數是 p−1=1000000006。",
+  "sampleInput": "2 3 4\n",
+  "sampleOutput": "108\n",
+  "traceLabel": "以範例一 a0=2, a1=3, n=4 追蹤",
+  "trace": [
+   {
+    "title": "步驟 1：指數",
+    "description": "a_4 = a_0^{F_3}·a_1^{F_4} = 2^2·3^3。",
+    "cells": [
+     "F3=2",
+     "F4=3"
+    ],
+    "active": [
+     0,
+     1
+    ],
+    "variables": [
+     [
+      "n",
+      "4"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 2：冪",
+    "description": "2^2=4，3^3=27。",
+    "cells": [
+     "4",
+     "27"
+    ],
+    "active": [
+     0,
+     1
+    ],
+    "variables": [
+     [
+      "a0^u",
+      "4"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 3：相乘",
+    "description": "4·27=108。",
+    "cells": [
+     "108"
+    ],
+    "active": [
+     0
+    ],
+    "variables": [
+     [
+      "答案",
+      "108"
+     ]
+    ]
+   }
+  ],
+  "python": "MOD = 10 ** 9 + 7\nPHI = MOD - 1\n\n\ndef fib(n):\n    if n == 0:\n        return 0, 1\n    a, b = fib(n >> 1)\n    c = a * (2 * b - a) % PHI\n    d = (a * a + b * b) % PHI\n    if n & 1:\n        return d, (c + d) % PHI\n    return c, d\n\n\na0, a1, n = map(int, input().split())\nif n == 0:\n    print(a0 % MOD)\nelif n == 1:\n    print(a1 % MOD)\nelif a0 % MOD == 0 or a1 % MOD == 0:\n    print(0)\nelse:\n    u, v = fib(n - 1)  # u = F_{n-1}, v = F_n\n    print(pow(a0, u, MOD) * pow(a1, v, MOD) % MOD)\n",
+  "cpp": "#include <bits/stdc++.h>\nusing namespace std;\ntypedef long long ll;\nconst ll MOD = 1000000007, PHI = 1000000006;\nll pw(ll b, ll e) {\n    ll r = 1;\n    b %= MOD;\n    while (e) {\n        if (e & 1) r = r * b % MOD;\n        b = b * b % MOD;\n        e >>= 1;\n    }\n    return r;\n}\npair<ll, ll> fib(ll n) {\n    if (n == 0) return {0, 1};\n    auto ab = fib(n >> 1);\n    ll a = ab.first, b = ab.second;\n    ll c = a * ((2 * b - a % PHI + PHI) % PHI) % PHI;\n    ll d = (a * a + b * b) % PHI;\n    if (n & 1) return {d, (c + d) % PHI};\n    return {c, d};\n}\nint main() {\n    ll a0, a1, n;\n    cin >> a0 >> a1 >> n;\n    if (n == 0) { cout << a0 % MOD << \"\\n\"; return 0; }\n    if (n == 1) { cout << a1 % MOD << \"\\n\"; return 0; }\n    if (a0 % MOD == 0 || a1 % MOD == 0) { cout << 0 << \"\\n\"; return 0; }\n    auto uv = fib(n - 1);\n    cout << pw(a0, uv.first) * pw(a1, uv.second) % MOD << \"\\n\";\n    return 0;\n}\n"
+ },
+ {
+  "code": "d995",
+  "title": "加上平方的逐月成長",
+  "topic": "number-theory",
+  "level": "hard",
+  "concept": "含多項式項的線性遞推：把 i²、i、1 放進狀態，4×4 矩陣快速冪",
+  "goal": "狀態 (a_i, i², i, 1)ᵀ，一步後 a_{i+1}=c·a_i+i²+2i+1+d，且 (i+1)²=i²+2i+1、i+1=i+1。4×4 矩陣的 n 次方即得 a_n。",
+  "explanation": [
+   "遞推 a_i=c·a_{i−1}+i²+d 的非齊次項 i² 隨 i 變化，不是常數，所以普通的 2×2 仿射冪不夠。解法是把『會變的東西』也放進狀態向量：v_i=(a_i, i², i, 1)ᵀ。下一步需要 (i+1)²=i²+2i+1、i+1=i+1、1=1，以及 a_{i+1}=c·a_i+(i+1)²+d=c·a_i+i²+2i+(1+d)。所以轉移矩陣 M=[[c,1,2,1+d],[0,1,2,1],[0,0,1,1],[0,0,0,1]]。",
+   "初始 v_0=(a_0,0,0,1)，v_n=M^n v_0，a_n 是第一分量：P[0][0]·a_0+P[0][3]。範例：c=2,d=1,a_0=1，a_1=4、a_2=13、a_3=36；c=1,d=0,a_0=0,n=10 時為前 10 項平方和 385。矩陣是 4×4，快速冪約 60 次平方，每次 64 次乘加，非常快。已用直接迭代（n≤10^6）與解析解（待定係數 α i²+β i+γ + c^i(a_0−γ)；c=1 時用 Σi²）驗證。"
+  ],
+  "complexity": "O(4³ log n)。",
+  "pitfall": "矩陣第一列的 1+d 要取模；狀態中的 i² 與 i 必須同步更新（(i+1)²=i²+2i+1）；c=1 時不能用 1/(1−c) 的解析解，但矩陣法沒有這個問題；n=0 時 M^0=I，答案為 a_0。",
+  "sampleInput": "2 1 1 3\n",
+  "sampleOutput": "36\n",
+  "traceLabel": "以範例 c=2, d=1, a0=1, n=3 追蹤",
+  "trace": [
+   {
+    "title": "步驟 1：初始 v_0",
+    "description": "(a_0, 0², 0, 1) = (1, 0, 0, 1)。",
+    "cells": [
+     "1",
+     "0",
+     "0",
+     "1"
+    ],
+    "active": [
+     0
+    ],
+    "variables": [
+     [
+      "n",
+      "3"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 2：v_1,v_2",
+    "description": "v_1=(4,1,1,1)，v_2=(13,4,2,1)。",
+    "cells": [
+     "(4,1,1,1)",
+     "(13,4,2,1)"
+    ],
+    "active": [
+     0,
+     1
+    ],
+    "variables": [
+     [
+      "a2",
+      "13"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 3：v_3",
+    "description": "a_3=2·13+9+1=36。",
+    "cells": [
+     "36"
+    ],
+    "active": [
+     0
+    ],
+    "variables": [
+     [
+      "答案",
+      "36"
+     ]
+    ]
+   }
+  ],
+  "python": "MOD = 10 ** 9 + 7\n\n\ndef mul(A, B):\n    return [[sum(A[i][t] * B[t][j] for t in range(4)) % MOD for j in range(4)] for i in range(4)]\n\n\nc, d, a0, n = map(int, input().split())\nM = [[c % MOD, 1, 2, (1 + d) % MOD], [0, 1, 2, 1], [0, 0, 1, 1], [0, 0, 0, 1]]\nres = [[int(i == j) for j in range(4)] for i in range(4)]\nwhile n:\n    if n & 1:\n        res = mul(res, M)\n    M = mul(M, M)\n    n >>= 1\nprint((res[0][0] * a0 + res[0][3]) % MOD)\n",
+  "cpp": "#include <bits/stdc++.h>\nusing namespace std;\ntypedef long long ll;\ntypedef array<array<ll, 4>, 4> Mat;\nconst ll MOD = 1000000007;\nMat mul(const Mat &A, const Mat &B) {\n    Mat C{};\n    for (int i = 0; i < 4; i++)\n        for (int t = 0; t < 4; t++)\n            for (int j = 0; j < 4; j++) C[i][j] = (C[i][j] + A[i][t] * B[t][j]) % MOD;\n    return C;\n}\nint main() {\n    ll c, d, a0, n;\n    cin >> c >> d >> a0 >> n;\n    Mat M = {{{c % MOD, 1, 2, (1 + d) % MOD}, {0, 1, 2, 1}, {0, 0, 1, 1}, {0, 0, 0, 1}}};\n    Mat res{};\n    for (int i = 0; i < 4; i++) res[i][i] = 1;\n    while (n) {\n        if (n & 1) res = mul(res, M);\n        M = mul(M, M);\n        n >>= 1;\n    }\n    cout << (res[0][0] * (a0 % MOD) + res[0][3]) % MOD << \"\\n\";\n    return 0;\n}\n"
+ },
+ {
+  "code": "d996",
+  "title": "加權費氏總和",
+  "topic": "number-theory",
+  "level": "hard",
+  "concept": "加權費氏總和的閉式：Σ i·F_i = n·F_{n+2} − F_{n+3} + 2",
+  "goal": "利用閉式 Σ_{i=1}^{n} i·F_i = n·F_{n+2} − F_{n+3} + 2，只需用快速倍增算兩個費氏數。",
+  "explanation": [
+   "先用費氏前綴和 Σ_{i=1}^{n}F_i=F_{n+2}−1。對 i·F_i 做 Abel 求和（或用數學歸納法驗證）：令 T_n=Σ i·F_i。猜測 T_n=n·F_{n+2}−F_{n+3}+2，檢查：n=1：1·2−3+2=1 ✓；n=2：2·3−5+2=3 ✓；n=3：3·5−8+2=9 ✓；歸納：T_{n+1}−T_n=(n+1)F_{n+1}，右邊差 =(n+1)F_{n+3}−nF_{n+2}−F_{n+4}+F_{n+3}，化簡後恰為 (n+1)F_{n+1}（用 F_{n+4}=F_{n+3}+F_{n+2} 與 F_{n+3}=F_{n+2}+F_{n+1} 代入）。範例 n=10 得 10·144−233+2=1209。",
+   "n 可達 10^18，F_{n+2}、F_{n+3} 用快速倍增（O(log n)）計算：由 fib(n+2) 得 (F_{n+2},F_{n+3})。答案 = (n mod p)·F_{n+2} − F_{n+3} + 2 (mod p)，注意 n 要先取模再相乘。已用 n≤2000 的精確大整數直接加總，以及獨立的 5×5 矩陣（狀態 (S,F_{i+1},F_i,(i+1)F_{i+1},(i+1)F_i)）驗證。"
+  ],
+  "complexity": "O(Q·log n)。",
+  "pitfall": "n 要先取模再與 F_{n+2} 相乘；結果的減法要補 MOD；n 達 10^18，C++ 讀入用 long long，n+2 不會溢位；公式中常數項是 +2。",
+  "sampleInput": "4\n1\n2\n3\n10\n",
+  "sampleOutput": "1\n3\n9\n1209\n",
+  "traceLabel": "以範例 n=10 追蹤",
+  "trace": [
+   {
+    "title": "步驟 1：費氏數",
+    "description": "F_12=144，F_13=233。",
+    "cells": [
+     "F12=144",
+     "F13=233"
+    ],
+    "active": [
+     0,
+     1
+    ],
+    "variables": [
+     [
+      "n",
+      "10"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 2：套公式",
+    "description": "10·144 − 233 + 2。",
+    "cells": [
+     "1440",
+     "−233",
+     "+2"
+    ],
+    "active": [
+     0,
+     1,
+     2
+    ],
+    "variables": [
+     [
+      "值",
+      "1209"
+     ]
+    ]
+   },
+   {
+    "title": "步驟 3：輸出",
+    "description": "輸出 1209。",
+    "cells": [
+     "1209"
+    ],
+    "active": [
+     0
+    ],
+    "variables": [
+     [
+      "答案",
+      "1209"
+     ]
+    ]
+   }
+  ],
+  "python": "MOD = 10 ** 9 + 7\n\ndef fib(n):\n    \"\"\"回傳 (F_n, F_{n+1}) mod MOD，快速倍增法。\"\"\"\n    if n == 0:\n        return 0, 1\n    a, b = fib(n >> 1)\n    c = a * (2 * b - a) % MOD\n    d = (a * a + b * b) % MOD\n    if n & 1:\n        return d, (c + d) % MOD\n    return c, d\n\n\nimport sys\n\nd = sys.stdin.read().split()\nq = int(d[0])\nout = []\nfor i in range(q):\n    n = int(d[1 + i])\n    a, b = fib(n + 2)  # F_{n+2}, F_{n+3}\n    out.append((n % MOD * a - b + 2) % MOD)\nprint(\"\\n\".join(map(str, out)))\n",
+  "cpp": "#include <bits/stdc++.h>\nusing namespace std;\ntypedef long long ll;\nconst ll MOD = 1000000007;\n\npair<ll, ll> fib(ll n) {\n    if (n == 0) return {0, 1};\n    auto ab = fib(n >> 1);\n    ll a = ab.first, b = ab.second;\n    ll c = a * ((2 * b - a % MOD + MOD) % MOD) % MOD;\n    ll d = (a * a + b * b) % MOD;\n    if (n & 1) return {d, (c + d) % MOD};\n    return {c, d};\n}\n\nint main() {\n    int q;\n    scanf(\"%d\", &q);\n    while (q--) {\n        ll n;\n        scanf(\"%lld\", &n);\n        auto ab = fib(n + 2);\n        ll ans = ((n % MOD) * ab.first % MOD - ab.second + 2) % MOD;\n        printf(\"%lld\\n\", (ans + MOD) % MOD);\n    }\n    return 0;\n}\n"
+ }
+]
